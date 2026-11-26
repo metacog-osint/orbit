@@ -1284,3 +1284,13 @@ The newest Landsat 8/9, Sentinel-2 and Sentinel-1 scene that a public catalogue 
 7. **Never claims** that a place was or was not imaged outside these catalogues, that a due day will be kept or will be
    clear, who asked for a scene or why, or anything fit for planning around imaging. Other imaging satellites,
    commercial and government, are not covered; their "could image" passes are not built.
+
+## Links between Orbit and Launch (`orbit-2.57`, 29 Nov 2026)
+A launch's own record (its time, site, vehicle, closures, schedule and history) is Launch's; what it put in orbit
+is Orbit's. Both name a launch by GCAT's tag (the COSPAR launch id, such as `2026-266`).
+1. **To Launch:** on the launches page, each row's GCAT tag and the map card's "Find it in Launch's history" open
+   that launch's record in Launch's history (`#history?st=launched&q=<tag>&sel=gcat:<tag>`).
+2. **From Launch:** `/?q=<text>` opens the home page with that object search run (at most 80 characters, decoded
+   once). Launch links `/?q=<tag>`, which lists every piece of the launch, and, for the last 7 days, the launch's row
+   on the launches page (`launches.html#launch-<tag>`).
+3. **Nothing read:** the links add no request to either program.
