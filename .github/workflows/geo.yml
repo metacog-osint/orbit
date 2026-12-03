@@ -21,10 +21,21 @@ name: geo
 # go to the PRIVATE repo metacog-osint/tic-archive (tools/tic_archive.py, lanes geo-reply and geo-release, dated,
 # nothing replaced there), so the archive alone holds every version the releases have held.
 # Token: TIC_ARCHIVE_TOKEN, contents:write on tic-archive only, handed to tic_archive.py alone.
+#
+# Retry slots (orbit-2.60): the cron at 09:17 and 21:17 UTC runs with --retry, which pulls only when the newest GEO
+# pull is 11 hours old or more, so a slot that skipped (the update run held the shared account, as a push to main
+# near 03:15 or 15:15 does, or the run failed) is made up some six hours later instead of at the next slot. After a
+# slot that pulled, a retry slot asks Space-Track nothing. A dispatch with input retry=true does the same.
 on:
   schedule:
     - cron: "17 3,15 * * *"
+    - cron: "17 9,21 * * *"
   workflow_dispatch:
+    inputs:
+      retry:
+        description: "Retry slot: pull only when the last GEO pull is 11 hours old or more"
+        type: boolean
+        default: false
 permissions:
   contents: write
   actions: read
@@ -48,4 +59,5 @@ jobs:
           SPACETRACK_IDENTITY: ${{ secrets.SPACETRACK_IDENTITY }}
           SPACETRACK_PASSWORD: ${{ secrets.SPACETRACK_PASSWORD }}
           TIC_ARCHIVE_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
-        run: python tools/orbit.py geo --upload
+          RETRY: ${{ (github.event.schedule == '17 9,21 * * *' || inputs.retry) && '--retry' || '' }}
+        run: python tools/orbit.py geo --upload $RETRY

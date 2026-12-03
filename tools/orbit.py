@@ -1007,11 +1007,19 @@ def _archive_files(archive, lane: str, files: dict) -> None:
         archive(lane, tmp)
 
 
-def geo_pull(day: str, out: Path, upload: bool, getter=None) -> int:
+GEO_RETRY_GAP_S = 11 * 3600   # a retry slot pulls only when the newest GEO pull is at least this old
+
+
+def geo_pull(day: str, out: Path, upload: bool, getter=None, retry: bool = False) -> int:
     """The GEO region (orbit/geo_region.py; workflow geo.yml): one Space-Track gp query for every object near GEO,
     one CelesTrak request for its active GEO list, today's region file and the monthly element files, uploaded to
     the public release geo-YYYY. Skips, with a note and exit 0, when the shared account's hourly gp limit could be
     broken (Orbit's update run) or today's file was pulled under an hour ago.
+
+    `retry` (geo.yml's retry slots, 09:17 and 21:17 UTC): a slot that only makes up a missed pull. It skips, exit 0,
+    unless the newest pull held (today's file, else yesterday's) is GEO_RETRY_GAP_S or more old, so after a slot
+    that pulled it asks nothing, and after a slot that skipped (the shared account held, a failed run) the day gets
+    its pull some six hours later instead of twelve.
 
     An upload never loses what the releases hold. Exit 1, with nothing uploaded, when a file a release holds does
     not download whole, a past month's file is missing from its release, the current month's file is missing while
@@ -1020,13 +1028,13 @@ def geo_pull(day: str, out: Path, upload: bool, getter=None) -> int:
     anything else, and every release file before it is replaced and as it is uploaded (lane geo-release)."""
     out.mkdir(parents=True, exist_ok=True)
     try:
-        return _geo_pull(day, out, upload, getter)
+        return _geo_pull(day, out, upload, getter, retry)
     except geo_region.ReleaseError as exc:
         print(f"::error::GEO region: {exc}. Nothing uploaded.")
         return 1
 
 
-def _geo_pull(day: str, out: Path, upload: bool, getter) -> int:
+def _geo_pull(day: str, out: Path, upload: bool, getter, retry: bool = False) -> int:
     gh_out = os.environ.get("GITHUB_OUTPUT")
     if upload:
         geo_region.release_get([f"{day}.geo-region.json", f"{geo_region.yesterday(day)}.geo-region.json"], str(out))
@@ -1036,6 +1044,17 @@ def _geo_pull(day: str, out: Path, upload: bool, getter) -> int:
         if since.total_seconds() < spacetrack.MIN_GP_GAP_S:
             print(f"{day}: pulled {int(since.total_seconds() // 60)} minutes ago; gp once an hour: skipped")
             return 0
+    if retry:
+        newest = held or geo_region.load_region(str(out), geo_region.yesterday(day))
+        if newest and newest.get("fetched_utc"):
+            at = datetime.strptime(newest["fetched_utc"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
+            if (ST_NOW() - at).total_seconds() < GEO_RETRY_GAP_S:
+                print(f"Retry slot: the last GEO pull ({newest['fetched_utc']}) is under "
+                      f"{GEO_RETRY_GAP_S // 3600} hours old, so no pull was missed; skipped")
+                return 0
+        print(f"Retry slot: the last GEO pull "
+              f"({newest.get('fetched_utc') if newest else 'none held for today or yesterday'}) was missed or is "
+              "old; pulling")
     cred = spacetrack.credentials(ROOT)
     if not cred:
         print("::warning::GEO region: no Space-Track credentials (SPACETRACK_IDENTITY, SPACETRACK_PASSWORD); skipped")
@@ -1419,6 +1438,8 @@ def main(argv=None) -> int:
     gp.add_argument("--day", default=datetime.now(timezone.utc).strftime("%Y-%m-%d"))
     gp.add_argument("--out", default=str(ROOT / "data" / "geo"))
     gp.add_argument("--upload", action="store_true", help="read and write the public release geo-YYYY (GitHub only)")
+    gp.add_argument("--retry", action="store_true",
+                    help="a retry slot: pull only when the newest GEO pull is 11 hours old or more (geo.yml)")
     cg = sub.add_parser("catalog", help="TIC's satellite catalog (tic-catalog/1) from the GCAT copies already in "
                                         "data/raw; local only, no request (build step 2)")
     cg.add_argument("--raw", default=str(ROOT / "data" / "raw"))
@@ -1469,7 +1490,7 @@ def main(argv=None) -> int:
     if args.cmd == "catalog":
         return catalog_local(Path(args.raw), Path(args.out), Path(args.spacetrack), Path(args.sources))
     if args.cmd == "geo":
-        return geo_pull(args.day, Path(args.out), args.upload)
+        return geo_pull(args.day, Path(args.out), args.upload, retry=args.retry)
 
     if args.cmd == "collect":
         snap = collect(only=args.only, force=args.force)
