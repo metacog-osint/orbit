@@ -399,12 +399,28 @@ def element_keys(path):
     return {(row[k], row[e]) for row in doc["rows"]}
 
 
-def check_new_months(months, held, day):
+def day_file_months(path):
+    """The epoch months of the newest element sets a day file carries (its objects), or None for a day file that
+    carries no objects (a day written without a pull), which says nothing either way."""
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+    cols, objects = doc.get("object_cols"), doc.get("objects")
+    if not cols or not objects or "epoch" not in cols:
+        return None
+    e = cols.index("epoch")
+    return {str(o[e])[:7] for o in objects if o[e]}
+
+
+def check_new_months(months, held, day, day_months=None):
     """A month file the release does not hold is started only for `day`'s month or a later one, and only while the
-    release holds no day file of that month. A past month that is not on the release is a lost file or a wrong
-    listing, never a month to rebuild from one reply's sets. So is a current month whose day files are on the
-    release: a run that wrote a day file of the month also wrote the month's element sets, so the file was there
-    and has gone (a replace that failed after the old file was removed, or a removal by hand)."""
+    release holds no day file of that month whose run had sets of that month. A past month that is not on the
+    release is a lost file or a wrong listing, never a month to rebuild from one reply's sets. So is a current month
+    whose day files show its sets: the run that wrote that day file also wrote the month's element sets, so the file
+    was there and has gone (a replace that failed after the old file was removed, or a removal by hand).
+    The first day file of a month can come from a run whose newest sets are all from the month before (the run at
+    05:52Z on 1 Dec 2026 had none dated 1 Dec), and that run starts no month file. `day_months(name)` reads the
+    newest day file of the month (day_file_months): a month that file has no sets of is not started, so it is new.
+    A day file it cannot read (None) counts as started, as does every day file when `day_months` is not given."""
     missing = [m for m in sorted(months) if elements_name(m) not in held]
     gone = [m for m in missing if m < month_of(day)]
     if gone:
@@ -412,7 +428,12 @@ def check_new_months(months, held, day):
                            "a past month is never rebuilt from one reply")
     started = {m: sorted(n for n in held if n.startswith(m + "-") and n.endswith(".geo-region.json"))
                for m in missing}
-    lost = [m for m in missing if started[m]]
+    def begun(m):
+        if not started[m]:
+            return False
+        got = day_months(started[m][-1]) if day_months else None
+        return got is None or m in got
+    lost = [m for m in missing if begun(m)]
     if lost:
         days = "; ".join(f"{elements_name(m)}: {len(started[m])} day file(s) of the month, the last "
                          f"{started[m][-1][:10]}" for m in lost)
