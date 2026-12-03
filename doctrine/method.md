@@ -1114,7 +1114,11 @@ uploaded, when:
    took the month as new and rebuilt it from its one reply (reproduced offline: November's 180 sets to 55, exit 0,
    nothing archived because nothing was replaced). The run's message points to the private archive's copies (lanes
    `geo-release` and `geo-reply`), from which a person restores the file before the next run. A month's first run,
-   with no day file of the month on the release yet, still starts its file.
+   with no day file of the month on the release yet, still starts its file. From 3 Dec 2026 the day file counts
+   only if it carries sets of that month: the run reads the newest day file of the month and takes the month as
+   new when none of its objects' newest sets is dated in it. The first run of December 2026 (05:52Z, 1 Dec) wrote
+   day file 2026-12-01 with every newest set from November, so it started no December file, and each later run
+   took December as lost and stopped (1-3 Dec). A day file that carries no objects still counts as started.
 3. **An upload would drop an element set.** Before uploading, the release's copy is downloaded again, and a month
    file that would lose any (NORAD number, epoch) the release holds is refused.
 4. **The private archive copy fails.** Each gp reply goes to the private repository `metacog-osint/tic-archive`

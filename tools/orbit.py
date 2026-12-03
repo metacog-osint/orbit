@@ -1067,7 +1067,11 @@ def _geo_pull(day: str, out: Path, upload: bool, getter) -> int:
     months = sorted({r["EPOCH"][:7] for r in records if (r.get("EPOCH") or "") >= geo_region.HISTORY_START})
     if upload:
         held = geo_region.release_assets({geo_region.tag_for(geo_region.elements_name(m)) for m in months})
-        geo_region.check_new_months(months, held, day)
+        def day_months(name):  # the epoch months a day file on the release carries (check_new_months)
+            with tempfile.TemporaryDirectory(prefix="geo-day-") as tmp:
+                geo_region.release_get([name], tmp, held=held)
+                return geo_region.day_file_months(os.path.join(tmp, name))
+        geo_region.check_new_months(months, held, day, day_months)
         geo_region.release_get([geo_region.elements_name(m) for m in months], str(out), held=held)
     summary, paths = geo_region.pull(day, str(out), records, active, fetched)
     print(f"{day}: {summary['objects']} objects near GEO; zone {summary['zone']}, graveyard {summary['graveyard']}; "
