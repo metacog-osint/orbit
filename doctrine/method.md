@@ -1144,6 +1144,16 @@ At each failure point the release keeps its file:
 
 A `.part` that GitHub does not list as wholly uploaded is never renamed in. Tests: class `UploadSwap`.
 
+**The catalog release swaps in too (`orbit-2.59`, 3 Dec 2026).** Release `catalog` had the same gap: an upload
+that failed after `--clobber` removed the old copy left the release without that file. For the decay store
+(`spacetrack-decay.json.gz`) that stops every later catalog run (the release exists but the store does not
+download), so the next run does not rebuild it; a lost `catalog-sources.json` loses the CelesTrak and Wikidata
+read dates and any hold; the catalog, names and shard files are missing from the site until the next due read.
+`stcat.release_put` now swaps each file in the same way (`geo_region._swap_in`), the debris map file included.
+`stcat.release_get` lists the release first (`geo_region.release_assets`), which finishes a whole `.part` left
+by a failed rename, so the run reads on; a listing that fails stops the run, nothing read. The archive copy
+before a due read (`release_copy`) skips `.part` files. Tests: `tests/test_stcat.py`, class `UploadSwap`.
+
 ## GEO two-set rule (`orbit-2.38`, 26 Nov 2026; ideas#252)
 Orbit's rule ("Orbit changes in watched objects") judges an object against its own noise and needs 10 pairs of
 sets. An object with fewer public sets could move along the belt unmarked: USA 324 stopped drifting inside a

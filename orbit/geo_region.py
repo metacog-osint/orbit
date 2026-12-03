@@ -316,15 +316,17 @@ def _repo(repo):
 PART = ".part"   # an upload in progress: release_put uploads each file under <name>.part, then swaps it in
 
 
-def _release_files(repo, tag):
+def _release_files(repo, tag, gh=None):
     """{asset name: (id, bytes, state)} for release `tag`, or None when the release does not exist (HTTP 404). Any
-    other failure to read or list raises ReleaseError. `state` is GitHub's: "uploaded" for a whole file."""
-    r = _gh("api", f"repos/{repo}/releases/tags/{tag}", "--jq", ".id")
+    other failure to read or list raises ReleaseError. `state` is GitHub's: "uploaded" for a whole file. `gh`: the
+    caller's stand-in for the gh CLI (stcat passes its own), else this module's."""
+    gh = gh or _gh
+    r = gh("api", f"repos/{repo}/releases/tags/{tag}", "--jq", ".id")
     if r.returncode and "HTTP 404" in r.stderr:
         return None
     if r.returncode or not r.stdout.strip():
         raise ReleaseError(f"release {tag} could not be read: {r.stderr.strip()[:300]}")
-    r = _gh("api", "--paginate", f"repos/{repo}/releases/{r.stdout.strip()}/assets?per_page=100",
+    r = gh("api", "--paginate", f"repos/{repo}/releases/{r.stdout.strip()}/assets?per_page=100",
             "--jq", '.[] | "\\(.id) \\(.size) \\(.state) \\(.name)"')
     if r.returncode:
         raise ReleaseError(f"the files on release {tag} could not be listed: {r.stderr.strip()[:300]}")
@@ -336,15 +338,15 @@ def _release_files(repo, tag):
     return files
 
 
-def _asset_call(repo, method, asset_id, *fields):
-    return _gh("api", "-X", method, f"repos/{repo}/releases/assets/{asset_id}", *fields)
+def _asset_call(repo, method, asset_id, *fields, gh=None):
+    return (gh or _gh)("api", "-X", method, f"repos/{repo}/releases/assets/{asset_id}", *fields)
 
 
-def _rename(repo, asset_id, name):
-    return _asset_call(repo, "PATCH", asset_id, "-f", f"name={name}")
+def _rename(repo, asset_id, name, gh=None):
+    return _asset_call(repo, "PATCH", asset_id, "-f", f"name={name}", gh=gh)
 
 
-def release_assets(tags, repo=None):
+def release_assets(tags, repo=None, gh=None):
     """{asset name: bytes} for the files on the releases `tags`. A release that does not exist (HTTP 404) holds
     nothing; any other failure to list raises ReleaseError, so a file is never taken as absent because a listing
     failed. Uploads in progress (`<name>.part`) are not listed. One that is whole while `<name>` is missing is an
@@ -353,7 +355,7 @@ def release_assets(tags, repo=None):
     repo = _repo(repo)
     held = {}
     for tag in sorted(set(tags)):
-        files = _release_files(repo, tag)
+        files = _release_files(repo, tag, gh)
         for name, (asset_id, size, state) in (files or {}).items():
             if not name.endswith(PART):
                 held[name] = size
@@ -361,7 +363,7 @@ def release_assets(tags, repo=None):
             final = name[: -len(PART)]
             if final in files or state != "uploaded":
                 continue   # the old copy is still there, or the upload did not finish: release_put replaces it
-            r = _rename(repo, asset_id, final)
+            r = _rename(repo, asset_id, final, gh)
             if r.returncode:
                 raise ReleaseError(f"{final} is not on release {tag}, but its whole upload {name} is, and could not "
                                    f"be renamed: {r.stderr.strip()[:300]}; the next run tries again")
@@ -444,7 +446,7 @@ def check_new_months(months, held, day, day_months=None):
                            "release from there, then run again")
 
 
-def _swap_in(repo, tag, path):
+def _swap_in(repo, tag, path, gh=None):
     """Upload `path` to release `tag` under a temporary name and swap it in for the file of the same name, so a
     failure at any point leaves the release with its old copy or a whole `<name>.part` that release_assets finishes
     on the next run, never without the file for the length of an upload (`gh release upload --clobber` removes the
@@ -452,27 +454,27 @@ def _swap_in(repo, tag, path):
     and rename the new one."""
     name = os.path.basename(path)
     part = name + PART
-    stale = (_release_files(repo, tag) or {}).get(part)
-    if stale and _asset_call(repo, "DELETE", stale[0]).returncode:
+    stale = (_release_files(repo, tag, gh) or {}).get(part)
+    if stale and _asset_call(repo, "DELETE", stale[0], gh=gh).returncode:
         raise RuntimeError(f"upload of {name} not started: an earlier {part} on release {tag} could not be removed")
     with tempfile.TemporaryDirectory(prefix="geo-upload-") as tmp:
         staged = os.path.join(tmp, part)
         shutil.copyfile(path, staged)
-        r = _gh("release", "upload", tag, "-R", repo, staged)
+        r = (gh or _gh)("release", "upload", tag, "-R", repo, staged)
     if r.returncode:
         raise RuntimeError(f"upload of {name} failed: {r.stderr.strip()[:300]}; the release keeps its copy")
-    files = _release_files(repo, tag) or {}
+    files = _release_files(repo, tag, gh) or {}
     up, want = files.get(part), os.path.getsize(path)
     if not up or up[1] != want or up[2] != "uploaded":
         if up:
-            _asset_call(repo, "DELETE", up[0])   # a bad copy of the local file; the release keeps its own
+            _asset_call(repo, "DELETE", up[0], gh=gh)   # a bad copy of the local file; the release keeps its own
         got = f"{up[1]} bytes, {up[2]}" if up else "not listed"
         raise RuntimeError(f"upload of {name} did not arrive whole ({got}, of {want} bytes); the release keeps its copy")
     old = files.get(name)
-    if old and _asset_call(repo, "DELETE", old[0]).returncode:
+    if old and _asset_call(repo, "DELETE", old[0], gh=gh).returncode:
         raise RuntimeError(f"{name}: the old copy on release {tag} could not be removed, so the new one stays as "
                            f"{part}; the release keeps its copy")
-    r = _rename(repo, up[0], name)
+    r = _rename(repo, up[0], name, gh)
     if r.returncode:
         raise RuntimeError(f"{name}: uploaded whole as {part} on release {tag} but not renamed "
                            f"({r.stderr.strip()[:300]}); the next run finishes the rename")

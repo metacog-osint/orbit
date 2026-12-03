@@ -1266,7 +1266,12 @@ def catalog_release(data_dir: Path, clear_hold: str | None = None) -> int:
     before a due read (a failure stops the run, nothing read), and the files uploaded."""
     repo = os.environ.get("GITHUB_REPOSITORY", geo_region.REPO)
     held = stcat.release_exists(repo)
-    if held and stcat.DECAY_ASSET not in stcat.release_get(data_dir, repo):
+    try:
+        got_held = stcat.release_get(data_dir, repo) if held else []
+    except RuntimeError as exc:
+        print(f"::error::{exc}; not reading")
+        return 1
+    if held and stcat.DECAY_ASSET not in got_held:
         print(f"::error::release {stcat.RELEASE} exists but {stcat.DECAY_ASSET} did not download; not reading")
         return 1
     if clear_hold:  # a person cleared it (workflow_dispatch input): saved now, read at the next Space-Track read

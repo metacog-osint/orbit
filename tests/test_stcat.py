@@ -12,11 +12,15 @@ Fixtures, rows unchanged:
 Space-Track data: United States Space Command (USSPACECOM), 18th Space Defense Squadron, redistributed under
 USSPACECOM's blanket approval for basic SSA data. GCAT: J. McDowell, planet4589.org/space/gcat, CC BY 4.0.
 """
+import contextlib
+import io
+import subprocess
 import gzip
 import json
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -24,6 +28,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from orbit import catalog, gcat, spacetrack, stcat  # noqa: E402
+from orbit import geo_region  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "tests"))
+from test_geo_region import FakeRelease  # noqa: E402
 
 FIX = ROOT / "tests" / "fixtures"
 SATCAT = json.loads((FIX / "spacetrack_satcat_20261117.json").read_text(encoding="utf-8"))
@@ -136,25 +144,158 @@ class Release(unittest.TestCase):
             self.assertEqual(c.requests, 0)
 
     def test_upload_creates_the_release_once_and_names_assets(self):
-        calls = []
-
-        class R:
-            def __init__(self, code):
-                self.returncode, self.stderr = code, ""
-
-        def gh(*args):
-            calls.append(args)
-            return R(1 if args[:2] == ("release", "view") else 0)
-
         with tempfile.TemporaryDirectory() as d:
+            rel = CatalogRelease(Path(d) / "release")
             p = Path(d) / "local.gz"
             p.write_bytes(b"x")
-            stcat.release_put({stcat.CATALOG_ASSET: p}, "o/r", gh=gh)
-        self.assertEqual(calls[1][:3], ("release", "create", "catalog"))
-        self.assertIn("--latest=false", calls[1])
-        self.assertIn("USSPACECOM", calls[1][-1])
-        self.assertIn("CC BY 4.0", calls[1][-1])
-        self.assertTrue(calls[2][-1].endswith(stcat.CATALOG_ASSET))
+            with mock.patch.object(geo_region, "_gh", no_module_gh):
+                stcat.release_put({stcat.CATALOG_ASSET: p}, "o/r", gh=rel)
+            self.assertEqual(rel.calls[1][:3], ["release", "create", "catalog"])
+            self.assertIn("--latest=false", rel.calls[1])
+            self.assertIn("USSPACECOM", rel.calls[1][-1])
+            self.assertIn("CC BY 4.0", rel.calls[1][-1])
+            self.assertEqual(rel.uploads(), [stcat.CATALOG_ASSET])
+            self.assertEqual((Path(d) / "release" / "catalog" / stcat.CATALOG_ASSET).read_bytes(), b"x")
+
+
+def no_module_gh(*args):
+    raise AssertionError(f"release_put and release_get pass their own gh through, never geo_region's: {args[:2]}")
+
+
+class CatalogRelease(FakeRelease):
+    """FakeRelease for release `catalog`: also `release edit` (the notes) and downloads to a file (`-O`)."""
+
+    def __call__(self, *args):
+        a = list(args)
+        if a[:2] == ["release", "edit"]:
+            self.calls.append(a)
+            return subprocess.CompletedProcess(a, 0, "", "")
+        if a[:2] == ["release", "download"] and "-O" in a:
+            self.calls.append(a)
+            name, out = a[a.index("-p") + 1], Path(a[a.index("-O") + 1])
+            src = self.root / a[2] / name
+            if name in self.fail or not src.exists():
+                return subprocess.CompletedProcess(a, 1, "", "no assets match the file pattern")
+            out.write_bytes(src.read_bytes())
+            return subprocess.CompletedProcess(a, 0, "", "")
+        return super().__call__(*args)
+
+    def path(self, name):
+        return self.root / stcat.RELEASE / name
+
+
+class UploadSwap(unittest.TestCase):
+    """Each catalog asset goes up as <name>.part and is swapped in, never uploaded over the old copy (`gh release
+    upload --clobber` removed the old copy first, and a missing decay store stops every later catalog run). Each
+    failure point leaves the old copy or a whole .part that the next run's release_get finishes."""
+    NAME = stcat.DECAY_ASSET
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.rel = CatalogRelease(self.tmp / "release")
+        (self.tmp / "release" / stcat.RELEASE).mkdir(parents=True)
+        self.old = b"old decay store " * 64
+        self.rel.path(self.NAME).write_bytes(self.old)
+        self.new = b"new decay store, one message more " * 64
+        self.local = self.tmp / "local.json.gz"
+        self.local.write_bytes(self.new)
+        self.data = self.tmp / "data"
+        self.patch = mock.patch.object(geo_region, "_gh", no_module_gh)
+        self.patch.start()
+
+    def tearDown(self):
+        self.patch.stop()
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def put(self):
+        stcat.release_put({self.NAME: self.local}, "o/r", gh=self.rel)
+
+    def on_release(self):
+        return sorted(p.name for p in (self.tmp / "release" / stcat.RELEASE).iterdir())
+
+    def get(self):
+        return stcat.release_get(self.data, "o/r", gh=self.rel)
+
+    def assert_old_copy_kept(self):
+        self.assertEqual(self.rel.path(self.NAME).read_bytes(), self.old)
+        self.assertIn(self.NAME, self.get())
+        self.assertEqual((self.data / stcat.DECAY_STORE).read_bytes(), self.old)
+
+    def test_a_clean_upload_swaps_the_new_copy_in(self):
+        self.put()
+        self.assertEqual(self.rel.path(self.NAME).read_bytes(), self.new)
+        self.assertEqual(self.on_release(), [self.NAME])
+        self.assertTrue(all("--clobber" not in a for a in self.rel.calls if a[:2] == ["release", "upload"]))
+
+    def test_an_upload_that_fails_keeps_the_old_copy_and_the_next_run_replaces_it(self):
+        self.rel.upload_fail = {self.NAME}
+        with self.assertRaisesRegex(RuntimeError, "failed.*keeps its copy"):
+            self.put()
+        self.assert_old_copy_kept()
+        self.rel.upload_fail = set()
+        self.put()
+        self.assertEqual(self.rel.path(self.NAME).read_bytes(), self.new)
+        self.assertEqual(self.on_release(), [self.NAME])
+
+    def test_an_upload_that_arrives_short_keeps_the_old_copy(self):
+        self.rel.upload_short = {self.NAME}
+        with self.assertRaisesRegex(RuntimeError, "did not arrive whole"):
+            self.put()
+        self.assert_old_copy_kept()
+        self.assertEqual(self.on_release(), [self.NAME])
+
+    def test_a_failed_removal_of_the_old_copy_keeps_it(self):
+        self.rel.delete_fail = {self.NAME}
+        with self.assertRaisesRegex(RuntimeError, "could not be removed"):
+            self.put()
+        self.assert_old_copy_kept()
+        self.rel.delete_fail = set()
+        self.put()
+        self.assertEqual(self.rel.path(self.NAME).read_bytes(), self.new)
+        self.assertEqual(self.on_release(), [self.NAME])
+
+    def test_a_failed_rename_is_finished_by_the_next_release_get(self):
+        self.rel.rename_fail = {self.NAME + ".part"}
+        with self.assertRaisesRegex(RuntimeError, "not renamed.*next run finishes"):
+            self.put()
+        self.assertEqual(self.on_release(), [self.NAME + ".part"])
+        self.rel.rename_fail = set()
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            got = self.get()
+        self.assertIn(self.NAME, got)            # the run reads on, not stopped by a missing decay store
+        self.assertIn(f"{self.NAME}: finished the upload a run left as {self.NAME}.part", buf.getvalue())
+        self.assertEqual((self.data / stcat.DECAY_STORE).read_bytes(), self.new)
+        self.assertEqual(self.on_release(), [self.NAME])
+
+    def test_a_listing_that_fails_stops_release_get(self):
+        self.rel.list_fail = True
+        with self.assertRaises(geo_region.ReleaseError):
+            self.get()
+
+    def test_release_copy_skips_an_unfinished_part(self):
+        self.rel.upload_fail = {self.NAME}
+        with self.assertRaises(RuntimeError):
+            self.put()
+        self.rel.path(self.NAME).unlink()       # the old copy then removed by hand: the half upload stays a .part
+        out = self.tmp / "copy"
+        self.assertEqual(stcat.release_copy(out, "o/r", gh=ListingRelease(self.rel)), [])
+
+
+class ListingRelease:
+    """release_copy's listing (`api repos/<r>/releases/tags/<tag> --jq '.assets[]...'`) over a CatalogRelease."""
+
+    def __init__(self, rel):
+        self.rel = rel
+
+    def __call__(self, *args):
+        a = list(args)
+        if a[0] == "api" and a[1].endswith(f"/releases/tags/{stcat.RELEASE}") and "--jq" in a:
+            d = self.rel.root / stcat.RELEASE
+            return subprocess.CompletedProcess(a, 0, "".join(f"{p.stat().st_size} {p.name}\n"
+                                                             for p in sorted(d.iterdir())), "")
+        return self.rel(*args)
 
 
 class Records(unittest.TestCase):
