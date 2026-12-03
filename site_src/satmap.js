@@ -312,12 +312,12 @@ async function start() {
   $("sm-reset").addEventListener("click", () => {
     state.obj = new Set(["p"]);
     document.querySelectorAll('input[data-sm="obj"]').forEach((b) => { b.checked = b.value === "p"; });
-    if (wantRd) { writeState(state); location.reload(); return; }
     state.own = new Set(OWNERS); state.cls = new Set(CLASSES); state.con = ""; conSel.value = "";
     state.cc = state.from = state.to = ""; ccIn.value = fromIn.value = toIn.value = "";
     state.nostar = state.recent = state.marked = false;
     document.querySelectorAll('input[data-sm="own"],input[data-sm="cls"]').forEach((b) => { b.checked = true; });
     ["sm-nostar", "sm-recent", "sm-marked"].forEach((id) => { $(id).checked = false; });
+    if (wantRd) { writeState(state); location.reload(); return; }
     rebind();
     changed();
   });
