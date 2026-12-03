@@ -558,8 +558,10 @@ RULES = {
     "C3": ("Parked beside another owner", True, "found 4 of 5 published cases; about 2 a week"),
     "C4": ("Heading for an occupied slot", True, "found 2 of 4 published cases; about 1 a week"),
     "C5": ("Listed-role object changed orbit", True, "by Orbit's orbit-change rule (8 robust deviations of the "
-           "object's own noise, 0.25 m/s floor), which found 6 of 6 of C5's published cases on the same history; an "
-           "object with fewer than 10 pairs of element sets is not judged"),
+           "object's own noise, 0.25 m/s floor), which found 6 of 6 of C5's published cases on the same history before "
+           "it waited for the next element set (27 Nov 2026); with the wait it misses MEV-1's August 2026 "
+           "undocking, and the other five are not measured again yet; an object with fewer than 10 pairs of "
+           "element sets is not judged"),
     "C6": ("Arrived in the protected zone", True, "found 4 of 4 published cases; about 1 a week"),
     "C7": ("Retired to the graveyard", True, "found 3 of 4 published cases; under 1 a week"),
     "C8": ("Went quiet", False, "missed its one published case; about 1 a week"),
