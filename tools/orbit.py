@@ -1343,15 +1343,23 @@ def catalog_release(data_dir: Path, clear_hold: str | None = None) -> int:
     return 1 if refused or failed else 0
 
 
-def debris_release(data_dir: Path) -> int:
+def debris_release(data_dir: Path, check: bool = False) -> int:
     """Workflow catalog.yml, its own step (debrismap.STEP): the map's rocket bodies and debris, one Space-Track GP query
     a UTC day when the account is clear, uploaded to release `catalog` with a dated copy. Not due or not clear: exit 0
-    with a note, the last file staying up."""
+    with a note, the last file staying up.
+    `check`: ask nothing; write ask=yes or ask=no to the step's outputs, which the query step's `if:` reads."""
     from orbit import debrismap
     repo = os.environ.get("GITHUB_REPOSITORY", geo_region.REPO)
     local = data_dir / debrismap.LOCAL
     local.parent.mkdir(parents=True, exist_ok=True)
     stcat._gh("release", "download", stcat.RELEASE, "-R", repo, "-p", debrismap.ASSET, "-O", str(local), "--clobber")
+    if check:
+        why = debrismap.blocked(data_dir)
+        if why:
+            print(f"::notice::Rocket bodies and debris not read: {why}")
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            out.write(f"ask={'no' if why else 'yes'}\n")
+        return 0
     cred = spacetrack.credentials(ROOT)
     if not cred:
         print("No Space-Track credentials.")
@@ -1422,6 +1430,7 @@ def main(argv=None) -> int:
     dg = sub.add_parser("debris-gp", help="the map's rocket bodies and debris: one Space-Track GP query a UTC day, "
                                           "uploaded to release `catalog` (workflow catalog.yml, GitHub only)")
     dg.add_argument("--data", default=str(ROOT / "data"))
+    dg.add_argument("--check", action="store_true", help="ask nothing: write ask=yes|no to $GITHUB_OUTPUT")
     cs = sub.add_parser("catalog-sources", help="CelesTrak SATCAT (daily at most) and Wikidata (weekly) for the "
                                                 "catalog, each only when due; local (build step 4)")
     cs.add_argument("--data", default=str(ROOT / "data"))
@@ -1449,7 +1458,7 @@ def main(argv=None) -> int:
         return (catalog_release(Path(args.data), args.clear_hold) if args.release
                 else spacetrack_catalog(Path(args.data)))
     if args.cmd == "debris-gp":
-        return debris_release(Path(args.data))
+        return debris_release(Path(args.data), args.check)
     if args.cmd == "catalog-sources":
         return catalog_sources(Path(args.data), args.clear_hold)
     if args.cmd == "catalog":

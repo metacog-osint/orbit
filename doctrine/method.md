@@ -747,7 +747,9 @@ requests (log in, the query, log out). It is the account's third GP query, so th
 the update run's watch-list query and `geo.yml`'s GEO region query each also wait for this step, and this step waits
 for both (`spacetrack.FOR_MANEUVER`, `FOR_GEO`, `FOR_DEBRIS`; the check runs after the clear-minute wait, just before
 the query). A run that finds the day already read, or another GP query under an hour old, asks nothing; `catalog.yml`
-starts three times a day, so a skipped start is read at the next. A reply with no usable row keeps the last file.
+starts three times a day, so a skipped start is read at the next. A step before the query makes the same two checks
+and skips the query step when it would ask nothing, so the other two queries wait only for a run that may have asked.
+A reply with no usable row keeps the last file.
 
 Rows take the map's own format (`orbit-sats/1`, the fields of `/data/sats.json`): type `R` or `D` in `type`;
 Space-Track's COUNTRY_CODE read through the catalog's code table (`stcat.COUNTRY_TO_STATE`) to GCAT's state and ISO

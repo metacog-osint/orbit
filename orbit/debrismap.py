@@ -102,6 +102,15 @@ def read_held(path: Path) -> dict | None:
         return None
 
 
+def blocked(data_dir: Path, now: datetime | None = None, busy=None) -> str | None:
+    """Why this run will ask Space-Track nothing (None when the read is due and the account is clear). The workflow
+    asks first and skips the query step otherwise: a step that ran counts as a GP query to the other two
+    (spacetrack.shared_gp_busy), a skipped one does not. `pull` checks both again before it asks."""
+    now = now or datetime.now(timezone.utc)
+    return due(now, read_held(data_dir / LOCAL)) or (
+        busy or (lambda t: spacetrack.shared_gp_busy(t, shared=spacetrack.FOR_DEBRIS)))(now)
+
+
 def pull(data_dir: Path, cred: tuple[str, str], now: datetime | None = None, client=None, wait=None,
          busy=None) -> dict:
     """One GP query when due and the account is clear; writes data/state/sats-rd.json.gz. Raises
