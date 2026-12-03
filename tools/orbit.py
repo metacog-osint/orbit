@@ -606,7 +606,9 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
             raise SystemExit("No data/snapshot.json. Run `python tools/orbit.py collect` first; "
                              "Orbit does not build from made-up data.")
         snapshot = json.loads(snap_path.read_text(encoding="utf-8"))
-    feed_doc = feed.build_feed(snapshot)
+    imaging_path = root / "data" / IMAGING   # the imaging lane's file: one feed item per place (orbit-2.58)
+    imaging_doc = json.loads(imaging_path.read_text(encoding="utf-8")) if imaging_path.exists() else None
+    feed_doc = feed.build_feed(snapshot, imaging_doc)
 
     def dump(obj) -> str:
         return json.dumps(obj, indent=2, ensure_ascii=False) + "\n"
