@@ -1288,3 +1288,13 @@ The newest Landsat 8/9, Sentinel-2 and Sentinel-1 scene that a public catalogue 
 7. **Never claims** that a place was or was not imaged outside these catalogues, that a due day will be kept or will be
    clear, who asked for a scene or why, or anything fit for planning around imaging. Other imaging satellites,
    commercial and government, are not covered; their "could image" passes are not built.
+8. **Feed** (`orbit-2.58`, 3 Dec 2026). One item per place, `orbit:imaging:<place id>`, observation, tier routine,
+   off-map (the launch items already sit at the site points), requirement OR-PIR-4. It states the newest scene of
+   each catalogue with its time and the scene's own cloud estimate or radar mode, Landsat's next due days from the
+   build day on (or "unknown" with the reason), and item 7's limits. `event_start` is the newest scene's time,
+   `data_as_of` the lane's read. A lane file read more than 72 hours before the build gives no items, so stale due
+   days never reach the feed; the feed's health block carries the lane's state for both catalogues.
+9. **Watchfloor's zones are not places** (checked 3 Dec 2026). Their map points (the suite's `zones.json`, from
+   Watchfloor's catalog) are display points: capitals or cities (Kyiv, Kaliningrad, Havana, Goma, Srinagar), country
+   centres (Sudan, Myanmar, Iran, Venezuela) and open sea (South China Sea, 12N
+   114E). A scene over one says nothing about any site, so none is added. A place still needs item 1.
