@@ -700,8 +700,9 @@ note, Orbit draws the page.
 one header, one row of page links (the current page marked) and one script, `app.js`, which draws only the cards on
 the page it runs on:
 - `/` Map: the daily lead, tiles, object search and the satellite map (`orbit-2.24`).
-- `/launches`: the launch map, globe and table of GCAT's launches of the last 7 days, and a card pointing to
-  Launch for scheduled launches, closures and the ledger (`orbit-2.32`).
+- `/launches` ("New in orbit" from `orbit-2.33`): the map, globe and table of what GCAT's launches of the last 7
+  days put in orbit, by launch, and a card pointing to Launch for scheduled launches, closures and the ledger
+  (`orbit-2.32`).
 - `/reentries`: reentries of the last 7 days, predicted reentries (TIP) and TIP against the reentry. "Track on the
   globe" opens the launch page's globe with `launches.html?track=re-<NORAD>`.
 - `/catalog`: catalog changes and owner codes, breakups and collisions, the 30-day baseline and archive note.
@@ -1312,3 +1313,15 @@ The newest Landsat 8/9, Sentinel-2 and Sentinel-1 scene that a public catalogue 
    Watchfloor's catalog) are display points: capitals or cities (Kyiv, Kaliningrad, Havana, Goma, Srinagar), country
    centres (Sudan, Myanmar, Iran, Venezuela) and open sea (South China Sea, 12N
    114E). A scene over one says nothing about any site, so none is added. A place still needs item 1.
+
+## Links between Orbit and Launch (`orbit-2.57`, 29 Nov 2026)
+A launch's own record (its time, site, vehicle, closures, schedule and history) is Launch's; what it put in orbit
+is Orbit's. Both name a launch by GCAT's tag (the COSPAR launch id, such as `2026-266`).
+1. **To Launch:** on the launches page, each row's GCAT tag and the map card's "Find it in Launch's history" open
+   that launch's record in Launch's history (`#history?st=launched&q=<tag>&sel=gcat:<tag>`).
+2. **From Launch:** `/?q=<text>` opens the home page with that object search run (at most 80 characters, decoded
+   once). Launch links `/?q=<tag>`, which lists every piece of the launch, and, for the last 7 days, the launch's row
+   on the launches page (`launches.html#launch-<tag>`).
+3. **Nothing read:** the links add no request to either program.
+4. **Page name:** the launches page is "New in orbit" in the page links, with its address unchanged, so older links
+   and `launches.html?track=` from the reentries page still land.
