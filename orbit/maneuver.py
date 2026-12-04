@@ -33,9 +33,10 @@ The method, for each watched object, over its stored Space-Track element sets (G
      that one set lay off the orbit (it gives a change and its return); the set is left out, counted as `one_set`,
      and the rule runs again. A change at the newest set is counted as `awaiting_next_set` until the next set.
   9. At GEO, listed cross-track changes less than EPISODE_DAYS (2) apart are one north-south episode, listed once at
-     its net size (orbit-2.54): the median orbit of the EPISODE_SETS (3) sets before its first change against the 3
-     sets after its last, as a plane change (inclination vector), with the object's steady drift (lunar and solar
-     pull on the plane) removed over the time between them. In the days after a station-keeping burn the published sets jump
+     its net size (orbit-2.60): the median orbit of the EPISODE_SETS (3) sets before its first change against the 3
+     sets after its last, as a plane change (the orbit normal), with the object's steady drift (lunar and solar
+     pull on the plane) removed over the time between them. Neither window crosses another listed change or a
+     tracking gap; when one can't hold 3 sets the changes stay as listed. A lone change is an episode of one. In the days after a station-keeping burn the published sets jump
      back and forth in plane before they settle, and each jump was listed; the net size is what the burn left. An
      episode whose net size is under the GEO floor is counted (`episode_below_report`), not listed; one with fewer
      than 3 sets after it waits (`awaiting_settle`). In-track and eccentricity changes are listed as before.
@@ -77,7 +78,7 @@ KEEP_DAYS = 120     # the analysis reads the sets of the last 120 days (view());
 STALE_DAYS = 3      # no new set for this long is named: an untracked object looks exactly like a quiet one
 GAP_LABEL_H = 48    # a change measured across a gap this long or longer is labelled: it happened somewhere inside it
 CONFIRM_REGIMES = ("GEO",)  # a change is listed once the next set confirms it (orbit-2.47); see confirmed()
-EPISODE_REGIMES = ("GEO",)  # cross-track changes close together are one episode at its net size (orbit-2.54)
+EPISODE_REGIMES = ("GEO",)  # cross-track changes close together are one episode at its net size (orbit-2.60)
 EPISODE_DAYS = 2.0          # listed cross-track changes less than this apart (end of one to start of the next)
 EPISODE_SETS = 3            # sets either side whose median orbit gives the episode's net change
 J2000 = datetime(2000, 1, 1, 12, tzinfo=timezone.utc)
@@ -252,38 +253,58 @@ def detect(obj: dict, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
     return out
 
 
-def _hvec(s: list) -> tuple[float, float]:
-    """The inclination vector (sin i cos node, sin i sin node): near zero inclination it moves smoothly where the
-    node alone swings through tens of degrees."""
+def _nvec(s: list) -> tuple[float, float, float]:
+    """The orbit normal (sin i sin node, -sin i cos node, cos i), a unit vector: near zero inclination it moves
+    smoothly where the node alone swings through tens of degrees, and at any inclination the angle it turns through
+    is the plane change, so an inclination change on an inclined geosynchronous orbit keeps its full size."""
     i, o = math.radians(s[3]), math.radians(s[4])
-    return math.sin(i) * math.cos(o), math.sin(i) * math.sin(o)
+    return math.sin(i) * math.sin(o), -math.sin(i) * math.cos(o), math.cos(i)
 
 
 def _settled(sets: list, t: list) -> dict:
-    """Median inclination vector and semi-major axis of a few sets, at the median of their epochs."""
-    h = [_hvec(s) for s in sets]
+    """Median orbit normal and semi-major axis of a few sets, at the median of their epochs."""
+    h = [_nvec(s) for s in sets]
     ts = sorted(t)
     k = len(ts) // 2
     mid = ts[k] if len(ts) % 2 else ts[k - 1] + (ts[k] - ts[k - 1]) / 2
-    return {"hx": median(x for x, _ in h), "hy": median(y for _, y in h), "a": median(_a(s[1]) for s in sets),
+    return {"n": [median(v[c] for v in h) for c in range(3)], "a": median(_a(s[1]) for s in sets),
             "i": median(s[3] for s in sets), "t": mid}
 
 
-def _net(sets: list, t: list, k0: int, k1: int, rate: dict) -> tuple[float, float]:
-    """Net plane change (m/s) and inclination change (deg) from the EPISODE_SETS sets ending at index k0 to those
-    starting at index k1, the steady drift of the inclination vector removed. The caller checks both sides hold
-    EPISODE_SETS sets."""
-    b = _settled(sets[k0 + 1 - EPISODE_SETS:k0 + 1], t[k0 + 1 - EPISODE_SETS:k0 + 1])
-    a = _settled(sets[k1:k1 + EPISODE_SETS], t[k1:k1 + EPISODE_SETS])
+def _net(sets: list, t: list, before: list[int], after: list[int], rate: list) -> tuple[float, float]:
+    """Net plane change (m/s) and inclination change (deg) from the sets at indices `before` to those at `after`,
+    the steady drift of the orbit normal removed. The caller picks windows of EPISODE_SETS sets that cross no
+    other listed change and no tracking gap (_window)."""
+    b = _settled([sets[k] for k in before], [t[k] for k in before])
+    a = _settled([sets[k] for k in after], [t[k] for k in after])
     dt = (a["t"] - b["t"]).total_seconds() / 86400.0
     sma = (a["a"] + b["a"]) / 2
     v = math.sqrt(MU / sma) * 1000.0
-    dh = math.hypot(a["hx"] - b["hx"] - rate["hx"] * dt, a["hy"] - b["hy"] - rate["hy"] * dt)
-    return v * dh, a["i"] - b["i"]
+    dn = math.sqrt(sum((a["n"][c] - b["n"][c] - rate[c] * dt) ** 2 for c in range(3)))
+    return v * dn, a["i"] - b["i"]
+
+
+def _window(t: list, start: int, step: int, bound: int) -> tuple[list[int], bool]:
+    """Up to EPISODE_SETS set indices from `start` going `step` (-1 back, +1 on), none past `bound` (the set that
+    ends the listed change before, or starts the one after) and no pair GAP_LABEL_H or more apart. Also whether the
+    window stopped only at the end of the record (more sets may come), not at a change or a gap."""
+    w, k, end = [start], start, False
+    while len(w) < EPISODE_SETS:
+        j = k + step
+        if j < 0 or j >= len(t):
+            end = True
+            break
+        if (step < 0 and j < bound) or (step > 0 and j > bound):
+            break
+        if abs((t[j] - t[k]).total_seconds()) / 3600.0 >= GAP_LABEL_H:
+            break
+        w.append(j)
+        k = j
+    return sorted(w), end
 
 
 def episodes(out: dict, sets: list) -> None:
-    """Step 9 (orbit-2.54): the listed cross-track changes of a GEO object, grouped into episodes (less than
+    """Step 9 (orbit-2.60): the listed cross-track changes of a GEO object, grouped into episodes (less than
     EPISODE_DAYS from the end of one to the start of the next), each listed once at its net size. A change measured
     across a tracking gap (`gap`, GAP_LABEL_H) is left as listed: sparse sets give no settled orbit either side, and
     chained gap changes would make one episode of weeks. So is an episode with fewer than EPISODE_SETS sets before
@@ -293,8 +314,7 @@ def episodes(out: dict, sets: list) -> None:
     idx = {s[0]: k for k, s in enumerate(sets)}
     rated = [(p, q, (tq - tp).total_seconds() / 86400.0) for p, q, tp, tq in zip(sets, sets[1:], t, t[1:])]
     rated = [(p, q, dt) for p, q, dt in rated if dt >= MIN_RATE_DT]
-    rate = {"hx": median((_hvec(q)[0] - _hvec(p)[0]) / dt for p, q, dt in rated),
-            "hy": median((_hvec(q)[1] - _hvec(p)[1]) / dt for p, q, dt in rated)}
+    rate = [median((_nvec(q)[c] - _nvec(p)[c]) / dt for p, q, dt in rated) for c in range(3)]
     grouped = lambda e: e["dominant"] == "cross-track" and not e.get("gap")
     ct = sorted((e for e in out["events"] if grouped(e)), key=lambda e: e["from"])
     groups: list[list[dict]] = []
@@ -308,17 +328,28 @@ def episodes(out: dict, sets: list) -> None:
     out["episode_below_report"] = 0     # episodes whose net change is under the floor: counted, not listed
     out["awaiting_settle"] = 0          # episodes without EPISODE_SETS sets after them yet
     floor = REPORT_MS.get(out["regime"], FLOOR_MS)
+    listed = [(idx[e["from"]], idx[e["to"]], id(e)) for e in out["events"]]
     for g in groups:
         first, last = g[0], g[-1]
         k0, k1 = idx[first["from"]], idx[last["to"]]
-        if k0 + 1 < EPISODE_SETS:
-            keep.extend(g)  # the start of the record: no settled orbit before it, listed as before
+        own = {id(e) for e in g}
+        # neither window may reach across another listed change (any term) or a tracking gap: a window that did
+        # would take that change's plane change into this episode (27 Nov review, BeiDou-2 G2 after its raise)
+        lo = max((b for a, b, i in listed if i not in own and b <= k0), default=0)
+        hi = min((a for a, b, i in listed if i not in own and a >= k1), default=len(sets) - 1)
+        before, _ = _window(t, k0, -1, lo)
+        after, at_end = _window(t, k1, +1, hi)
+        if len(before) < EPISODE_SETS:
+            keep.extend(g)  # no settled orbit before it (the start of the record, a change or a gap): as listed
             continue
-        if k1 + EPISODE_SETS > len(sets):
-            out["awaiting_settle"] += 1
-            out.setdefault("awaiting", []).append({"from": first["from"], "to": last["to"]})
+        if len(after) < EPISODE_SETS:
+            if at_end:   # more sets may come: it waits for them
+                out["awaiting_settle"] += 1
+                out.setdefault("awaiting", []).append({"from": first["from"], "to": last["to"]})
+            else:        # a change or a gap comes first: as listed
+                keep.extend(g)
             continue
-        total, di = _net(sets, t, k0, k1, rate)  # the plane change alone: an in-track burn nearby is listed apart
+        total, di = _net(sets, t, before, after, rate)  # the plane change alone: an in-track burn is listed apart
         if total < floor:
             out["episode_below_report"] += 1
             continue

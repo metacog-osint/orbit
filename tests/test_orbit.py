@@ -827,7 +827,7 @@ class Maneuver(unittest.TestCase):
         return recs
 
     def test_geo_north_south_episode_is_listed_once_at_its_net_size(self):
-        # orbit-2.54: the burn and the jumps after it were listed as several plane changes; one episode now
+        # orbit-2.60: the burn and the jumps after it were listed as several plane changes; one episode now
         recs = self.ns_burn(30)
         maneuver.EPISODE_REGIMES, keep = (), maneuver.EPISODE_REGIMES
         try:
@@ -847,6 +847,43 @@ class Maneuver(unittest.TestCase):
         self.assertEqual((d["episode_below_report"], d["awaiting_settle"]), (0, 0))
         self.assertEqual(ev["from"], before["events"][0]["from"])
         self.assertEqual(ev["to"], before["events"][-1]["to"])
+
+    def test_geo_episode_window_does_not_cross_another_listed_change(self):
+        # orbit-2.60: a plane change one set after an in-track burn has no 3 clean sets before it, so it keeps its
+        # listed size; a window across the burn would take in whatever the burn did to the plane
+        recs = synth(34, i0=1.0, burns=[(25.0, dn_for(0.5), 0.0), (25.3, 0.0, 0.01)])
+        maneuver.EPISODE_REGIMES, keep = (), maneuver.EPISODE_REGIMES
+        try:
+            before = self.detect(recs)
+        finally:
+            maneuver.EPISODE_REGIMES = keep
+        d = self.detect(recs)
+        self.assertEqual([e["dominant"] for e in before["events"]], ["in-track", "cross-track"], before["events"])
+        self.assertEqual(d["events"], before["events"])
+
+    def test_geo_episode_window_does_not_cross_a_tracking_gap(self):
+        # orbit-2.60: with a 3-day gap two sets before a plane change, the window before it can't hold 3 sets
+        recs = self.ns_burn(35, jumps=())
+        k = next(j for j, r in enumerate(recs) if float(r["INCLINATION"]) > 1.015)
+        recs = recs[:k - 14] + recs[k - 2:]
+        maneuver.EPISODE_REGIMES, keep = (), maneuver.EPISODE_REGIMES
+        try:
+            before = self.detect(recs)
+        finally:
+            maneuver.EPISODE_REGIMES = keep
+        d = self.detect(recs)
+        self.assertEqual([e["dominant"] for e in d["events"]], ["cross-track"], d["events"])
+        self.assertNotIn("episode", d["events"][0])
+        self.assertEqual(d["events"], before["events"])
+
+    def test_geo_episode_keeps_a_plane_change_full_size_when_inclined(self):
+        # orbit-2.60: the orbit normal, not the 2-D inclination vector, which shrinks an inclination change by
+        # cos i (0.57 at 55 deg, an inclined geosynchronous orbit)
+        d = self.detect(synth(36, i0=55.0, burns=[(25.0, 0.0, 0.05)]))
+        self.assertEqual(d["regime"], "GEO")
+        ev = [e for e in d["events"] if e["dominant"] == "cross-track"]
+        self.assertEqual(len(ev), 1, d["events"])
+        self.assertAlmostEqual(ev[0]["dv_ms"], 2.68, delta=0.2)             # 0.05 deg at 3,075 m/s
 
     def test_geo_episodes_apart_and_in_track_changes_stay_separate(self):
         recs = synth(31, i0=1.0, burns=[(20.0, 0.0, 0.02), (26.0, 0.0, 0.02), (21.0, dn_for(0.5), 0.0)])
