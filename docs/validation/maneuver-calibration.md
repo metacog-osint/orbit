@@ -68,6 +68,10 @@ speed over the span: the plane change station keeping has to undo. An episode is
 less than 2 days apart; its net change compares the median orbit of the 3 sets before it with the 3 sets after it,
 with the steady drift removed.
 
+The table's listed counts and totals are by the rule before `orbit-2.47`, when GEO changes did not yet wait for a
+confirming set. The bullets below give the counts after `orbit-2.47` and the counts and totals of `orbit-2.60`, the
+rule the page runs.
+
 | Satellite | Median i (deg) | Listed (cross-track) | Listed total (m/s) | Episodes | Net over episodes (m/s) | North-south need (m/s) |
 |---|---|---|---|---|---|---|
 | Eutelsat 70B | 0.065 | 11 | 23.7 | 11 | 22.8 | 20.7 |
