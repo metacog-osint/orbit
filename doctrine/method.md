@@ -292,6 +292,78 @@ of the larger.
    The belt board's orbit changes and the GEO callouts' listed-role changes use the same detector, so they follow
    this rule too; the GEO two-set rule (`orbit-2.38`) is unchanged.
 
+## GEO north-south episodes at their net size (`orbit-2.60`, 4 Dec 2026)
+After a north-south station-keeping burn on a GEO satellite held near zero inclination, the published element sets
+often jump back and forth in plane for several days, by 0.02-0.03 deg between sets 3-6 hours apart, before they
+settle. Each jump was listed, so one burn could be listed as several plane changes whose total ran two to four times
+what the burn needed (`docs/validation/maneuver-calibration.md`, "Station-kept GEO satellites held near zero
+inclination"). `orbit-2.47` removes few of these: the off sets come several in a row, so each confirms the one before.
+1. **The rule (`orbit/maneuver.py`, step 9; GEO only, `EPISODE_REGIMES`):** after `orbit-2.47`, listed changes
+   that are mainly cross-track and less than `EPISODE_DAYS` (2 days) apart, from the end of one to the start of the
+   next, are one episode. The episode is listed once, from its first change's start to its last change's end. Its
+   size is the net plane change: the median orbit normal (sin i sin node, -sin i cos node, cos i) of the
+   `EPISODE_SETS` (3) sets before the first change against the 3 sets after the last, less the object's own steady
+   drift of that vector (lunar and solar pull, the median rate across its set pairs) over the time between the two
+   medians. The orbit normal is used because near zero inclination a 0.02 deg jump also swings the node through
+   tens of degrees, and because the angle it turns through is the whole plane change at any inclination (an
+   inclined geosynchronous orbit keeps its full inclination change). **Neither window crosses another listed
+   change** (any main term) **or a pair of sets 48 hours or more apart**: a window that did would take that
+   change's plane change into the episode. A lone change is an episode of one, so it too is re-sized, and it waits
+   for 3 sets after it. `di_deg` is the change in median inclination; `da_km` and `dv_sma_ms` are the sums over
+   the episode's changes, as before. Each episode carries `episode`: how many changes it holds and what they listed.
+2. **Counted, not listed:** an episode whose net plane change is under the 0.25 m/s GEO floor
+   (`episode_below_report`): the plane went back where it was. An episode with fewer than 3 sets after it waits
+   (`awaiting_settle`) and is listed when they come. The card's "Counted, not listed" line gives these counts and
+   the number of plane changes folded into an episode (`episode_merged`).
+3. **Left as listed:** in-track and eccentricity changes (relocations, east-west station keeping, SJ-21's tow), a
+   cross-track change measured across a tracking gap (the `gap` label, 48 hours or more: sparse sets give no
+   settled orbit either side, and gap changes end where the next begins, so chaining them would make one episode
+   of weeks), and an episode whose window before or after can't hold 3 sets without crossing another listed
+   change or a gap (the start of the record, a relocation just before, BeiDou-2 G2's plane change just after its
+   graveyard raise). An episode short of 3 sets only because the record ends there waits.
+4. **Measured** (Orbit's public `geo-elements-2026-07..11` sets, 1 Jul to 27 Nov 2026, whole series, `orbit-2.53`
+   against `orbit-2.60`; listed cross-track changes and their total; re-measured 4 Dec 2026 with the bounded
+   windows: the seven station-kept satellites changed by at most 2 listings, Luch 2, SJ-21 and the all-GEO row as
+   shown):
+
+   | Record | Cross-track listed before | After | Total before (m/s) | After (m/s) | Folded / under floor / waiting |
+   |---|---|---|---|---|---|
+   | Eutelsat 70B | 11 | 11 | 23.6 | 22.8 | 0 / 0 / 0 |
+   | Astra 2G | 21 | 14 | 43.6 | 29.7 | 7 / 0 / 0 |
+   | SES-11 | 31 | 11 | 74.8 | 25.6 | 20 / 0 / 0 |
+   | Turksat 4B | 35 | 19 | 69.4 | 35.2 | 13 / 3 / 0 |
+   | IS-15 | 27 | 19 | 34.4 | 18.2 | 6 / 1 / 0 |
+   | IS-22 | 34 | 17 | 59.5 | 26.3 | 16 / 0 / 1 |
+   | Galaxy 35 | 32 | 21 | 45.3 | 23.2 | 9 / 1 / 0 |
+   | Luch (Olymp) 2 case, 1,349 days | 71 | 55 | 78.8 | 65.1 | 8 / 6 / 0 |
+   | SJ-21 (49330), Dec 2021 to Feb 2022 | 3 | 3 | 3.4 | 3.4 | 0 / 0 / 0 |
+   | Every GEO object in release `geo-2026` (1,755) | 6,138 | 4,069 | 16,019 | 12,016 | - / 208 / 21 |
+
+   The seven station-kept satellites' totals now come to 1.1-1.6 times their north-south need (the calibration
+   table). In-track and eccentricity listings are unchanged on every object, so Luch 2's relocations (40 in-track
+   listings) and SJ-21's tow and return (69.6 and 70.7 m/s in-track) are listed as before; BeiDou-2 G2's graveyard
+   raise and the plane change after it are unchanged. On Luch 2 no episode nets more than 1.05 times what
+   it listed. The ISS case is not GEO and is unchanged (5 of 5, 10 listed). Across every GEO object the largest
+   cross-track totals that remain are changes across tracking gaps, left as listed.
+   Across every GEO object (2,957 episodes) two more things were checked on 4 Dec 2026:
+   - **40 episodes net more than 1.5 times what they listed.** 39 are lone changes and all listed under 0.5 m/s
+     (0.25-0.49), near the floor; 38 net under 1 m/s. The medians of 3 sets either side take in the scatter of the
+     sets themselves (in 12 of the 40 the sets within one window differ by more than the change listed) and part of
+     a burn spread over pairs too small to mark. It is not the drift removal: 28 of the 40 net more than 1.5 times
+     their listing with no drift removed, and only 5 start within 10 days of the record's start. Together they add
+     13.8 m/s to the 4,663 m/s that all episodes net, so they are left as measured.
+   - **The longest episode runs 17.9 days** (38867 from 4 Jul, 9 changes); 30 run more than 10 days. Their windows
+     are settled (the sets within a window differ by at most 0.91 m/s), and they net 0.03-0.99 times what they
+     listed (346 m/s listed, 90 m/s net). North-south burns on a satellite held near zero inclination all push its
+     plane the same way, against the lunar and solar drift, so with that drift removed the net over a chain is the
+     sum of its burns: their median 0.21 m/s per day is above the drift a burn has to undo (0.11-0.14 m/s per day
+     at 0.75-0.95 deg a year) and below the 0.29 m/s per day of shorter episodes. A cap on length would end an
+     episode inside the days the sets still jump, and list the jumps again, so there is none.
+5. **Not measured:** which of the folded or dropped plane changes were real burns. No operator publishes these
+   burns. A real burn undone by a second burn within the episode nets to nothing and is counted, not listed; the
+   element sets cannot tell that from sets that jumped and settled. The belt board's orbit changes and the GEO
+   callouts' listed-role changes use the same detector, so they follow this rule too.
+
 ## Baselines from GCAT's history (`orbit-2.8`)
 15 Nov 2026 (decision 8, "GCAT history now, rest later"). Computed in the catalog lane at each new GCAT reading
 (`gcat.baseline`), shown in the card `#baseline`; not in the feed.
