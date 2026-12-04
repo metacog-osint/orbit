@@ -374,6 +374,11 @@ class CatalogLanes(unittest.TestCase):
         self.assertEqual(len(self.ever[stcat.CATALOG_ASSET]), 4)
         self.assertEqual(len(docs), 4)   # the day-3 copy of the release before the read held only day 2's new bytes
 
+    def test_no_weekly_public_copy(self):
+        """The private archive keeps every day's catalog, so no dated public copy is made."""
+        self.assertEqual(self.start(T0), 0)
+        self.assertFalse([a for a in self.gh.uploads() if str(a[2]).startswith("catalog-archive-")])
+
     def test_a_failed_copy_before_the_read_stops_the_run_before_space_track(self):
         self.fail_all = True
         before = {p.name: p.read_bytes() for p in (self.tmp / "release" / stcat.RELEASE).iterdir()}
