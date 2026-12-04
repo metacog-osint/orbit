@@ -816,6 +816,44 @@ def find_itu(slot: float, window: float, refresh: bool = False, poster=None, get
     return len(nets) + len(at["in"]) + len(at["out"])
 
 
+def find_un(query: str, refresh: bool = False, getter=None, pacer=None, cache_dir: Path | None = None) -> int:
+    """`orbit.py find 2014-058A --un`: what the UN Register's Online Index holds for one COSPAR ID, asked of UNOOSA on
+    this request only (cached a week in git-ignored data/raw/unoosa/). Local use: nothing here is published. Returns 0
+    when a registered name was found, 1 when not or the Index did not answer, 2 for a query that is no COSPAR ID."""
+    from orbit import unregister
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except AttributeError:
+        pass
+    try:
+        cospar = unregister.cospar_id(query)
+    except unregister.RegisterError as exc:
+        print(f"UN Register: {exc}. --un takes one COSPAR ID.")
+        return 2
+    cache = ROOT / "data" / "raw" / "unoosa" if cache_dir is None else (cache_dir or None)  # False: no cache (tests)
+    try:
+        got = unregister.lookup([cospar], cache, refresh, getter=getter, pacer=pacer)[0]
+    except (OSError, ValueError) as exc:
+        print(f"UN Register: the Online Index did not answer ({type(exc).__name__}: {exc}); nothing shown, nothing assumed.")
+        return 1
+    how = "cached copy of " if got["cached"] else ""
+    print(f"UN Register records for {cospar} ({how}the Online Index read {got['read']}):")
+    for r in got["records"]:
+        if r["name"]:
+            print(f"  registered name  {r['name']}")
+        else:
+            print("  no registered name in this record")
+        if r["other_name"]:
+            print(f"  other name       {r['other_name']} (not as registered)")
+        print(f"  state            {r['state'] or 'not given'}")
+        print(f"  document         {r['symbol'] or 'none'}  {r['link'] or ''}".rstrip())
+    if not got["records"]:
+        print("  none")
+    print(f"  {unregister.ABOUT}")
+    print(f"  Source: {unregister.CREDIT}. Not published by Orbit.")
+    return 0 if any(r["name"] for r in got["records"]) else 1
+
+
 def find_name(query: str, index: str | None = None, limit: int = 10, getter=None, geo: str | None = None,
               window: float | None = None, itu: bool = False, refresh: bool = False, itu_io: dict | None = None) -> int:
     """`orbit.py find`: every name from every source in the catalog's search index, matched loosely
@@ -1400,7 +1438,9 @@ def main(argv=None) -> int:
                                                                "0.1 for ITU filings' nominal longitudes)")
     fd.add_argument("--itu", action="store_true", help="slot queries: also the ITU's GEO filings and Resolution 40 "
                                                        "statements for the slot (asks ITU Space Explorer; local only)")
-    fd.add_argument("--refresh", action="store_true", help="with --itu: ask ITU again, not the week-old cache")
+    fd.add_argument("--un", action="store_true", help="COSPAR ID queries: ask the UN Register (UNOOSA's Online Index) "
+                                                      "instead of the catalog; local only")
+    fd.add_argument("--refresh", action="store_true", help="with --itu or --un: ask again, not the week-old cache")
     sub.add_parser("check")
     mc = sub.add_parser("maneuver-case", help="a known case from Space-Track, local only: sj21 (Jan 2022 Shijian-21 / "
                                               "BeiDou-2 G2), iss (2024 reboosts and the May storm) or luch2 (Luch (Olymp) 2, 2023-2026)")
@@ -1492,6 +1532,8 @@ def main(argv=None) -> int:
     if args.cmd == "object-data":
         return object_data(Path(args.site))
     if args.cmd == "find":
+        if args.un:
+            return find_un(" ".join(args.query), refresh=args.refresh)
         return find_name(" ".join(args.query), args.index, args.limit, geo=args.geo, window=args.window,
                          itu=args.itu, refresh=args.refresh)
     if args.cmd == "build":
