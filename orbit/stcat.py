@@ -44,7 +44,7 @@ OPEN_HOUR = 17  # "Once per day after 1700 (UTC)"
 STATE = Path("state") / "spacetrack-catalog.json"
 DECAY_STORE = Path("state") / "spacetrack-decay.json.gz"
 RAW = Path("raw")
-# doctrine/spacetrack-disclaimer.md section 3 (approved by Tom 14 Nov 2026), with "Element sets" read as catalog and
+# doctrine/spacetrack-disclaimer.md section 3 (approved 14 Nov 2026), with "Element sets" read as catalog and
 # decay data, as tip.py reads it for reentry predictions.
 CITATION = ("Catalog and decay data: Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense "
             "Squadron, redistributed under USSPACECOM's blanket approval for basic SSA data. Comparisons with other "
@@ -208,7 +208,7 @@ def load_local(data_dir: Path) -> dict | None:
             "decay": read_json(data_dir / DECAY_STORE, []), "state": state}
 
 
-# --- the public release `catalog` (gh, on GitHub's runners; Tom's yes to publish, 17 Nov 2026) ------------------
+# --- the public release `catalog` (gh, on GitHub's runners; publishing approved 17 Nov 2026) ------------------
 # The release is also where the decay history lives between runs: Space-Track asks that it be stored, never fetched
 # whole again, and the Actions cache can be evicted. So a run on GitHub refuses to read when the release exists but
 # its decay store cannot be downloaded, and never asks for the whole history (the first read was made locally on
@@ -229,7 +229,8 @@ RELEASE_NOTES = (
     "for search. catalog-rules.json: what each source, field, basis and flag means. spacetrack-decay.json.gz: every "
     "Space-Track decay message Orbit holds (class decay, kept so the history is never downloaded again). "
     "spacetrack-catalog.json: the last read's date and counts. catalog-sources.json: the last CelesTrak and "
-    "Wikidata reads.\n\n"
+    "Wikidata reads. sats-rd.json.gz: rocket bodies and debris on orbit for the satellite map (one Space-Track GP "
+    "query a day, orbit/debrismap.py; dated copies on releases sats-rd-archive-YYYY-MM).\n\n"
     "Sources: " + "GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0. " + CITATION + " Satellite catalog "
     "records also from CelesTrak SATCAT (T.S. Kelso, celestrak.org), credited; CelesTrak states no licence. Names "
     "and COSPAR IDs also from Wikidata (CC0), each with its item's Q-id.")
@@ -245,7 +246,11 @@ def release_exists(repo: str, gh=_gh) -> bool:
 
 
 def release_get(data_dir: Path, repo: str, gh=_gh) -> list[str]:
-    """The decay store and state from the release into data/state; returns the names downloaded."""
+    """The decay store and state from the release into data/state; returns the names downloaded. The release is
+    listed first (geo_region.release_assets), which finishes an upload that a run left whole as `<name>.part`
+    (release_put), so a failed rename never reads as a missing file; a listing that fails raises ReleaseError."""
+    from . import geo_region
+    geo_region.release_assets({RELEASE}, repo, gh)
     got = []
     for name, rel in ((DECAY_ASSET, DECAY_STORE), (STATE_ASSET, STATE),
                       (SOURCES_STATE_ASSET, Path("state") / SOURCES_STATE_ASSET)):
@@ -256,8 +261,35 @@ def release_get(data_dir: Path, repo: str, gh=_gh) -> list[str]:
     return got
 
 
+def release_copy(dest: Path, repo: str, gh=_gh) -> list[str]:
+    """Every file on the release, as it is now, into folder `dest` (for the private archive copy before a build
+    replaces them). Raises RuntimeError when the release cannot be listed or a file does not download whole."""
+    r = gh("api", f"repos/{repo}/releases/tags/{RELEASE}", "--jq", '.assets[] | "\\(.size) \\(.name)"')
+    if r.returncode:
+        raise RuntimeError(f"the files on release {RELEASE} could not be listed: {r.stderr.strip()[:300]}")
+    listed = {}
+    for line in r.stdout.splitlines():
+        size, _, name = line.strip().partition(" ")
+        if name and not name.endswith(".part"):  # an upload in progress (release_put), not a file the release holds
+            listed[name] = int(size)
+    Path(dest).mkdir(parents=True, exist_ok=True)
+    for name, size in sorted(listed.items()):
+        d = gh("release", "download", RELEASE, "-R", repo, "-p", name, "-D", str(dest), "--clobber")
+        p = Path(dest) / name
+        got = p.stat().st_size if p.exists() else None
+        if d.returncode or got != size:
+            why = d.stderr.strip()[:300] if d.returncode else f"{got} of {size} bytes"
+            raise RuntimeError(f"{name} is on release {RELEASE} but did not download whole ({why})")
+    return sorted(listed)
+
+
 def release_put(paths: dict[str, Path], repo: str, gh=_gh) -> None:
-    """Upload {asset name: local path} to the release, creating it (not marked latest) when missing."""
+    """Upload {asset name: local path} to the release, creating it (not marked latest) when missing. Each file goes
+    up as `<name>.part` and is swapped in for the old copy (geo_region._swap_in), never uploaded over it: `gh release
+    upload --clobber` removes the old copy first, so a failed upload left the release without the file, and a
+    missing decay store stops every later run. A failure leaves the old copy or a whole `.part` that the next
+    release_get finishes."""
+    from . import geo_region
     if not release_exists(repo, gh):
         r = gh("release", "create", RELEASE, "-R", repo, "--title", "TIC satellite catalog", "--latest=false",
                "--notes", RELEASE_NOTES)
@@ -271,9 +303,7 @@ def release_put(paths: dict[str, Path], repo: str, gh=_gh) -> None:
         for name, p in paths.items():
             q = Path(tmp) / name  # gh names the asset after the file
             shutil.copyfile(p, q)
-            r = gh("release", "upload", RELEASE, "-R", repo, "--clobber", str(q))
-            if r.returncode:
-                raise RuntimeError(f"upload of {name} failed: {r.stderr.strip()[:300]}")
+            geo_region._swap_in(repo, RELEASE, str(q), gh)
 
 
 # --- catalog records -------------------------------------------------------------------------------------------

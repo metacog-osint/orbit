@@ -63,6 +63,14 @@
      holds a card id or a row id prefix; a link to an id not on this page goes to that page, and an old /#section
      link on the home page is sent there too. */
   var PAGE = (document.querySelector("main[data-page]") || { getAttribute: function () { return "index"; } }).getAttribute("data-page");
+  // Ids of the old single page that no page holds now (its tab panels, and parts of cards retired in orbit-2.32):
+  // a link to one goes to the card that took its place.
+  var MOVED = {
+    "sec-launches": "launches", "sec-history": "ledger", "lg-h": "ledger", "ledger-body": "ledger", "hist-n": "ledger",
+    "hist-on": "ledger", "hist-who": "ledger", "hist-year": "ledger", "hz-h": "hazards", "hazard-table": "hazards",
+    "upcoming-table": "upcoming", "sec-reentries": "reentries", "sec-baseline": "baseline", "sec-changes": "maneuvers",
+    "sec-sources": "sources"
+  };
   var PAGE_OF = {
     "sat-map": "index",
     "map-card": "launches", launches: "launches", upcoming: "launches", hazards: "launches", ledger: "launches",
@@ -70,10 +78,21 @@
     reentries: "reentries", decay: "reentries", "decay-h": "reentries", "tipcheck-h": "reentries", "re-": "reentries",
     catalog: "catalog", breakups: "catalog", baseline: "catalog", "breakup-": "catalog",
     maneuvers: "changes", rpo: "changes", asat: "changes", "mv-": "changes",
-    sources: "sources", "data-files": "sources"
+    sources: "sources", "data-files": "sources",
+    // the other ids of the single page before the split (orbit-2.22) that are still on a page, so an old /#id link
+    // lands (tests/test_orbit.py holds the old page's list)
+    "la-h": "launches", map: "launches", "map-h": "launches", "map-info": "launches", "view-flat": "launches",
+    "view-globe": "launches", "globe-note": "launches", "up-h": "launches",
+    "reentry-table": "reentries", "decay-body": "reentries", "tipcheck-body": "reentries",
+    "cat-h": "catalog", "catalog-body": "catalog", "bu-h": "catalog", "base-h": "catalog", "baseline-body": "catalog",
+    "archive-body": "catalog",
+    "mn-h": "changes", "maneuver-body": "changes", "rpo-h": "changes", "rpo-body": "changes", "asat-h": "changes",
+    "asat-body": "changes",
+    "src-h": "sources", lanes: "sources"
   };
   function pageOf(id) {
     if (!id) return null;
+    if (MOVED[id]) id = MOVED[id];
     if (PAGE_OF[id]) return PAGE_OF[id];
     var m = /^[a-z]+-/.exec(id);
     return m && PAGE_OF[m[0]] || null;
@@ -86,7 +105,7 @@
   (function oldLinks() {  // /#maneuvers and the like, from feeds, COP and bookmarks made before the split
     var id = location.hash ? decodeURIComponent(location.hash.slice(1)) : "";
     var pg = pageOf(id);
-    if (PAGE === "index" && pg && pg !== "index") location.replace(pageUrl(pg) + "#" + id);
+    if (PAGE === "index" && pg && pg !== "index") location.replace(pageUrl(pg) + "#" + (MOVED[id] || id));
   })();
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest('a[href^="#"]');
@@ -202,6 +221,12 @@
     });
   }
 
+  /* A launch's own record (time, site, vehicle, closures and history) is on the suite's Launch program, under the
+     same GCAT tag; Orbit keeps what the launch put in orbit. */
+  function launchHref(tag) {
+    return "https://launch.theintelligence.company/#history?st=launched&q=" + encodeURIComponent(tag) +
+      "&sel=" + encodeURIComponent("gcat:" + tag);
+  }
   function launchTable() {
     var box = document.getElementById("launch-table");
     if (!box) return;
@@ -246,12 +271,15 @@
       cell(tr, who(st.country || st.state ? [mark(st.country, st.state)] : [], st.name || x.site_code));
       var out = el("span", x.outcome === "success" ? "badge" : "badge badge-warn", x.outcome);
       cell(tr, out);
-      cell(tr, x.launch_tag, "muted");
+      var rec = el("a", "", x.launch_tag);
+      rec.href = launchHref(x.launch_tag); rec.rel = "noopener";
+      rec.title = "This launch's record on Launch";
+      cell(tr, rec, "muted");
       return tr;
     });
     if (!rows.length) return empty(box, "No orbital launches in GCAT's list for the last 7 days.");
     box.textContent = "";
-    box.appendChild(table(["When", "Flight and payloads (by owner)", "Vehicle and launcher", "Site", "Outcome", "GCAT"], rows));
+    box.appendChild(table(["When", "Flight and payloads (by owner)", "Vehicle and launcher", "Site", "Outcome", "On Launch (GCAT tag)"], rows));
   }
 
   /* Anti-satellite tests in space: Secure World Foundation's sheet as it stands (CC BY-NC 4.0). History, not new
@@ -261,7 +289,7 @@
   function dayYear(isoDate) {
     return T ? T.format(isoDate + "T12:00:00Z", { year: true, time: false }) : isoDate;
   }
-  // Orbit changes in watched objects (Space-Track element sets, Orbit's analysis). Wording approved by Tom, 14 Nov 2026.
+  // Orbit changes in watched objects (Space-Track element sets, Orbit's analysis). Wording approved 14 Nov 2026.
   var DOMINANT = { "in-track": "along track", "cross-track": "plane change", "eccentricity": "orbit shape" };
   function lonText(x) { return x == null ? "" : Math.abs(x).toFixed(1) + "\u00b0" + (x < 0 ? "W" : "E"); }
   function driftText(x) {
@@ -335,6 +363,10 @@
     if (c.below_floor) parts.push(c.below_floor + " under the listing floor");
     if (c.low_orbit_off_track) parts.push(c.low_orbit_off_track + " in low orbit, mainly plane change or orbit shape " +
       "and under 1 m/s, where element-set noise is largest");
+    if (c.geo_one_set) parts.push(c.geo_one_set + " at GEO that the next element set did not confirm (one set off " +
+      "the orbit gives a change and its return)");
+    if (c.geo_awaiting) parts.push(c.geo_awaiting + " at GEO waiting for the next element set to confirm " +
+      (c.geo_awaiting === 1 ? "it" : "them"));
     return parts.length ? "Counted, not listed: " + parts.join("; ") + ". " : "";
   }
 
@@ -769,8 +801,7 @@
     var t = el("a", "", "Show in table"); t.href = "#" + key; links.appendChild(t);
     links.appendChild(document.createTextNode(" · "));
     var lh = el("a", "", "Find it in Launch's history");
-    lh.href = "https://launch.theintelligence.company/#history?st=launched&q=" + encodeURIComponent(x.launch_tag) +
-      "&sel=" + encodeURIComponent("gcat:" + x.launch_tag);
+    lh.href = launchHref(x.launch_tag);
     lh.rel = "noopener"; links.appendChild(lh);
     box.appendChild(links);
     return box;

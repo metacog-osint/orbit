@@ -1,6 +1,6 @@
 name: update
 # DRAFT, 13 Nov 2026: written and not yet run. It does nothing until it is on main, and it deploys nothing until
-# Tom creates the Cloudflare Pages project `orbit` and sets the secrets below. Copied from Headwind's update.yml.
+# The Cloudflare Pages project `orbit` and the secrets below are set up by hand. Copied from Headwind's update.yml.
 #
 # Four times a day (meant to be started by the hub's tic-dispatch Worker, because GitHub fires schedules 4-9 h
 # late; its own cron is the fallback), on every push to main, and by hand: the tests, the last run's state from
@@ -16,15 +16,15 @@ name: update
 # not changed, and a failed lane keeps its last good copy. All three need the run before: data/snapshot.json and
 # data/state/catalog_index.json.gz (about 1.3 MB). They are kept in the Actions cache, which is private to this
 # repository. Each run saves a new cache entry and the next run restores the newest. GitHub drops an entry nobody
-# has read for 7 days; with no entry a run is a first reading, sets the baseline, reports no catalog change and
-# says so in a warning. State is saved after the feed check and before the deploy, so a failed deploy does not
+# has read for 7 days; with no entry the run restores both from the private archive (tools/restore_state.py).
+# If that fails, it is a first reading: new baseline, no catalog change. A warning says which happened. State is saved after the feed check and before the deploy, so a failed deploy does not
 # lose a change.
 #
 # Secrets: CLOUDFLARE_PAGES_TOKEN (Cloudflare Pages: Edit), and the account ID as repo variable
 # CLOUDFLARE_ACCOUNT_ID. Without them everything runs except the deploy. Collected data is not committed.
 #
 # Space-Track (manoeuvre lane, orbit-2.4): SPACETRACK_IDENTITY, SPACETRACK_PASSWORD and ORBIT_WATCH (the private
-# watch list, NORAD numbers comma-separated), set by Tom. Given to the collect step only, never to the tests.
+# watch list, NORAD numbers comma-separated) (a repository secret). Given to the collect step only, never to the tests.
 # Without them the lane is off and nothing else changes. GP is read at most once an hour; a run that reaches
 # Space-Track at :57-:03 or :27-:33 waits for a clear minute (up to about 7 minutes), as Space-Track asks.
 on:
@@ -59,9 +59,11 @@ jobs:
             data/state
           key: orbit-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: orbit-state-
-      - name: Say so when there was no state
+      - name: No cache entry, so the state from the private archive
         if: steps.state.outputs.cache-matched-key == ''
-        run: echo "::warning::No state in the Actions cache, so this run is a first reading and can report no catalog change."
+        env:
+          GH_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
+        run: python tools/restore_state.py --tmp "$RUNNER_TEMP/restore"
       - name: Live collection (a failed lane keeps its last good copy and says so on the page)
         id: collect
         env:
@@ -80,6 +82,15 @@ jobs:
       # from this repository's public geo-YYYY releases (written by geo.yml; no Space-Track request here). numpy and
       # sgp4 only for this step (tools/requirements-callouts.txt). A failure leaves the page's loading text, never the
       # rest of the deploy.
+      # The map's rocket bodies and debris (orbit/debrismap.py), written by catalog.yml to release `catalog`; the map
+      # loads it only when its Object type filter asks. Without it the filter says the file is not up yet.
+      - name: Map rocket bodies and debris (release catalog; one request)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download catalog -R "$GITHUB_REPOSITORY" -p sats-rd.json.gz -O "$RUNNER_TEMP/sats-rd.json.gz" --clobber \
+            && gzip -dc "$RUNNER_TEMP/sats-rd.json.gz" > site/data/sats-rd.json \
+            || echo "::warning::no sats-rd.json.gz on release catalog yet; the map's rocket bodies and debris stay off"
       - name: Object pages (the catalog's shards and search index from release catalog; one request)
         run: python tools/orbit.py object-data
       - name: GEO page data and callouts
@@ -94,6 +105,7 @@ jobs:
           python tools/geo_page.py build "$dir" site --snapshot data/snapshot.json || echo "::warning::GEO page data skipped; the page shows its loading text"
           python tools/geo_callouts.py publish --data "$dir" --out site/data/geo/callouts.json || echo "::warning::GEO callouts skipped; the globe shows none"
       - name: Feed check
+        id: check
         run: python tools/orbit.py check
       - name: Keep this run's state for the next run
         uses: actions/cache/save@v6
@@ -103,6 +115,8 @@ jobs:
             data/state
           key: orbit-state-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Deploy site/ to Cloudflare Pages
+        id: deploy
+        timeout-minutes: 5
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -110,8 +124,50 @@ jobs:
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "Cloudflare secrets not set; skipping deploy"; exit 0
           fi
-          npx --yes wrangler@4.151.3 pages deploy site --project-name orbit --branch main \
-            --commit-hash "$GITHUB_SHA" --commit-message "update $GITHUB_SHA" --commit-dirty=true
+          # Cloudflare's API fails now and then with nothing wrong here ("An unknown error occurred ... [code: 8000000]"),
+          # which failed the run and mailed an alert. Try three times, 20 s and 60 s apart.
+          for wait in 0 20 60; do
+            if [ "$wait" != 0 ]; then echo "::warning::Cloudflare deploy failed; trying again in ${wait} s"; sleep "$wait"; fi
+            if npx --yes wrangler@4.151.3 pages deploy site --project-name orbit --branch main \
+                 --commit-hash "$GITHUB_SHA" --commit-message "update $GITHUB_SHA" --commit-dirty=true; then
+              exit 0
+            fi
+          done
+          echo "::error::Cloudflare Pages deploy failed three times"; exit 1
+      # What the deploy and the public archive step below replace or remove, to the private repo
+      # metacog-osint/tic-archive (tools/tic_archive.py: release orbit-<lane>-YYYY-MM, a snapshot per run, only
+      # changed files uploaded, nothing replaced there):
+      #   site             site/data/ as built and checked: the snapshot, feed, daily archive, notable changes, the
+      #                    satellite map and the GEO page's data, each replaced by the next deploy. Not data/catalog/:
+      #                    those are the shards of release `catalog`, which catalog.yml archives (lane catalog-release).
+      #                    Only once the feed check passed.
+      #   catalog-changes  this run's GCAT catalog-change files, which the next step uploads to the public monthly
+      #                    release and then removes from the runner. Before that step, so both copies are made.
+      # These files are public already, so nothing is redacted and the archived bytes match the public copies. Each
+      # lane is tried even if the other failed; a failure turns the run red but never holds the live site.
+      - name: Private archive (published data and GCAT catalog changes, to tic-archive)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
+          CHECKED: ${{ steps.check.outcome }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::secret TIC_ARCHIVE_TOKEN is not set, so site/data and the catalog changes did not reach the private archive"; exit 1
+          fi
+          failed=0
+          if [ "$CHECKED" = "success" ]; then
+            python tools/tic_archive.py put --program orbit --lane site --src site/data --exclude 'catalog/*' || failed=1
+          else
+            echo "site: the feed check did not pass this run, so site/data was not archived"
+          fi
+          if ls data/archive_out/catalog-changes-*.jsonl.gz >/dev/null 2>&1; then
+            python tools/tic_archive.py put --program orbit --lane catalog-changes --src data/archive_out               --include 'catalog-changes-*.jsonl.gz' || failed=1
+          else
+            echo "catalog-changes: no GCAT reading this run"
+          fi
+          if [ "$failed" != 0 ]; then
+            echo "::error::a lane did not reach the private archive this run (see above)"; exit 1
+          fi
       # Retention (18 Nov 2026): after the deploy, so a failed upload never blocks the live site. GCAT's whole catalog diff
       # (one file per reading, uncut) goes to release catalog-changes-YYYY-MM, and the daily archive (also public at
       # /data/archive.json) to archive-YYYY-MM, one dated copy a day. Unique names, no clobber (orbit/retention.py).
@@ -134,7 +190,7 @@ jobs:
       # the stored case reads and the raw replies go to the PRIVATE repo metacog-osint/tic-archive as release assets
       # (tools/tic_archive.py: releases orbit-state-YYYY-MM and orbit-raw-YYYY-MM, a snapshot per run, only changed
       # files uploaded). Never to this public repo's releases, artifacts or logs. Left out: GCAT tables (CC BY,
-      # GCAT keeps them), TIC's own published files and the rebuildable catalog index. After the deploy, so a
+      # GCAT keeps them) and TIC's own published files. After the deploy, so a
       # failure turns the run red but never holds the live site. Token: TIC_ARCHIVE_TOKEN, contents:write on
       # tic-archive only.
       - name: Private archive (Space-Track state and raw replies, to tic-archive)
@@ -146,8 +202,7 @@ jobs:
             echo "::error::secret TIC_ARCHIVE_TOKEN is not set, so nothing went to the private archive"; exit 1
           fi
           rc=0
-          python tools/tic_archive.py put --program orbit --lane state --src data/state \
-            --exclude 'catalog_index.json.gz' || rc=1
+          python tools/tic_archive.py put --program orbit --lane state --src data/state || rc=1
           python tools/tic_archive.py put --program orbit --lane raw --src data/raw \
             --exclude 'gcat-*' --exclude 'tic-*' --exclude 'orbit-ledger/*' || rc=1
           exit $rc

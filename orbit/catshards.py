@@ -156,8 +156,11 @@ def _gone(e: dict) -> int:
 def search_index(doc: dict) -> dict:
     """Every object, numbered or not, as [key, display name, other names, COSPAR ID, type, gone]. Other names:
     every source's names not equal (ignoring case) to the display name, best-ranked source first. COSPAR ID: the
-    best-ranked one. Type: TYPE_CODES. Gone: 1 when the best-ranked source says the object has left orbit."""
-    rows = []
+    best-ranked one. Type: TYPE_CODES. Gone: 1 when the best-ranked source says the object has left orbit.
+    `name_status`: {key: [[name, status, until or ""]]} for the names the alias file marks current or former; an
+    object or name not listed has no status. `now_names`: {key: name} for an object whose alias file declares a
+    current name (basis "declared", status "current") that differs from the display name (ideas#379)."""
+    rows, status, now = [], {}, {}
     for group in ("objects", "unnumbered"):
         for key, e in doc[group].items():
             shown = e.get("name") or ""
@@ -166,18 +169,37 @@ def search_index(doc: dict) -> dict:
                 if n["value"].lower() not in seen:
                     seen.add(n["value"].lower())
                     others.append(n["value"])
+            marked = [[n["value"], n["status"], n.get("until") or ""] for n in e.get("names") or [] if n.get("status")]
+            if marked:
+                status[key] = marked
+            cur = now_name(e)
+            if cur:
+                now[key] = cur
             rows.append([key, shown, others, catalog._first(e, "intldes") or "", TYPE_CODES.get(e["type"], "o"),
                          _gone(e)])
     return {"schema": SEARCH_SCHEMA, "read": doc["read"], "catalog_schema": SCHEMA,
             "columns": ["key", "name", "other_names", "cospar", "type", "gone"],
-            "types": {v: k for k, v in TYPE_CODES.items()}, "shard_rule": SHARD_RULE, "objects": rows}
+            "types": {v: k for k, v in TYPE_CODES.items()}, "shard_rule": SHARD_RULE, "objects": rows,
+            "name_status": status, "now_names": now}
+
+
+def now_name(e: dict) -> str:
+    """The current name the operator has declared, when it differs (ignoring case) from the display name: the first
+    name record with basis "declared" and status "current". "" otherwise. The display name stays the ranked
+    source's (Space-Track first); this name is shown beside it as "now <name>" (ideas#379)."""
+    shown = (e.get("name") or "").strip().lower()
+    for n in e.get("names") or []:
+        v = (n.get("value") or "").strip()
+        if v and n.get("status") == "current" and n.get("basis") == "declared" and v.lower() != shown:
+            return v
+    return ""
 
 
 SHARD_RULE = ("A numbered object is in n<NORAD number // 1000>.json (25544 in n25.json); an object with no NORAD "
               "number is in j<first letter of its JCAT id><rest of the id as a number // 1000>.json (A04907 in "
               "jA4.json). Keys: the NORAD number as written without leading zeros, or the JCAT id.")
 
-# The rules note. Wording is the page's: precise, with terms explained in place (mixed readers, Tom 18 Nov 2026).
+# The rules note. Wording is the page's: precise, with terms explained in place (mixed readers, 18 Nov 2026).
 SOURCE_LABELS = {
     catalog.ST: {"label": "Space-Track", "about": "The US Space Force's public catalog (18th Space Defense "
                  "Squadron). It assigns NORAD numbers and COSPAR IDs.", "url": "https://www.space-track.org"},
@@ -262,6 +284,8 @@ FLAGS = {
     "operator_code": "An operator's code where a state is expected: kept, not compared.",
     "nocompare": "Kept and shown, but not compared with other sources.",
     "cited": "For alias-file names: the source the entry cites.",
+    "status": "For alias-file names: whether the name is the object's current or former name, where the entry says so.",
+    "until": "For a former name: the day it stopped being the object's name.",
 }
 
 DISAGREEMENTS = {
@@ -279,7 +303,7 @@ DISAGREEMENTS = {
     },
 }
 
-# Shown once on every satellite card, above "Names and sources" (Tom, 18 Nov 2026: a general note, no reviewer named).
+# Shown once on every satellite card, above "Names and sources" (18 Nov 2026: a general note, no reviewer named).
 CARD_NOTE = ("Names, owners, dates, orbits and status on this card come from several public catalogs and are shown as "
              "each source gives them. The sources sometimes disagree, and some details are attributed to the satellite "
              "by a catalog compiler or analyst rather than stated by its operator. Where they differ, TIC lists each "

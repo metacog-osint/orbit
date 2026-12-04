@@ -25,7 +25,13 @@ function main() {
   new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(cssFix))).observe(document.body, { childList: true, subtree: true });
   const RE = 6378.137, GEO_ALT = 35786, GEO_R = (RE + GEO_ALT) / RE, DEG = Math.PI / 180, SIDEREAL = 360.98564736629;
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const PAL = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9"], OTHER = "#8e97a3";
+  // Point colours: the site's owner tokens at their dark values (style.css), since the globe is a dark canvas in both
+  // themes. Points are compared with every other point, so a mode holds at most these three hues and the grey, the
+  // set that passes the dataviz validator with all pairs on SPACE (method.md, "The GEO globe's colours").
+  const HUE = ["#3987e5", "#d95926", "#199e70"], OTHER = "#616a75";
+  const OWNER_HUE = { US: HUE[0], PRC: HUE[1], CIS: HUE[2] };          // Space-Track's codes; CIS covers Russia and the USSR
+  // Line colours for the panel's charts (up to five nearest objects): a line chart, keyed by a numbered list.
+  const PAL = ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181"];
   const SPACE = "#0b0e12", OCEAN = "#111822", COAST = "#3a4656", GRID = "#1a222d", RING = "#2c3644", SEL = "#ffffff";
   const REGIONS = [["zone", "Protected zone"], ["graveyard", "Graveyard"], ["crossing", "Crossing the zone"], ["inclined", "Inclined"], ["below", "Below the zone"]];
   const TYPES = [["PAYLOAD", "Payload"], ["ROCKET BODY", "Rocket body"], ["DEBRIS", "Debris"], ["OTHER", "Other or unknown"]];
@@ -62,7 +68,7 @@ function main() {
   // ---------------------------------------------------------------- state
   const S = { objs: [], byId: new Map(), sel: [], q: "", regions: new Set(REGIONS.map((r) => r[0])), types: new Set(TYPES.map((t) => t[0])),
               activeOnly: false, color: "region", trails: "sel", win: 7, fp: "", t: null, track: null, tracks: {}, board: null, owners: {},
-              ownerColor: {}, strip: { x0: -180, x1: 180, y: "alt" }, beams: new Map(), aim: null, files: [],
+              strip: { x0: -180, x1: 180, y: "alt" }, beams: new Map(), aim: null, files: [],
               place: null, pickPlace: false, sun: false, over: false, dish: 0.9, ghz: 12, open: {}, rel: null, near: null, look: null, sunwins: null,
               co: null, coHash: null, coData: null };
   function readHash() {
@@ -182,10 +188,10 @@ function main() {
   // ---------------------------------------------------------------- colours and filters
   const col = new THREE.Color(), bgCol = new THREE.Color(SPACE);
   function colorOf(o) {
-    if (S.color === "region") return PAL[REGIONS.findIndex((r) => r[0] === o.region)] || OTHER;
-    if (S.color === "type") return PAL[TYPES.findIndex((t) => t[0] === o.tk)] || OTHER;
-    if (S.color === "active") return o.active ? PAL[0] : PAL[1];
-    return S.ownerColor[o.owner] || OTHER;
+    if (S.color === "region") return HUE[REGIONS.findIndex((r) => r[0] === o.region)] || OTHER;   // inclined, below: grey
+    if (S.color === "type") return HUE[TYPES.findIndex((t) => t[0] === o.tk)] || OTHER;          // other or unknown: grey
+    if (S.color === "active") return o.active ? HUE[0] : HUE[1];
+    return OWNER_HUE[o.owner] || OTHER;
   }
   const shown = (o) => S.regions.has(o.region) && S.types.has(o.tk) && (!S.activeOnly || o.active);
   let terms = [], slot = null;
@@ -208,6 +214,10 @@ function main() {
   // a stated position as the name gives it: whole degrees unless the name has a decimal
   const statedTxt = (x) => (Math.abs(x) % 1 ? Math.abs(x).toFixed(1) : Math.abs(x).toFixed(0)) + "°" + (x < 0 ? "W" : x > 0 ? "E" : "");
   const shortWay = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+  // a name TIC's alias file marks current or former, as orbit/namepos.py's status_txt (ideas#376); "" otherwise
+  // the operator's declared current name beside the catalogue's, when they differ (ideas#379)
+  const nowTxt = (o) => (o.now ? ' <span class="small muted">now ' + esc(o.now) + "</span>" : "");
+  const statusTxt = (x) => (x && x.status ? x.status + " name" + (x.until ? ", until " + dayTxt(x.until) : "") : "");
   // the other names a search matched, when the shown name alone does not match every term
   const viaNames = (o) => (!terms.length || terms.every((t) => o.name.toLowerCase().indexOf(t) >= 0) ? [] :
     o.others.filter((n) => { const l = n.toLowerCase(), c = compact(n); return terms.some((t) => l.indexOf(t) >= 0 || c.indexOf(t) >= 0); }).slice(0, 2));
@@ -439,7 +449,9 @@ function main() {
 
   // ---------------------------------------------------------------- G3: the sun, a place on the ground, board overlays
   const SUN_COL = "#f2c94c", SHADOW_COL = "#ff6b6b", PLACE_COL = "#e7e9ed", OMEGA = 7.2921159e-5;   // rad/s, the Earth's spin
-  const OVER = [["close", "#ff6b6b", "RPO pair (SWF): chaser and target"], ["ev", "#56ccf2", "Arrival or departure, last 30 days"]];
+  // Ring colours shown together: RPO red, arrival teal and one callout violet pass the dataviz validator with all pairs
+  // on the dark ground (method orbit-2.53). Callouts share one colour; the rule is named on hover, in the panel and the key.
+  const OVER = [["close", "#e5484d", "RPO pair (SWF): chaser and target"], ["ev", "#009fb3", "Arrival or departure, last 30 days"]];
   const ringTex = dotTexture(true), discTex = dotTexture(false);
   const ptsOf = (vs, color, size) => new THREE.Points(new THREE.BufferGeometry().setFromPoints(vs),
     new THREE.PointsMaterial({ size, sizeAttenuation: false, color, map: size > 12 ? ringTex : discTex, alphaTest: 0.3, transparent: true, depthTest: false }));
@@ -742,7 +754,7 @@ function main() {
   }
 
   // ---------------------------------------------------------------- G4: callouts (docs/validation/geo-callouts.md, v1)
-  const CO_COL = { C1: "#ff8c42", C2: "#ffb380", C3: "#ff5d8f", C4: "#ff9ec0", C5: "#c792ea", C6: "#4dd0e1", C7: "#9be7f0", C8: "#9aa5b1" };
+  const CO_RING = "#9475f5";
   const coRule = (id) => (S.coData ? S.coData.rules.find((r) => r.id === id) : null) || { name: id, score: "" };
   function coShown() {                                                    // enabled callouts in the 14 days up to the time shown
     if (!S.coData || !S.co) return [];
@@ -751,11 +763,11 @@ function main() {
   }
   function drawCallouts() {
     clearGroup(coGroup);
-    const by = {};
+    const on = new Set();
     coShown().forEach((c) => [c.a, c.b].filter(Boolean).forEach((x) => {
-      const o = S.byId.get(x[0]); if (o && o.p && shown(o)) (by[c.r] = by[c.r] || new Set()).add(o);
+      const o = S.byId.get(x[0]); if (o && o.p && shown(o)) on.add(o);
     }));
-    Object.keys(by).forEach((r) => coGroup.add(ptsOf([...by[r]].map((o) => sc(...o.p)), CO_COL[r], 19)));
+    if (on.size) coGroup.add(ptsOf([...on].map((o) => sc(...o.p)), CO_RING, 19));
     dirty = true;
   }
   function calloutText(c, me) {
@@ -782,7 +794,7 @@ function main() {
     const list = coShown().slice().sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 20);
     if (!S.coData) return "";
     return '<h4 class="globe-h4">Callouts in the 14 days to ' + esc(utcTxt(nowMs(), true).split(",")[0]) + "</h4>" +
-      (list.length ? '<ul class="globe-near">' + list.map((c) => '<li><i data-css="background:' + CO_COL[c.r] + '"></i><button type="button" class="linkish" data-act="copick" data-ids="' +
+      (list.length ? '<ul class="globe-near">' + list.map((c) => '<li><i data-css="background:' + CO_RING + '"></i><button type="button" class="linkish" data-act="copick" data-ids="' +
         [c.a[0]].concat(c.b ? [c.b[0]] : []).join(",") + '">' + esc(c.a[1]) + "</button> " + esc(calloutText(c, c.a[0])) + "</li>").join("") + "</ul>"
         : '<p class="small">None for the rules switched on.</p>') +
       '<p class="small">Behaviour only, never intent. Each rule was tested on published cases before it was switched on; see Callouts above for the scores.</p>';
@@ -791,7 +803,7 @@ function main() {
     const el = $("g-callouts");
     if (!S.coData) { el.innerHTML = '<p class="small">The callouts file could not be loaded.</p>'; return; }
     el.innerHTML = "<fieldset><legend>Callouts, last 14 days</legend>" + S.coData.rules.map((r) => '<label><input type="checkbox" data-co="' + r.id + '"' +
-      (S.co.has(r.id) ? " checked" : "") + '> <i class="co-key" data-css="background:' + CO_COL[r.id] + '"></i>' + esc(r.id + " " + r.name) +
+      (S.co.has(r.id) ? " checked" : "") + '> ' + esc(r.id + " " + r.name) +
       ' <span class="small">(' + esc(r.score) + ")</span></label>").join("") + '</fieldset><p class="small">Behaviour only, never intent. ' +
       '<a href="https://github.com/metacog-osint/orbit/blob/main/docs/validation/geo-callouts.md">How each rule was tested</a>; C5 now uses Orbit\u2019s orbit-change rule (<a href="https://github.com/metacog-osint/orbit/blob/main/doctrine/method.md">method</a>).</p>';
   }
@@ -889,14 +901,28 @@ function main() {
   }
   window.addEventListener("resize", resize);
   controls.addEventListener("change", () => { dirty = true; });
+  // Selected objects' names. Each label takes the first spot (right, below, above, left of its point) that keeps 2 px
+  // clear of every other label, every selected point and the view's edge; a name with no clear spot is left off the
+  // globe (the panel lists every selected object).
+  const LABEL_SPOTS = [[11, -8], [11, 4], [11, -20], [-11, -8]], LABEL_GAP = 2, SEL_R = 8;   // px; SEL_R: half the selected dot
   function placeLabels() {
-    const html = [];
+    const html = [], pts = [];
     S.sel.slice(0, 20).forEach((id) => {
       const o = S.byId.get(id); if (!o || !o.p) return;
       const s = screenOf(o); if (!s) return;
-      html.push('<span class="globe-label" data-css="left:' + (s.x + 9) + "px;top:" + (s.y - 8) + 'px">' + esc(o.name) + "</span>");
+      pts.push(s);
+      html.push('<span class="globe-label">' + esc(o.name) + "</span>");
     });
     labels.innerHTML = html.join("");
+    const W = view.clientWidth, H = view.clientHeight, taken = pts.map((s) => [s.x - SEL_R, s.y - SEL_R, s.x + SEL_R, s.y + SEL_R]);
+    const clear = (b) => b[0] >= LABEL_GAP && b[1] >= LABEL_GAP && b[2] <= W - LABEL_GAP && b[3] <= H - LABEL_GAP &&
+      taken.every((t) => b[2] + LABEL_GAP <= t[0] || t[2] + LABEL_GAP <= b[0] || b[3] + LABEL_GAP <= t[1] || t[3] + LABEL_GAP <= b[1]);
+    [...labels.children].forEach((el, k) => {
+      const s = pts[k], w = el.offsetWidth, h = el.offsetHeight;
+      const spot = LABEL_SPOTS.map(([dx, dy]) => { const x = dx < 0 ? s.x + dx - w : s.x + dx, y = s.y + dy; return [x, y, x + w, y + h]; }).find(clear);
+      if (!spot) { el.hidden = true; return; }
+      taken.push(spot); el.style.left = spot[0] + "px"; el.style.top = spot[1] + "px";
+    });
   }
   function frame(now) {
     if (fly) {
@@ -989,15 +1015,16 @@ function main() {
   // ---------------------------------------------------------------- legend, panel, search
   function legend() {
     let items;
-    if (S.color === "region") items = REGIONS.map((r, k) => [PAL[k], r[1], drawn.filter((o) => o.region === r[0]).length]);
-    else if (S.color === "type") items = TYPES.map((t, k) => [PAL[k], t[1], drawn.filter((o) => o.tk === t[0]).length]);
-    else if (S.color === "active") items = [[PAL[0], "Active (CelesTrak)", drawn.filter((o) => o.active).length], [PAL[1], "Not listed as active", drawn.filter((o) => !o.active).length]];
-    else items = Object.keys(S.ownerColor).map((k) => [S.ownerColor[k], S.owners[k] ? k + " · " + S.owners[k] : k, drawn.filter((o) => o.owner === k).length])
-      .concat([[OTHER, "All other owners", drawn.filter((o) => !S.ownerColor[o.owner]).length]]);
+    if (S.color === "region") items = REGIONS.slice(0, HUE.length).map((r, k) => [HUE[k], r[1], drawn.filter((o) => o.region === r[0]).length])
+      .concat([[OTHER, "Inclined or below the zone", drawn.filter((o) => o.region === "inclined" || o.region === "below").length]]);
+    else if (S.color === "type") items = TYPES.map((t, k) => [HUE[k] || OTHER, t[1], drawn.filter((o) => o.tk === t[0]).length]);
+    else if (S.color === "active") items = [[HUE[0], "Active (CelesTrak)", drawn.filter((o) => o.active).length], [HUE[1], "Not listed as active", drawn.filter((o) => !o.active).length]];
+    else items = Object.keys(OWNER_HUE).map((k) => [OWNER_HUE[k], S.owners[k] ? k + " · " + S.owners[k] : k, drawn.filter((o) => o.owner === k).length])
+      .concat([[OTHER, "All other owners", drawn.filter((o) => !OWNER_HUE[o.owner]).length]]);
     let extra = "";
     if (S.over && S.board) { const it = overlayItems(), n = { close: it.close.length, ev: it.ev.length };
       extra = OVER.map((v) => '<span><i class="ring" data-css="border-color:' + v[1] + '"></i>' + esc(v[2]) + " " + fmtN(n[v[0]]) + "</span>").join(""); }
-    if (S.co && S.coData) { const on = S.coData.rules.filter((r) => S.co.has(r.id)); if (on.length) extra += on.map((r) => '<span><i class="ring" data-css="border-color:' + CO_COL[r.id] + '"></i>' + esc(r.id + " " + r.name) + "</span>").join(""); }
+    if (S.co && S.coData) { const on = S.coData.rules.filter((r) => S.co.has(r.id)); if (on.length) extra += '<span><i class="ring" data-css="border-color:' + CO_RING + '"></i>' + esc("Callout: " + on.map((r) => r.id).join(", ")) + "</span>"; }
     if (S.sun) extra += '<span><i data-css="background:' + SUN_COL + '"></i>Sun, day–night line</span><span><i class="bar" data-css="background:' + SHADOW_COL + '"></i>Belt in the Earth\u2019s shadow</span>';
     $("g-legend").innerHTML = items.map((i) => '<span><i data-css="background:' + i[0] + '"></i>' + esc(i[1]) + " " + fmtN(i[2]) + "</span>").join("") + extra;
   }
@@ -1013,7 +1040,8 @@ function main() {
     if (rp.length) out.push(["RPO (SWF)", rp.map((p) => { const me = p.chaser[0] === o.norad, other = me ? p.target : p.chaser;
       return (me ? "Chaser of " : "Target of ") + esc(other[1]) + " · " + esc(p.when) + (p.mission ? " · " + esc(p.mission) : ""); }).join("<br>")]);
     const role = b.roles && b.roles[String(o.norad)];
-    if (role) out.push(["Listed role", esc(role.role) + ": " + esc(role.basis) + ". " + role.sources.map((s) => '<a href="' + esc(s[1]) + '">' + esc(s[0]) + "</a>").join(", ")]);
+    if (role) out.push(["Listed role", esc(role.role) + (role.claim ? " (" + esc(role.claim) + ")" : "") + ": " + esc(role.basis) + ". " +
+      (role.status ? "Status: " + esc(roleStatus(role)) + ". " : "") + role.sources.map((s) => '<a href="' + esc(s[1]) + '">' + esc(s[0]) + "</a>").join(", ")]);
     const close = (b.close_other_owner || []).filter((p) => p.a[0] === o.norad || p.b[0] === o.norad);
     if (close.length) out.push(["Close to another owner", close.map((p) => { const other = p.a[0] === o.norad ? p.b : p.a; return esc(other[1]) + " (" + esc(other[2]) + ") " + p.km + " km"; }).join("; ")]);
     const man = (b.manoeuvres || []).filter((m) => m.id === o.norad);
@@ -1097,7 +1125,7 @@ function main() {
         ["Launched", esc(o.launch || "unknown")], ["Radar size", esc(o.rcs || "not given")],
         ["Sunlight", '<span id="g-sunlit">' + esc(sunlitTxt(o)) + "</span>"],
       ]).concat(S.place ? [["From " + esc(placeName()), '<span id="g-look">' + esc(lookTxt(o)) + "</span>"]] : []).concat(coFor(o)).concat(boardFor(o));
-      el.innerHTML = "<h3>" + esc(o.name) + '</h3><p class="small">Catalogue ' + o.norad + (o.cospar ? " · " + esc(o.cospar) : "") +
+      el.innerHTML = "<h3>" + esc(o.name) + nowTxt(o) + '</h3><p class="small">Catalogue ' + o.norad + (o.cospar ? " · " + esc(o.cospar) : "") +
         ' · <a href="https://celestrak.org/satcat/table-satcat.php?CATNR=' + o.norad + '">CelesTrak record</a></p><dl class="globe-dl">' +
         rows.map((r) => "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>").join("") + "</dl>" +
         '<details class="globe-more" data-more="near"' + (S.open.near ? " open" : "") + '><summary>Closest objects over time</summary><div id="g-near"><p class="small">Working…</p></div></details>' +
@@ -1189,7 +1217,7 @@ function main() {
     const hits = S.objs.filter(matches);
     results.innerHTML = '<li class="globe-res-head">' + fmtN(hits.length) + " match" + (hits.length === 1 ? "" : "es") +
       (hits.length ? ' <button type="button" class="linkish" data-all="1">Select all</button>' : "") + "</li>" +
-      hits.slice(0, 40).map((o) => { const via = viaNames(o); return '<li><button type="button" class="linkish" data-id="' + o.norad + '">' + esc(o.name) + "</button> " +
+      hits.slice(0, 40).map((o) => { const via = viaNames(o); return '<li><button type="button" class="linkish" data-id="' + o.norad + '">' + esc(o.name) + "</button>" + nowTxt(o) + " " +
         (via.length ? '<span class="small muted">also ' + esc(via.join(", ")) + "</span> " : "") + esc(o.owner || "") + " · " + esc(TYPE_WORD[o.type] || o.type || "") + "</li>"; }).join("");
     results.hidden = false;
   }
@@ -1197,7 +1225,7 @@ function main() {
   // position), and the payloads that held it since the element history starts (geo_page.held_stays).
   function slotResults() {
     const regionWord = (r) => ((REGIONS.find((x) => x[0] === r) || [])[1] || r || "").toLowerCase();
-    const item = (o, txt) => '<li><button type="button" class="linkish" data-id="' + o.norad + '">' + esc(o.name) + "</button> " + txt + "</li>";
+    const item = (o, txt) => '<li><button type="button" class="linkish" data-id="' + o.norad + '">' + esc(o.name) + "</button>" + nowTxt(o) + " " + txt + "</li>";
     const there = S.objs.filter(atSlot).map((o) => [o, shortWay(lonOf(o), slot)]).sort((a, b) => a[1] - b[1]);
     const named = S.objs.filter((o) => namedSlot(o).length);
     const H = (S.globe && S.globe.held) || {};
@@ -1210,7 +1238,7 @@ function main() {
       (Math.abs(o.drift) < 0.1 ? "holding its longitude" : esc(rateTxt(o.drift))) + (o.active ? " · active" : ""))).join("");
     h += '<li class="globe-res-head">Named for it, within ' + S.nameTol + "° (" + fmtN(named.length) + '): <span class="small muted">a name is not a position; most such names are former names</span></li>';
     h += named.map((o) => { const l = lonOf(o), d = l == null ? null : shortWay(l, slot);
-      return item(o, "“" + esc(namedSlot(o).map((x) => x.name).join("”, “")) + "” · " + (d == null ? "no position" : d <= SLOT_WIN ? "there now" : "now " + esc(lonTxt(l)) + ", " + d.toFixed(1) + "° away")); }).join("");
+      return item(o, namedSlot(o).map((x) => "“" + esc(x.name) + "”" + (x.status ? " (" + esc(statusTxt(x)) + ")" : "")).join(", ") + " · " + (d == null ? "no position" : d <= SLOT_WIN ? "there now" : "now " + esc(lonTxt(l)) + ", " + d.toFixed(1) + "° away")); }).join("");
     if (H.rows) {
       h += '<li class="globe-res-head">Held it, ' + esc(H.from) + " to " + esc(H.to) + " (UTC days; " + fmtN(held.length) + '): <span class="small muted">payloads holding a longitude within ' +
         H.hold_deg + "° for " + H.min_days + " days or more</span></li>";
@@ -1338,6 +1366,12 @@ function main() {
                     "left down": "Lowered below the zone", left: "Left the zone", gone: "Dropped out of the list", quiet: "No new elements for over 7 days" };
   const pick = (ids, label) => '<button type="button" class="linkish" data-pick="' + ids.join(",") + '">' + esc(label) + "</button>";
   const dayTxt = (s) => { const x = new Date(s + "T00:00:00Z"); return x.getUTCDate() + " " + MON[x.getUTCMonth()] + " " + x.getUTCFullYear(); };
+  // A listed role's status in words: "active as of Feb 2026" or "retired as of 14 Aug 2023", then who says so.
+  function roleStatus(r) {
+    const d = String(r.status_date || ""), m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(d);
+    const when = m ? (m[3] ? +m[3] + " " : "") + MON[+m[2] - 1] + " " + m[1] : d;
+    return r.status + (when ? " as of " + when : "") + (r.status_note ? " (" + r.status_note + ")" : "");
+  }
   function table(head, rows) {
     return '<div class="tw"><table><thead><tr>' + head.map((h) => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" + rows.join("") + "</tbody></table></div>";
   }
@@ -1363,13 +1397,15 @@ function main() {
       "</td><td>" + esc(EV_WORD[e.kind] || e.kind) + "</td><td>" + esc(e.region || "") + "</td></tr>")) +
       '<p class="small">' + fmtN(evs.length) + " from " + esc(dayTxt(reg.from)) + " to " + esc(dayTxt(reg.to)) + ".</p>" : "<p>None from " + esc(dayTxt(reg.from || g.region_day)) + ".</p>";
     const roles = g.roles || {}, ids = Object.keys(roles);
-    if ($("geo-roles")) $("geo-roles").innerHTML = ids.length ? table(["Object", "Role", "Basis", "Sources"], ids.map((k) => {
+    if ($("geo-roles")) $("geo-roles").innerHTML = ids.length ? table(["Object", "Role", "Basis", "Status", "Sources"], ids.map((k) => {
       const r = roles[k], o = S.byId.get(+k);
-      return "<tr><td>" + (o ? pick([+k], o.name) : esc(k) + ' <span class="small muted">(not near GEO today)</span>') + "</td><td>" + esc(r.role) + "</td><td>" + esc(r.basis) + "</td><td>" +
+      return "<tr><td>" + (o ? pick([+k], o.name) : esc(k) + ' <span class="small muted">(not near GEO today)</span>') + "</td><td>" + esc(r.role) +
+        (r.claim ? '<br><span class="small muted">' + esc(r.claim) + "</span>" : "") + "</td><td>" + esc(r.basis) + "</td><td>" + (r.status ? esc(roleStatus(r)) : "") + "</td><td>" +
         (r.sources || []).map((x) => '<a href="' + esc(x[1]) + '">' + esc(x[0]) + "</a>").join(", ") + "</td></tr>";
     })) : "<p>None.</p>";
     beltTables(g.belt);
     moverCards(g.belt && g.belt.movers);
+    gapCards(g.set_gaps);
     nameTable(g);
   }
   // ---------------------------------------------------------------- names that state a position (orbit/namepos.py, ideas#361)
@@ -1380,7 +1416,7 @@ function main() {
     const lon = g ? g.lon : null;
     const parts = list.map((x) => {
       const d = lon == null ? null : shortWay(x.stated, lon);
-      return "“" + esc(x.name) + "” is named for " + statedTxt(x.stated) + (d == null ? "" : d <= S.nameTol ? ", its slot now" : ", about " + d.toFixed(1) + "° from here");
+      return "“" + esc(x.name) + "”" + (x.status ? " (" + esc(statusTxt(x)) + ")" : "") + " is named for " + statedTxt(x.stated) + (d == null ? "" : d <= S.nameTol ? ", its slot now" : ", about " + d.toFixed(1) + "° from here");
     });
     const off = lon != null && list.some((x) => shortWay(x.stated, lon) > S.nameTol);
     return [["Name and position", parts.join("; ") + (off ? '<br><span class="small muted">A name that states another position is most often a former name: operators rename a satellite when they move it, and catalogues may keep the old name. Names give the slot only to the whole degree (Eutelsat’s “12 West” is 12.5° W).</span>' : "")]];
@@ -1393,11 +1429,11 @@ function main() {
     const tol = np.tolerance_deg || 1, off = (np.rows || []).filter((r) => r[3] != null && r[4] > tol);
     const isAct = (k) => (S.byId.get(k) || {}).active;
     const act = [...new Set(off.filter((r) => isAct(r[0])).map((r) => r[0]))], rest = new Set(off.filter((r) => !isAct(r[0])).map((r) => r[0]));
-    const fits = (k) => (S.namePos.get(k) || []).filter((x) => x.apart != null && x.apart <= tol).map((x) => x.name);
+    const fits = (k) => (S.namePos.get(k) || []).filter((x) => x.apart != null && x.apart <= tol).map((x) => x.name + (x.status ? " (" + statusTxt(x) + ")" : ""));
     el.innerHTML = (act.length ? foldTable(["Satellite", "Owner", "Where it is", "Drift", "Names that state another position", "A name that fits"], act.map((k) => {
       const o = S.byId.get(k), m = fits(k), mine = off.filter((r) => r[0] === k);
       return "<tr><td>" + pick([k], o.name) + "</td><td>" + esc(o.owner || "") + '</td><td class="num">' + lonTxt(mine[0][3]) + '</td><td class="num">' +
-        (Math.abs(o.drift) < 0.1 ? "none" : esc(rateTxt(o.drift))) + "</td><td>" + mine.map((r) => esc(r[1]) + " (" + statedTxt(r[2]) + ", " + r[4].toFixed(1) + "° away)").join("; ") +
+        (Math.abs(o.drift) < 0.1 ? "none" : esc(rateTxt(o.drift))) + "</td><td>" + mine.map((r) => esc(r[1]) + " (" + statedTxt(r[2]) + ", " + r[4].toFixed(1) + "° away" + (r[5] ? "; " + esc(statusTxt({ status: r[5], until: r[6] })) : "") + ")").join("; ") +
         "</td><td>" + (m.length ? esc(m.join(", ")) : "none in the catalogue") + "</td></tr>";
     })) : "<p>None.</p>") +
       '<p class="small">Names from every source in TIC’s satellite catalogue; positions from each satellite’s newest public element set at ' + esc(bothTxt(Date.parse(np.at_utc.replace("Z", ":00Z")), true)) +
@@ -1422,6 +1458,18 @@ function main() {
     if (Math.abs(c.drift[1] - c.drift[0]) >= 0.0005) out.push("drift " + rateTxt(c.drift[0]) + " → " + rateTxt(c.drift[1]));
     if (Math.abs(c.inc[1] - c.inc[0]) >= 0.0005) out.push("inclination " + incTxt(c.inc[0]) + " → " + incTxt(c.inc[1]));
     return out;
+  }
+  // two-set rule (tools/geo_belt.py two_set_mark, method orbit-2.38): objects with too few sets for Orbit's rule, listed apart
+  const TWO_SET_WORD = { "moved inside the gap": "Moved and stopped inside the gap", "drift changed, held either side": "Drift changed, held on both sides" };
+  const gapTxt = (h) => (h < 48 ? Math.round(h) + " hours" : Math.round(h / 24) + " days");
+  function twoSet(ms, days) {
+    if (!ms.length) return "";
+    return '<h4>Seen between two sets: satellites with too few sets for Orbit’s rule</h4>' +
+      table(["Between", "Satellite", "Owner", "Gap", "What changed"], ms.map((m) => "<tr>" + spanCell(m.between[0], m.between[1]) + "<td>" + pick([m.norad], m.name) + roleTag(m.role) +
+        "</td><td>" + esc(m.owner || "") + '</td><td class="num">' + esc(gapTxt(m.gap_h)) + "</td><td><strong>" + esc(TWO_SET_WORD[m.kind] || KIND_WORD[m.kind] || m.kind) + ".</strong> " +
+        esc("Drift " + rateTxt(m.drift[0]) + " → " + rateTxt(m.drift[1])) + "; longitude " + lonTxt(m.lon[0]) + " → " + lonTxt(m.lon[1]) + ", where a steady change of drift would have put it at " + lonTxt(m.lon_natural) +
+        '. <span class="small muted">' + esc(m.sets + " public sets held; it happened somewhere in the " + gapTxt(m.gap_h) + " between these two.") + "</span></td></tr>")) +
+      '<p class="small">These satellites have too few public element sets for Orbit’s rule, so their changes are listed here, apart from the changes above. A pair of consecutive sets is listed when the drift changed by more than a 0.25 m/s burn would change it, the satellite started or stopped drifting, or its longitude is off the path natural drift explains, each with an allowance that grows with the gap. Pairs that ended in the last ' + days + " days.</p>";
   }
   function beltTables(b) {
     if (!$("geo-belt-status")) return;
@@ -1449,6 +1497,7 @@ function main() {
     const n = b.change_counts || {}, routine = n["station-keeping"] || 0, nj = b.not_judged || [];
     $("geo-changes").innerHTML = (rare.length ? table(head, rows(rare, true)) : "<p>None other than station-keeping.</p>") +
       (keep.length ? '<details class="globe-more"><summary>Routine station-keeping (' + fmtN(routine) + (routine > keep.length ? ", the newest " + fmtN(keep.length) + " listed" : "") + ")</summary>" + table(head, rows(keep, false)) + "</details>" : "") +
+      twoSet(b.two_set || [], ((b.method || {}).two_set || {}).days || 30) +
       (nj.length ? '<details class="globe-more"><summary>Not judged: too few public element sets (' + fmtN(nj.length) + ")</summary>" +
         table(["Satellite", "Owner", "Sets held", "Last two sets", "Drift", "Inclination"], nj.map((u) => "<tr><td>" + pick([u.norad], u.name) + roleTag(u.role) + "</td><td>" + esc(u.owner || "") +
           '</td><td class="num">' + fmtN(u.sets) + "</td>" + (u.between ? spanCell(u.between[0], u.between[1]) + "<td>" + esc(rateTxt(u.drift[0]) + " → " + rateTxt(u.drift[1])) + "</td><td>" +
@@ -1459,7 +1508,7 @@ function main() {
     $("geo-drift").innerHTML = dr.length ? table(["Satellite", "Owner", "Longitude", "Drift"], dr.map((d) => "<tr><td>" + pick([d.norad], d.name) + roleTag(d.role) + "</td><td>" + esc(d.owner || "") +
       '</td><td class="num">' + (d.lon == null ? "–" : lonTxt(d.lon)) + '</td><td class="num">' + esc(rateTxt(d.drift)) + "</td></tr>")) : "<p>None.</p>";
   }
-  // relocation tracker (tools/geo_tracker.py, method orbit-2.27): wording as Tom chose on 24 Nov 2026
+  // relocation tracker (tools/geo_tracker.py, method orbit-2.27): wording as chosen on 24 Nov 2026
   const when = (s) => esc(bothTxt(epochMs(s.replace("Z", "")), true));
   const hoursTxt = (h) => (h < 48 ? Math.round(h) + " hours" : Math.round(h / 24) + " days");
   const heightTxt = (km) => (Math.abs(km) < 1 ? "at geostationary altitude" : "about " + fmtN(Math.round(Math.abs(km))) + " km " + (km > 0 ? "above" : "below") + " geostationary altitude");
@@ -1736,6 +1785,49 @@ function main() {
       '<p class="small">At ' + when(t.at_utc) + ". " + esc(t.attribution) + "</p>";
     drawMoverCharts();
   }
+  // listed satellites with no recent public set (tools/geo_gaps.py, method orbit-2.40): worded about the source,
+  // never the satellite, since a satellite can move while no set is published
+  const daysTxt = (h) => { const d = h / 24; return (d >= 10 ? String(Math.round(d)) : d.toFixed(1)) + " days"; };
+  const setAt = (s) => lonTxt(s.lon) + ", drift " + esc(rateTxt(s.drift));
+  const lab = (cell, l) => cell.replace("<td", '<td data-l="' + l + '"');   // a phone stacks the row, each cell labelled
+  function dayRange(a, b) {                                                // "12–29 Oct 2026", "21 Oct – 15 Nov 2026"
+    const [ya, ma, da] = a.slice(0, 10).split("-"), [yb, mb, db] = b.slice(0, 10).split("-");
+    if (ya !== yb) return dayTxt(a.slice(0, 10)) + " – " + dayTxt(b.slice(0, 10));
+    return ma === mb ? +da + "–" + +db + " " + MON[+mb - 1] + " " + yb : +da + " " + MON[+ma - 1] + " – " + +db + " " + MON[+mb - 1] + " " + yb;
+  }
+  function gapsHeld(o) {
+    const g = o.gaps || {}, from = o.first_set ? " in Orbit’s sets from " + esc(dayTxt(o.first_set.slice(0, 10))) : "";
+    if (!g.count) return "none" + from;
+    return fmtN(g.count) + from + (g.count > 1 ? "; the longest " : ": ") + esc(daysTxt(g.longest_days * 24)) + ", " + esc(dayRange(g.longest[0], g.longest[1]));
+  }
+  function gapCards(t) {
+    const el = $("geo-set-gaps");
+    if (!el) return;
+    if (!t || t.error) { el.textContent = "Not built in the last update" + (t && t.error ? " (" + t.error + ")" : "") + "."; return; }
+    const os = t.objects || [], silent = os.filter((o) => o.silent), back = t.back || [], qd = t.quiet_days || 7;
+    const read = t.read_utc ? "the element sets Orbit read at " + when(t.read_utc) : "Orbit’s GEO day file of " + esc(dayTxt(t.region_day));
+    const caveat = '<p class="small mv-caveat"><strong>No public set is not the same as no movement.</strong> ' + esc(t.note) +
+      " An element set is a published fit of a satellite’s orbit at one moment (its epoch); Space-Track’s public data holds them for these satellites at irregular intervals, and for some none for weeks." +
+      " Luch (Olymp) 2 had no public set from 15 Oct to 21 Nov 2026 and had left 62° E when its sets came back.</p>";
+    const quietT = silent.length ? foldTable(["Satellite", "Newest public set", "Age", "Where that set put it", "Earlier gaps of " + qd + " days or more"], silent.map((o) =>
+      "<tr><td>" + pick([o.norad], o.name) + roleTag(o.role) + ownTag(o.owner) + "</td>" + (o.newest ? lab(timeCell(o.newest.t), "Newest set") + '<td class="num" data-l="Age">' + esc(daysTxt(o.newest.age_h)) +
+        '</td><td data-l="At that set">' + setAt(o.newest) + "</td>" : '<td>none held</td><td class="num">–</td><td>–</td>') + '<td data-l="Earlier gaps">' + gapsHeld(o) + "</td></tr>"))
+      .replace("<table data-tic-fold>", '<table data-tic-fold class="sg-t">')
+      : "<p>Every satellite with a listed role has a public set under " + qd + " days old in " + read + ".</p>";
+    const backT = back.length ? "<h3>A public set again after " + qd + " days or more with none newer in Orbit’s files, in the last " + fmtN(t.back_days || 30) + " days</h3>" +
+      foldTable(["Satellite", "Set before", "Set after", "Apart", "First in Orbit’s files", "Before → after"], back.map((b) =>
+        "<tr><td>" + pick([b.norad], b.name) + roleTag(b.role) + ownTag(b.owner) + "</td>" + lab(timeCell(b.before.t), "Set before") + lab(timeCell(b.after.t), "Set after") + '<td class="num" data-l="Apart">' + esc(daysTxt(b.gap_days * 24)) +
+        (b.late ? ' <span class="small muted">(it reached Orbit’s files late)</span>' : "") +
+        '</td><td data-l="First in Orbit’s files">' + esc(dayTxt(b.first_read.day)) + '</td><td data-l="Before → after">' + setAt(b.before) + " → " + setAt(b.after) + "</td></tr>"))
+        .replace("<table data-tic-fold>", '<table data-tic-fold class="sg-t">') +
+      '<p class="small">“Apart” is the time between the two sets’ epochs. “First in Orbit’s files” is the day of the GEO run whose day file first carried the newer set; a set can reach Orbit’s files a day or more after its epoch, so one under ' + qd + " days after the set before can still end " + qd + " days or more with none newer in Orbit’s files. " +
+      "The longitudes are each set’s own (low-inclination formula), so a change says where the sets put the satellite, not when or how it moved.</p>" : "";
+    const allT = '<details class="globe-more"><summary>Newest public set of every listed satellite (' + fmtN(os.length) + ")</summary>" +
+      table(["Satellite", "Newest public set", "Age", "Sets held", "Gaps of " + qd + " days or more"], os.map((o) => "<tr><td>" + pick([o.norad], o.name) + roleTag(o.role) + "</td>" +
+        (o.newest ? lab(timeCell(o.newest.t), "Newest set") + '<td class="num" data-l="Age">' + esc(daysTxt(o.newest.age_h)) + "</td>" : '<td data-l="Newest set">none held</td><td data-l="Age">–</td>') +
+        '<td class="num" data-l="Sets held">' + fmtN(o.sets) + '</td><td data-l="Gaps">' + gapsHeld(o) + "</td></tr>")).replace("<table>", '<table class="sg-t">') + "</details>";
+    el.innerHTML = caveat + quietT + backT + allT + '<p class="small">At ' + when(t.at_utc) + ", from " + read + ". Times in your zone; tap one for UTC. " + esc(t.attribution) + "</p>";
+  }
   document.addEventListener("click", (e) => {
     const t = e.target.closest("button.mv-tt");
     if (!t) return;
@@ -1760,26 +1852,24 @@ function main() {
   if (S.place) { $("g-place").value = S.place.name || S.place.lat.toFixed(3) + ", " + S.place.lon.toFixed(3); $("g-noplace").hidden = false; }
   filtersUI();
   fetch("data/geo/globe.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((g) => {
-    if (!g) { $("g-status").textContent = "The globe data could not be loaded."; ["geo-rpo", "geo-region", "geo-roles", "geo-belt-status", "geo-close", "geo-changes", "geo-drift", "geo-movers"].forEach((id) => { if ($(id)) $(id).textContent = "Not loaded."; }); return; }
+    if (!g) { $("g-status").textContent = "The globe data could not be loaded."; ["geo-rpo", "geo-region", "geo-roles", "geo-belt-status", "geo-close", "geo-changes", "geo-drift", "geo-movers", "geo-set-gaps"].forEach((id) => { if ($(id)) $(id).textContent = "Not loaded."; }); return; }
     const board = { roles: g.roles || {}, region: g.region || {}, rpo: g.rpo || {} };
     S.globe = g; S.board = board; S.owners = g.owners || {}; S.cite = g.source;
     const cols = g.cols, roleIds = new Set(Object.keys((board || {}).roles || {}).map(Number));
     const npos = g.name_positions || {};
     S.namePos = new Map(); S.nameTol = npos.tolerance_deg || 1;
-    (npos.rows || []).forEach((r) => { if (!S.namePos.has(r[0])) S.namePos.set(r[0], []); S.namePos.get(r[0]).push({ name: r[1], stated: r[2], lon: r[3], apart: r[4] }); });
+    (npos.rows || []).forEach((r) => { if (!S.namePos.has(r[0])) S.namePos.set(r[0], []); S.namePos.get(r[0]).push({ name: r[1], stated: r[2], lon: r[3], apart: r[4], status: r[5] || "", until: r[6] || "" }); });
     S.objs = g.objects.map((row) => {
       const o = {}; cols.forEach((c, k) => { o[c] = row[k]; });
       o.tk = typeKey(o.type); o.drift = o.n * 360 - SIDEREAL; o.sr = satrecOf(o);
       o.others = (g.names || {})[String(o.norad)] || [];
+      o.now = (g.now_names || {})[String(o.norad)] || "";
       const role = roleIds.has(o.norad) ? board.roles[String(o.norad)].role : "";
       o.key = [o.name, o.norad, o.cospar, o.owner, S.owners[o.owner], TYPE_WORD[o.type], o.region, role, o.active ? "active" : ""]
         .concat(o.others, [o.name].concat(o.others).map(compact)).join(" ").toLowerCase();
       return o;
     });
     S.objs.forEach((o) => S.byId.set(o.norad, o));
-    const counts = {};
-    S.objs.forEach((o) => { counts[o.owner] = (counts[o.owner] || 0) + 1; });
-    Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, PAL.length).forEach((k, i) => { S.ownerColor[k] = PAL[i]; });
     S.sel = S.sel.filter((id) => S.byId.has(id));
     $("g-status").innerHTML = "<strong>" + fmtN(S.objs.length) + "</strong> objects near GEO from Space-Track, elements fetched " + esc(bothTxt(Date.parse(g.elements_fetched_utc.replace("Z", ":00Z")), true)) +
       ". Positions are good to tens of kilometres. Tracks show what the published elements said at each time; the dashed line is the next 48 hours predicted from the latest elements.";
