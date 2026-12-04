@@ -343,9 +343,22 @@ inclination"). `orbit-2.47` removes few of these: the off sets come several in a
    table). In-track and eccentricity listings are unchanged on every object, so Luch 2's relocations (40 in-track
    listings) and SJ-21's tow and return (69.6 and 70.7 m/s in-track) are listed as before; BeiDou-2 G2's graveyard
    raise and the plane change after it are unchanged. On Luch 2 no episode nets more than 1.05 times what
-   it listed. Across every GEO object 40 episodes still net more than 1.5 times what they listed and the longest
-   runs 17.9 days (9 changes); neither is explained yet. The ISS case is not GEO and is unchanged (5 of 5, 10 listed). Across every GEO object the
-   largest cross-track totals that remain are changes across tracking gaps, left as listed.
+   it listed. The ISS case is not GEO and is unchanged (5 of 5, 10 listed). Across every GEO object the largest
+   cross-track totals that remain are changes across tracking gaps, left as listed.
+   Across every GEO object (2,957 episodes) two more things were checked on 4 Dec 2026:
+   - **40 episodes net more than 1.5 times what they listed.** 39 are lone changes and all listed under 0.5 m/s
+     (0.25-0.49), near the floor; 38 net under 1 m/s. The medians of 3 sets either side take in the scatter of the
+     sets themselves (in 12 of the 40 the sets within one window differ by more than the change listed) and part of
+     a burn spread over pairs too small to mark. It is not the drift removal: 28 of the 40 net more than 1.5 times
+     their listing with no drift removed, and only 5 start within 10 days of the record's start. Together they add
+     13.8 m/s to the 4,663 m/s that all episodes net, so they are left as measured.
+   - **The longest episode runs 17.9 days** (38867 from 4 Jul, 9 changes); 30 run more than 10 days. Their windows
+     are settled (the sets within a window differ by at most 0.91 m/s), and they net 0.03-0.99 times what they
+     listed (346 m/s listed, 90 m/s net). North-south burns on a satellite held near zero inclination all push its
+     plane the same way, against the lunar and solar drift, so with that drift removed the net over a chain is the
+     sum of its burns: their median 0.21 m/s per day is above the drift a burn has to undo (0.11-0.14 m/s per day
+     at 0.75-0.95 deg a year) and below the 0.29 m/s per day of shorter episodes. A cap on length would end an
+     episode inside the days the sets still jump, and list the jumps again, so there is none.
 5. **Not measured:** which of the folded or dropped plane changes were real burns. No operator publishes these
    burns. A real burn undone by a second burn within the episode nets to nothing and is counted, not listed; the
    element sets cannot tell that from sets that jumped and settled. The belt board's orbit changes and the GEO
