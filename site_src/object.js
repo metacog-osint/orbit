@@ -1,4 +1,4 @@
-/* Orbit's object page (orbit-2.20, 18 Nov 2026; design in [local path]).
+/* Orbit's object page (orbit-2.20, 18 Nov 2026; design in the private planning notes).
    object.html?n=<NORAD number> or ?j=<GCAT JCAT id>. Reads the TIC satellite catalog's shard for the object
    (data/catalog/, unpacked by the update run from release `catalog`) and its rules note, plus Orbit's own snapshot
    and daily archive. Every value names its source; sources that disagree are shown side by side and never merged.
@@ -9,7 +9,7 @@
   var q = new URLSearchParams(location.search);
   var KEY = (q.get("n") || q.get("j") || "").trim().toUpperCase().replace(/^S0*(?=\d)/, "").replace(/^0+(?=\d)/, "");
   var NUMBERED = /^\d+$/.test(KEY);
-  var shard = null, rules = null, man = null, snap = null, arc = null, obj = null;
+  var shard = null, rules = null, man = null, snap = null, arc = null, obj = null, movers = null, itu = null, unreg = null;
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -85,6 +85,14 @@
     ((obj && obj.decayed) || []).forEach(function (x) { if (x.value) gone[x.source] = 1; });
     return r.filter(function (x) { return gone[x.source]; });  // GCAT gives a date for docked or grouped objects too
   }
+  function nowName() {
+    var shown = (obj.name || "").trim().toLowerCase(), got = "";
+    recs("names").forEach(function (x) {
+      var v = (x.value || "").trim();
+      if (!got && v && x.status === "current" && x.basis === "declared" && v.toLowerCase() !== shown) got = v;
+    });
+    return got;
+  }
   function label(src) { var s = (rules && rules.sources || {})[src] || {}; return s.label || src; }
   function rankOf(src) { var i = ((rules && rules.rank) || []).indexOf(src); return i < 0 ? 99 : i; }
 
@@ -98,6 +106,8 @@
     var name = obj ? obj.name : holdingsName() || (NUMBERED ? "NORAD " + KEY : KEY);
     document.title = name + " · Orbit · The Intelligence Company";
     document.getElementById("obj-name").textContent = name;
+    var now = obj ? nowName() : "";  // the operator's declared current name, beside the catalogue's (ideas#379)
+    if (now) document.getElementById("obj-name").appendChild(el("span", "small muted", " now " + now));
     var subl = document.getElementById("obj-sub"), facts = document.getElementById("obj-facts");
     subl.textContent = ""; facts.textContent = "";
     var bits = [NUMBERED ? "NORAD " + KEY : "GCAT " + KEY + " (no NORAD number)"];
@@ -294,6 +304,19 @@
     }
     return null;
   }
+  function ituLinks(n) { return n && itu && itu.objects ? itu.objects[n] || [] : []; }
+  // Registrations with the United Nations reviewed for this object's COSPAR id (method orbit-2.50)
+  function registrations() {
+    var out = [], seen = {};
+    recs("intldes").forEach(function (r) {
+      var c = String(r.value || "").toUpperCase();
+      if (seen[c] || !unreg || !unreg.objects || !unreg.objects[c]) return;
+      seen[c] = true;
+      unreg.objects[c].forEach(function (x) { out.push(x); });
+    });
+    return out;
+  }
+  function filedFor(lon) { return lon === 0 ? "0°" : Math.abs(lon) + "° " + (lon < 0 ? "W" : "E"); }
   function holds() {
     var box = document.getElementById("obj-holds");
     box.textContent = "";
@@ -353,6 +376,27 @@
       var to = link("On Orbit's page", "./#mv-" + n);
       sm.appendChild(to);
     }
+    // relocation tracker (method orbit-2.27): the GEO page's section for this object, in short
+    var mover = n && movers && !movers.error ? (movers.movers || []).filter(function (m) { return String(m.norad) === n; })[0] : null;
+    if (mover) {
+      any = true;
+      var nw = mover.newest, lonT = function (x) { return Math.abs(x).toFixed(2) + "°" + (x < 0 ? "W" : "E"); };
+      var age = nw.age_h < 48 ? Math.round(nw.age_h) + " hours" : Math.round(nw.age_h / 24) + " days";
+      var sg = sub(box, "On the move along the GEO belt", mover.note);
+      var lines = ["Newest element set " + fmt(nw.t) + ", " + age + " old: " + lonT(nw.lon) + ", drifting " + Math.abs(nw.drift).toFixed(2) + "° a day " +
+        mover.direction + "."];
+      if (mover.stale) lines.push("No public set for over 3 days, so Orbit shows no position now and no dates.");
+      else lines.push("Now about " + lonT(mover.now.lon) + " at " + fmt(mover.now.at) + ", extrapolated at that rate.");
+      var dep = mover.departure;
+      if (dep) {
+        var est = (dep.estimated_start || []).map(function (e) { return e.t; }).sort();
+        lines.push("Left " + lonT(dep.lon) + " after its set of " + fmt(dep.last_held_set) + (est.length ? "; the move began about " + fmt(est[0]) +
+          (est.length > 1 && est[est.length - 1] !== est[0] ? " to " + fmt(est[est.length - 1]) : "") + " (estimated from the drift rates, assuming it sped up evenly from rest)" : "") + ".");
+      }
+      if (mover.brake && mover.brake.state === "steady") lines.push("Braking: at a constant rate of braking it would stop at about " + lonT(mover.brake.projected_lon) + ".");
+      lines.forEach(function (t) { sg.appendChild(el("p", "", t)); });
+      sg.appendChild(link("Pass-by dates and stops on the GEO page", "geo.html#movers"));
+    }
     var rpo = (((snap.rpo || {}).rows) || []).filter(function (r) {
       var g = r.gcat || {};
       return (g.target || []).concat(g.chaser || []).some(mine);
@@ -373,6 +417,28 @@
         var w = r.when || {};
         return [(w.start || r.date_text || "") + (w.end && w.end !== w.start ? " to " + w.end : "") + (w.ongoing ? ", ongoing" : ""),
           isT ? "target or client" : "chaser or servicer", o, r.mission_type || "", r.orbit || ""];
+      })));
+    }
+    var un = registrations();
+    if (un.length) {
+      any = true;
+      var su = sub(box, "Registered with the United Nations", unreg.about);
+      su.appendChild(table(["Declared name", "Declared by", "Registration document", "GSO location registered", "Read"], un.map(function (x) {
+        return [x.name, x.state + " to the UN Register", link(x.symbol, x.link, true), x.gso || "not given", day(x.read)];
+      })));
+    }
+    // ITU filings linked to this object by review (method orbit-2.42): the reviewed entries of itu-links.yml only
+    var il = ituLinks(n);
+    if (il.length) {
+      any = true;
+      var si = sub(box, "ITU filings linked by review", itu.about + " " + itu.link_note);
+      si.appendChild(table(["Filing (network name)", "Administration", "Filed for", "Served", "Basis", "Evidence"], il.map(function (x) {
+        var ev = el("ul", "plain small");
+        x.evidence.forEach(function (t) { ev.appendChild(el("li", "", t)); });
+        var b = el("span", "", x.basis); b.title = (itu.bases || {})[x.basis] || "";
+        b.appendChild(el("div", "pl", "reviewed " + day(x.reviewed)));
+        return [link(x.network, x.link, true), x.adm + (x.org ? " / " + x.org : ""), filedFor(x.slot),
+          x.from || x.to ? (x.from ? day(x.from) : "?") + " to " + (x.to ? day(x.to) : "the latest evidence") : "dates not given", b, ev];
       })));
     }
     var cc = snap.catalog_changes || {}, cat = [];
@@ -401,7 +467,7 @@
     box.appendChild(el("p", "small muted", (any ? "" : "Orbit holds nothing on this object beyond its catalog record. ") +
       "What Orbit keeps: TIP messages since " + fmt((snap.tip_check || {}).kept_since) + "; orbit changes in the satellites it watches over the last " +
       ((snap.maneuvers || {}).window_days || 30) + " days; GCAT's changes between its last two readings; launches and reentries of the last 30 days; " +
-      "SWF's RPO sheet. Snapshot of " + fmt(snap.generated_at) + "."));
+      "SWF's RPO sheet; ITU filings linked to an object by review. Snapshot of " + fmt(snap.generated_at) + "."));
   }
 
   // ---------------------------------------------------------------- names and sources (the catalog's rules note)
@@ -417,6 +483,7 @@
     if ((R.fields || {}).name) box.appendChild(el("p", "small muted", R.fields.name));
     var rows = recs("names").sort(function (a, b) { return rankOf(a.source) - rankOf(b.source); }).map(function (x) {
       var nm = el("span", "", x.value + (x.uncertain ? " ?" : ""));
+      if (x.status) nm.appendChild(el("div", "pl", x.status + " name" + (x.until ? ", until " + day(x.until) : "")));
       if (x.qualifier) nm.appendChild(el("div", "pl", "qualifier " + x.qualifier + " (the source's own, kept as written)"));
       var src = el("span", "", label(x.source));
       if (x.field) { var f = el("div", "pl", x.field); f.title = NF[x.field] || ""; src.appendChild(f); }
@@ -516,6 +583,22 @@
         ul.appendChild(li2);
       }
     }
+    if (registrations().length) {
+      var li4 = el("li");
+      li4.appendChild(el("strong", "", "UN Register"));
+      li4.appendChild(document.createTextNode(": " + unreg.credit + ". "));
+      li4.appendChild(link("UNOOSA Online Index", unreg.index, true));
+      ul.appendChild(li4);
+    }
+    var nk = NUMBERED ? KEY : obj && obj.norad != null ? String(obj.norad) : null;
+    if (ituLinks(nk).length) {
+      var li3 = el("li");
+      li3.appendChild(el("strong", "", "ITU"));
+      li3.appendChild(document.createTextNode(": " + itu.credit + ". Each filing links to its page on "));
+      li3.appendChild(link("ITU Space Explorer", "https://www.itu.int/go/ITUSpaceExplorer", true));
+      li3.appendChild(document.createTextNode("; the link from a filing to this object is TIC's."));
+      ul.appendChild(li3);
+    }
     ul.appendChild(el("li", "", "Orbit's own records: Space-Track.org TIP messages and element sets (USSPACECOM, 18th Space Defense Squadron), " +
       "redistributed under USSPACECOM's blanket approval for basic SSA data; orbit-change analysis by The Intelligence Company, not reviewed or " +
       "endorsed by USSPACECOM. GCAT (CC BY 4.0). Secure World Foundation (CC BY-NC 4.0). Not for operational use."));
@@ -536,8 +619,8 @@
     return;
   }
   Promise.all([getJson("data/catalog/" + shardName(KEY)), getJson("data/catalog/rules.json"), getJson("data/catalog/index.json"),
-    getJson("data/snapshot.json"), getJson("data/archive.json")]).then(function (r) {
-    rules = r[1]; man = r[2]; snap = r[3]; arc = r[4];
+    getJson("data/snapshot.json"), getJson("data/archive.json"), getJson("data/geo/movers.json"), getJson("data/itu-links.json"), getJson("data/un-register.json")]).then(function (r) {
+    rules = r[1]; man = r[2]; snap = r[3]; arc = r[4]; movers = r[5]; itu = r[6]; unreg = r[7];
     shard = r[0] && rules ? r[0] : r[0] === null && rules && man ? { missing: true, sources: {}, swaps: [] } : null;
     obj = shard && !shard.missing ? (shard.objects || {})[KEY] || null : null;
     if (shard && !obj) shard.missing = true;  // the shard is here but this key is not in it

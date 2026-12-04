@@ -1,6 +1,6 @@
 """The daily lead: what changed in the last 24 hours and what is due in the next 24 (orbit-2.18, 18 Nov 2026).
 
-Tom, 18 Nov 2026: "begin with the daily lead first"; plan in [local path]
+18 Nov 2026: the daily lead was built first; plan in the private planning notes.
 Readers are mostly informed, some new to the topic, so each line is exact (source, time, number) and the page
 defines its terms beside it.
 
@@ -16,6 +16,8 @@ page writes times in the viewer's zone and countries by name, and links each obj
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+
+from orbit import names
 
 HOURS = 24
 GCAT_STALE_H = 36      # GCAT usually publishes daily; past this the lead says how old its copy is
@@ -130,24 +132,66 @@ def reentries_done(snap: dict, now: datetime) -> dict | None:
     return {"kind": "reentry_done", "href": "#tipcheck-h", "source": SOURCES["tipcheck"], "parts": parts}
 
 
-def orbit_changes(snap: dict, archive_doc: dict | None, now: datetime) -> dict | None:
+def _who(e: dict) -> list:
+    """The object as the lane names it, linked, with up to two of the other names it goes by (orbit-2.26)."""
+    also = (e.get("names") or [])[:names.TITLE_NAMES]
+    return [_obj(e.get('gcat_name') or e.get('name'), e.get('norad'))] + ([", also " + " and ".join(also)] if also else [])
+
+
+def _new_changes(snap: dict, archive_doc: dict | None, now: datetime) -> list[dict]:
+    """Listed changes first listed since the start of yesterday (UTC), by the archive's days."""
     m = snap.get("maneuvers") or {}
     if not m.get("read_at"):
-        return None
+        return []
     first: dict[str, str] = {}
     for day in sorted(((archive_doc or {}).get("days") or {})):
         for k in (((archive_doc["days"][day].get("maneuver") or {}).get("listed")) or {}):
             first.setdefault(k, day)
     since = (now - timedelta(hours=HOURS)).date().isoformat()
-    new = [e for e in m.get("events") or []
-           if first.get(f"{e.get('norad')}:{(e.get('from') or '')[:10]}", now.date().isoformat()) >= since]
+    return [e for e in m.get("events") or []
+            if first.get(f"{e.get('norad')}:{(e.get('from') or '')[:10]}", now.date().isoformat()) >= since]
+
+
+def _gap(e: dict) -> list:
+    g = e.get("gap")
+    if not g:
+        return []
+    days = g["hours"] / 24
+    return [f", measured across a {round(days) if days >= 10 else round(days, 1):g}-day gap between element sets (",
+            {"t": g["from"]}, " to ", {"t": g["to"]}, ")"]
+
+
+def notable_changes(snap: dict, archive_doc: dict | None, now: datetime) -> list[dict]:
+    """One line for each notable change (orbit/notable.py: a listed-role GEO object that started drifting, stopped
+    or changed its drift rate), while it is new or its newest element set is under 24 hours old. First in the
+    lead (23 Nov 2026). What moved and how, from which sets; never why."""
+    m = snap.get("maneuvers") or {}
+    new = {id(e) for e in _new_changes(snap, archive_doc, now)}
+    out = []
+    for e in m.get("events") or []:
+        t = _dt(e.get("to"))
+        if not e.get("notable") or not (id(e) in new or (t and t >= now - timedelta(hours=HOURS))):
+            continue
+        parts = ["Notable: "] + _who(e) + [" (", {"cc": e.get("cc") or e.get("country")},
+                                          f"; listed role on Orbit's GEO page: {e['notable']['role']}) "]
+        parts += list(e.get("what") or []) + [f"; {_dv(e.get('dv_ms'))} m/s"] + _gap(e) + ["."]
+        out.append({"kind": "notable", "href": "#maneuvers", "source": SOURCES["maneuver"], "parts": parts})
+    return out
+
+
+def orbit_changes(snap: dict, archive_doc: dict | None, now: datetime) -> dict | None:
+    new = [e for e in _new_changes(snap, archive_doc, now) if not e.get("notable")]  # notable ones have their own line
     if not new:
         return None
     new.sort(key=lambda e: -(e.get("dv_ms") or 0))
     parts = ["Orbit lists " + _plural(len(new), "new orbit change") + " among the satellites it watches"]
-    _names(parts, new, lambda e: [_obj(e.get('gcat_name') or e.get('name'), e.get('norad')), " (", {"cc": e.get("cc") or e.get("country")},
-                                   f", {e.get('regime')}), {_dv(e.get('dv_ms'))} m/s between ", {"t": e.get("from")},
-                                   " and ", {"t": e.get("to")}])
+
+    def render(e):
+        out = _who(e) + [" (", {"cc": e.get("cc") or e.get("country")}, f", {e.get('regime')})"]
+        if e.get("what"):  # a geostationary change: where it was and how it drifts now (orbit-2.26)
+            out += [" "] + list(e["what"])
+        return out + [f", {_dv(e.get('dv_ms'))} m/s between ", {"t": e.get("from")}, " and ", {"t": e.get("to")}]
+    _names(parts, new, render)
     return {"kind": "orbit_change", "href": "#maneuvers", "source": SOURCES["maneuver"], "parts": parts}
 
 
@@ -232,10 +276,113 @@ def gaps(snap: dict) -> dict | None:
             "parts": ["Not read on this run: " + ", ".join(out) + ". Their lines use the last copy Orbit holds."]}
 
 
+# ---------------------------------------------------------------- GEO element-set gaps (orbit-2.40)
+# The collect writes the lead before the update run downloads the GEO release, so tools/geo_page.py adds this line
+# afterwards (merge_geo) from tools/geo_gaps.py's block. Until it does, the lead carries GEO_PENDING, so a GEO step
+# that fails leaves a line saying the check was not made, never silence.
+GEO_HREF = "geo.html#set-gaps"
+GEO_SOURCE = "Space-Track.org element sets, in Orbit's GEO files"
+GEO_STALE_H = 36       # Orbit's GEO files are read twice a day; past this the lead says how old they are
+GEO_PENDING = {"kind": "gap", "geo": True, "href": GEO_HREF, "source": "Orbit's run record",
+               "parts": ["Listed GEO satellites' public element sets were not checked on this run "
+                         "(the GEO page's data was not built)."]}
+
+
+def _lon(x: float) -> str:
+    return f"{abs(x):.2f}° {'W' if x < 0 else 'E'}"
+
+
+def _gap_days(d: float) -> str:
+    return f"{round(d) if d >= 10 else round(d, 1):g} days"
+
+
+def _list(items: list, render) -> list:
+    out = []
+    for i, x in enumerate(items[:SHOW]):
+        out.append(" " if i == 0 else "; ")
+        out.extend(render(x))
+    if len(items) > SHOW:
+        out.append(f"; and {len(items) - SHOW} more")
+    return out
+
+
+def _end_of(day: str) -> datetime | None:
+    t = _dt((day or "") + "T00:00:00")
+    return t + timedelta(days=1) if t else None
+
+
+def geo_line(block: dict | None, at: str) -> dict:
+    """The GEO element-set line, or None when there is nothing to say. Names listed-role GEO objects whose newest
+    public set passed 7 days old in the 24 hours before `at`, and sets that first reached Orbit's GEO files in those
+    24 hours after 7 days or more with none newer there (tools/geo_gaps.backs). Worded about the source: a missing
+    set is never read as a satellite at rest. A block that failed gives a gap line; GEO files over GEO_STALE_H old
+    give a stale line."""
+    now = _dt(at)
+    if not block or block.get("error") or now is None:
+        why = (block or {}).get("error") or "the GEO page's data was not built"
+        return dict(GEO_PENDING, parts=[f"Listed GEO satellites' public element sets were not checked on this run ({why})."])
+    day = block.get("region_day") or ""
+    read = _dt(block.get("read_utc")) or _end_of(day)
+    if read is None or (now - read).total_seconds() / 3600 > GEO_STALE_H:
+        return {"kind": "stale", "geo": True, "href": GEO_HREF, "source": GEO_SOURCE,
+                "parts": (["Orbit's GEO files were last read at ", {"t": _iso(read)},
+                           f" (about {round((now - read).total_seconds() / 3600)} hours ago)"] if read else
+                          ["Orbit's GEO files have no recorded read time"]) +
+                         [": listed GEO satellites' element sets are not checked past that."]}
+    since = now - timedelta(hours=HOURS)
+
+    def first_read(b):
+        fr = b.get("first_read") or {}
+        return _dt(fr.get("read_utc")) or _end_of(fr.get("day"))
+    quiet = [o for o in block.get("objects") or [] if (t := _dt(o.get("silent_since"))) and since < t <= now]
+    back = [b for b in block.get("back") or [] if (t := first_read(b)) and since < t <= now]
+    if not quiet and not back:
+        return None
+    parts = []
+    if quiet:
+        parts.append("Listed GEO satellites now 7 days without a public element set:")
+        parts += _list(quiet, lambda o: [_obj(o["name"], o["norad"]), " (newest set ", {"t": o["newest"]["t"]}, ")"])
+        parts.append(".")
+    if back:
+        parts.append((" A public set again" if quiet else "Listed GEO satellites with a public element set again")
+                     + ", after 7 days or more with none newer in Orbit's files:")
+
+        def render(b):
+            out = [_obj(b["name"], b["norad"]), " (set of ", {"t": b["after"]["t"]}, ", the first since ", {"t": b["before"]["t"]},
+                   f", {_gap_days(b['gap_days'])} apart"]
+            if b.get("late"):  # under 7 days apart: the set reached Orbit's files late (geo_gaps.backs)
+                out += ["; it reached Orbit's files on ", {"d": b["first_read"]["day"]}]
+            return out + [f"; {_lon(b['before']['lon'])} then, {_lon(b['after']['lon'])} at the new set)"]
+        parts += _list(back, render)
+        parts.append(".")
+    if quiet:
+        parts.append(" No public set is not the same as no movement.")
+    parts += [" Orbit's GEO files read at ", {"t": block["read_utc"]}, "."] if block.get("read_utc") else \
+             [" Orbit's GEO day file of ", {"d": day}, "."]
+    return {"kind": "geo_sets", "geo": True, "href": GEO_HREF, "source": GEO_SOURCE, "parts": parts}
+
+
+def merge_geo(lead_doc: dict, line: dict | None) -> dict:
+    """The lead with this run's GEO line in place of any earlier one (or of GEO_PENDING): after the notable lines,
+    within MAX_LINES, with the gap lines last. Run twice, it gives the same lead."""
+    lines = [x for x in lead_doc.get("lines") or [] if not x.get("geo")]
+    body = [x for x in lines if x["kind"] != "gap"]
+    tail = [x for x in lines if x["kind"] == "gap"]
+    if line is not None:
+        if line["kind"] == "gap":
+            tail.append(line)
+        else:
+            body.insert(sum(1 for x in body if x["kind"] == "notable"), line)
+    lead_doc["lines"] = body[:MAX_LINES] + tail
+    lead_doc["nothing_new"] = not any(x["kind"] not in ("baseline", "gap", "stale") for x in lead_doc["lines"])
+    return lead_doc
+
+
 def build(snap: dict, archive_doc: dict | None = None) -> dict:
     now = _dt(snap.get("generated_at")) or datetime.now(timezone.utc)
-    lines = [x for x in (reentries_ahead(snap, now), reentries_done(snap, now), orbit_changes(snap, archive_doc, now),
-                         breakups(snap, now), catalog(snap, now), launches(snap, now), baseline(snap)) if x]
+    lines = notable_changes(snap, archive_doc, now)
+    lines += [x for x in (reentries_ahead(snap, now), reentries_done(snap, now), orbit_changes(snap, archive_doc, now),
+                          breakups(snap, now), catalog(snap, now), launches(snap, now), baseline(snap)) if x]
     lines = lines[:MAX_LINES]
     g = gaps(snap)
     if g:

@@ -221,3 +221,24 @@ SJ-25 2025 (C5 for both, C1 silent between same-owner satellites), MEV-1 and MEV
 **Switched on (1 Nov 2026):** the globe's Callouts control shows C3, C4, C5, C6 and C7 by default; C1, C2 and C8 sit
 behind their toggles, off, each with its score beside it. `geo_callouts.py publish` runs at every deploy over the last
 21 days (so the look-back rules have history) and the globe shows the last 14.
+
+## C5's cases under Orbit's rule with the confirming set (orbit-2.47, measured 3 Dec 2026)
+
+The GEO page lists listed-role orbit changes by Orbit's rule (`orbit/maneuver.py`), not C5 (17 Nov 2026). On
+C5's six published cases that rule found 6 of 6 before orbit-2.47 (27 Nov 2026), which lists a GEO change only
+once the next element set confirms it. Measured again with `orbit_rule_changes` (`tools/geo_callouts.py`) on the
+held `geo-2026` elements (July to November 2026), MEV-1 (44625) only, start 15 Jul:
+
+| Case | Without the confirming set | With it (orbit-2.47) |
+|---|---|---|
+| A6 MEV-1 undocked before 12 Aug 2026 | hit: 12 Aug 10:39 to 19 Aug 06:04 UTC, 0.76 m/s (held to 31 Aug, 16 Nov or 30 Nov) | **miss**: no change in 15 Jul to 15 Aug |
+
+- **Why A6 is missed.** MEV-1's first public set after the undocking is dated 12 Aug; the next are 17 Aug and
+  19 Aug. The confirming step finds the 12-17 Aug change not reached again from 12 Aug to 19 Aug, so it reads the
+  17 Aug set as one set off the orbit (`one_set`) and leaves it out; with it gone, no change between 12 and 19 Aug
+  reaches 8 robust deviations and 0.25 m/s. A first set after a long gap can itself be a poor fit, so whether
+  the step or the old listing reads this burn rightly is not settled by the public elements.
+- **Not measured again:** B5 (MEV-1, 2020), B6 (MEV-2, 2021), B9 (Luch-5X, 2023) and B10 (SJ-21 and SJ-25,
+  2025). Their Space-Track `gp_history` pulls are not held in this repository or its releases, and `pull` is not
+  wired to Orbit's Space-Track client, so they need one query each before they can be scored.
+- Score so far under orbit-2.47: 0 of 1 measured; 5 not measured. The GEO page says so.

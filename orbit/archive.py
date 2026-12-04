@@ -1,4 +1,4 @@
-"""Orbit's own daily archive: the counts no outside source keeps for Orbit (decision 8, Tom, 15 Nov 2026).
+"""Orbit's own daily archive: the counts no outside source keeps for Orbit (decision 8, 15 Nov 2026).
 
 GCAT's history gives the launch, payload and reentry baselines at once (gcat.baseline). Three series exist only
 in Orbit's own readings, so Orbit keeps them day by day and gives them baselines after 90 days:
@@ -6,7 +6,8 @@ in Orbit's own readings, so Orbit keeps them day by day and gives them baselines
   maneuver  the listed orbit changes in the watch list, each keyed by NORAD number and start, on the days a run
             read Space-Track (lane ok, or waiting out the hour with its last read);
   navwarn   the launch, debris and reentry warning areas in force, each by Orbit's area key, with the newest
-            memorandum date, so a day read from stale memoranda says so;
+            memorandum date, so a day read from stale memoranda says so. Days to 25 Nov 2026 only: the lane
+            retired in orbit-2.32 (ideas#69); those days stay as they are and nothing new is added;
   catalog   each new GCAT reading's changes (objects added, late additions, removals, owner changes, newly
             numbered), keyed by GCAT's own file stamp: GCAT keeps no date of cataloging, so a reading's
             changes are dated by the day Orbit read them;
@@ -81,6 +82,8 @@ def record(doc: dict | None, snap: dict) -> dict:
                                           "regime": e.get("regime"), "from": e.get("from"), "to": e.get("to"),
                                           "dv_ms": e.get("dv_ms"), "dominant": e.get("dominant"),
                                           "country": e.get("cc") or e.get("country")})
+            if e.get("notable"):  # orbit-2.26 (orbit/notable.py): kept from the run that first marks it
+                mv["listed"][key].setdefault("notable", e["notable"].get("kind"))
 
     nw = snap.get("navwarn") or {}
     if _fresh(snap, "navwarn") and nw:

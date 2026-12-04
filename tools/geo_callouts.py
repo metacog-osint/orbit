@@ -21,7 +21,7 @@ its rules, thresholds and scoring unchanged. Three changes, none to a rule: the 
 monthly geo-elements-YYYY-MM.json.gz files (written by orbit/geo_region.py; Noisefloor's .parquet files are still
 read when present); load_static reads every day file (newest entry per object), not only the newest; and `pull`
 stops with a message (every v1 case's history is held; it is not yet wired to Orbit's Space-Track client).
-GEO orbit changes: Tom chose Orbit's rule (orbit/maneuver.py) over C5 on 17 Nov 2026 (doctrine/method.md, "GEO
+GEO orbit changes: Orbit's rule (orbit/maneuver.py) was chosen over C5 on 17 Nov 2026 (doctrine/method.md, "GEO
 callouts"). C5 stays in `run` and `score`, unchanged, as the scored v1 record; `publish` (step 4, the GEO page)
 lists listed-role orbit changes by Orbit's rule instead, under the same id so the page's switch keeps working.
 numpy and sgp4 are needed here only, pinned at build time for the callouts (decided 16 Nov 2026) in
@@ -558,8 +558,10 @@ RULES = {
     "C3": ("Parked beside another owner", True, "found 4 of 5 published cases; about 2 a week"),
     "C4": ("Heading for an occupied slot", True, "found 2 of 4 published cases; about 1 a week"),
     "C5": ("Listed-role object changed orbit", True, "by Orbit's orbit-change rule (8 robust deviations of the "
-           "object's own noise, 0.25 m/s floor), which found 6 of 6 of C5's published cases on the same history; an "
-           "object with fewer than 10 pairs of element sets is not judged"),
+           "object's own noise, 0.25 m/s floor), which found 6 of 6 of C5's published cases on the same history before "
+           "it waited for the next element set (27 Nov 2026); with the wait it misses MEV-1's August 2026 "
+           "undocking, and the other five are not measured again yet; an object with fewer than 10 pairs of "
+           "element sets is not judged"),
     "C6": ("Arrived in the protected zone", True, "found 4 of 4 published cases; about 1 a week"),
     "C7": ("Retired to the graveyard", True, "found 3 of 4 published cases; under 1 a week"),
     "C8": ("Went quiet", False, "missed its one published case; about 1 a week"),
@@ -598,7 +600,7 @@ def orbit_rule_changes(elements, static, roles, start, end):
 
 def publish(data, days, out, show_days=14):
     """The last `show_days` of callouts (computed over `days`, so the look-back rules have history) for the globe.
-    Listed-role orbit changes (C5's place) are Orbit's rule, not C5 (Tom, 17 Nov 2026)."""
+    Listed-role orbit changes (C5's place) are Orbit's rule, not C5 (17 Nov 2026)."""
     end = (datetime.now(timezone.utc) - timedelta(days=1)).date()
     start = end - timedelta(days=days - 1)
     first_shown = (end - timedelta(days=show_days - 1)).isoformat()

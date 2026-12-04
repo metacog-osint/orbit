@@ -76,17 +76,10 @@ class SetStore(unittest.TestCase):
 
 
 class LedgerWorkflow(unittest.TestCase):
-    def test_dated_daily_copy_after_the_publish_with_its_own_token(self):
-        text = (ROOT / ".github" / "workflows" / "ledger.yml").read_text(encoding="utf-8")
-        publish = text.index("- name: Publish the ledger")
-        step = text.index("- name: Private archive (dated daily copy of the ledger, to tic-archive)")
-        self.assertLess(publish, step)
-        block = text[step:]
-        self.assertIn("GH_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}", block)
-        self.assertNotIn("github.token", block)
-        self.assertIn("--lane ledger --src data/state", block)
-        self.assertIn("--include launch-ledger.json --min-interval-hours 23", block)
-        self.assertNotIn("if:", block.split("run:")[0])     # runs whether or not this hour changed the ledger
+    def test_retired_ledger_workflow_is_gone(self):
+        """orbit-2.32: the launch ledger is Launch's. The do-nothing stub went once the hub's dispatcher stopped
+        starting it."""
+        self.assertFalse((ROOT / ".github" / "workflows" / "ledger.yml").exists())
 
     def test_one_snapshot_a_day_and_nothing_replaced(self):
         with tempfile.TemporaryDirectory() as td:

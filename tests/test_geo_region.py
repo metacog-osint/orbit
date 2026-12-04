@@ -1,13 +1,20 @@
 """The GEO region (orbit/geo_region.py), offline: regions and edges, events, the day file, the element files, and
 the gp query's guard on the shared Space-Track account."""
+import contextlib
 import gzip
+import importlib.util
+import io
 import json
 import os
+import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -143,6 +150,489 @@ class SharedAccount(unittest.TestCase):
         upd = (ROOT / ".github" / "workflows" / "update.yml").read_text(encoding="utf-8")
         self.assertIn(f"name: {spacetrack.GEO_STEP}\n", geo)
         self.assertIn(f"name: {spacetrack.UPDATE_STEP}\n", upd)
+
+
+# ---------------------------------------------------------------- the releases, offline
+class FakeRelease:
+    """Stands in for `gh` against GitHub's releases: a local folder <root>/<tag>/<asset>, no network. Downloads named
+    in `fail` exit non-zero, those in `truncate` write half the file and exit 0; `list_fail` makes every listing
+    fail with HTTP 500. Asset calls (`api -X DELETE|PATCH .../releases/assets/<tag>~<name>`) remove and rename;
+    uploads named in `upload_fail` leave half the file, listed as state "open", and exit non-zero; those in
+    `upload_short` arrive half and "uploaded"; names in `delete_fail` and `rename_fail` refuse those calls. Every
+    call is logged in `calls` (shared with the archive stand-in, for the order)."""
+
+    def __init__(self, root, calls=None):
+        self.root = Path(root)
+        self.fail, self.truncate, self.list_fail = set(), set(), False
+        self.upload_fail, self.upload_short, self.delete_fail, self.rename_fail = set(), set(), set(), set()
+        self.open = set()   # (tag, name) of uploads that did not finish
+        self.calls = [] if calls is None else calls
+
+    def __call__(self, *args):
+        a = list(args)
+        self.calls.append(a)
+        ok = lambda out="": subprocess.CompletedProcess(a, 0, out, "")  # noqa: E731
+        bad = lambda err: subprocess.CompletedProcess(a, 1, "", err)    # noqa: E731
+        if a[0] == "api":
+            if self.list_fail:
+                return bad("gh: Server Error (HTTP 500)")
+            path = next(x for x in a[1:] if x.startswith("repos/"))
+            m = re.fullmatch(r"repos/[^/]+/[^/]+/releases/assets/([^/~]+)~([^/]+)", path)
+            if m:
+                tag, name = m.groups()
+                f = self.root / tag / name
+                method = a[a.index("-X") + 1]
+                if not f.exists():
+                    return bad("gh: Not Found (HTTP 404)")
+                if method == "DELETE":
+                    if name in self.delete_fail:
+                        return bad("gh: Server Error (HTTP 502)")
+                    f.unlink()
+                    self.open.discard((tag, name))
+                    return ok()
+                new = a[a.index("-f") + 1].removeprefix("name=")
+                if name in self.rename_fail or (self.root / tag / new).exists():
+                    return bad("gh: Validation Failed (HTTP 422)")
+                f.rename(self.root / tag / new)
+                return ok("{}")
+            m = re.fullmatch(r"repos/[^/]+/[^/]+/releases/tags/([^/?]+)", path)
+            if m:
+                return ok(m.group(1) + "\n") if (self.root / m.group(1)).is_dir() else bad("gh: Not Found (HTTP 404)")
+            m = re.fullmatch(r"repos/[^/]+/[^/]+/releases/([^/?]+)/assets\?per_page=100", path)
+            d = self.root / m.group(1)
+            return ok("".join(f"{d.name}~{p.name} {p.stat().st_size} "
+                              f"{'open' if (d.name, p.name) in self.open else 'uploaded'} {p.name}\n"
+                              for p in sorted(d.iterdir())))
+        tag = a[2]
+        if a[1] == "download":
+            name, out = a[a.index("-p") + 1], a[a.index("-D") + 1]
+            src = self.root / tag / name
+            if name in self.fail:
+                return bad("HTTP 502: Bad Gateway")
+            if not src.exists():
+                return bad("no assets match the file pattern")
+            data = src.read_bytes()
+            Path(out, name).write_bytes(data[: len(data) // 2] if name in self.truncate else data)
+            return ok()
+        if a[1] == "view":
+            return ok() if (self.root / tag).is_dir() else bad("release not found")
+        if a[1] == "create":
+            (self.root / tag).mkdir(parents=True)
+            return ok()
+        if a[1] == "upload":
+            assert "--clobber" not in a, "an upload never goes over the old copy"
+            name = os.path.basename(a[-1])
+            dest, data = self.root / tag / name, Path(a[-1]).read_bytes()
+            if dest.exists():
+                return bad(f"asset under the same name already exists: [{name}]")
+            final = name.removesuffix(".part")
+            if final in self.upload_fail:
+                dest.write_bytes(data[: len(data) // 2])
+                self.open.add((tag, name))
+                return bad("HTTP 502: Bad Gateway")
+            dest.write_bytes(data[: len(data) // 2] if final in self.upload_short else data)
+            return ok()
+        raise AssertionError(f"unexpected gh call {a}")
+
+    def uploads(self):
+        return [os.path.basename(a[-1]).removesuffix(".part") for a in self.calls if a[:2] == ["release", "upload"]]
+
+    def path(self, name):
+        return self.root / G.tag_for(name) / name
+
+
+def month_rows(norads, days, month="2026-10"):
+    return [G.elset_row(rec(k, epoch=f"{month}-{d:02d}T06:00:00.000000")) for k in norads for d in days]
+
+
+_spec = importlib.util.spec_from_file_location("orbit_cli_geo", ROOT / "tools" / "orbit.py")
+cli = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(cli)
+
+
+class GpReply:
+    """Space-Track's gp reply for the GEO query, offline: objects 1-55 have a set from today, objects 56-60 still
+    have October's as their newest (so October's file is read on every run while they stay in the reply)."""
+    day = "2026-11-26"
+    queries = 0
+
+    def __init__(self, ident, pw):
+        self.requests, self.last_body = 0, b""
+
+    def login(self):
+        self.requests += 1
+
+    def logout(self):
+        self.requests += 1
+
+    def query_path(self, path):
+        GpReply.queries += 1
+        self.requests += 1
+        recs = [rec(k, epoch=f"{GpReply.day}T01:00:00.000000") for k in range(1, 56)]
+        recs += [rec(k, epoch="2026-10-05T06:00:00.000000") for k in range(56, 61)]
+        self.last_body = json.dumps(recs).encode()
+        return recs
+
+
+class ReleaseGuard(unittest.TestCase):
+    """A GEO upload never loses what the releases hold. Without these guards, a month file whose download failed was
+    rebuilt from one reply's sets and uploaded over the release's copy (here: October 300 sets -> 5, November
+    180 -> 55, exit 0). Offline: FakeRelease stands in for gh, and the archive is a stand-in that records what it
+    was given."""
+    NOW = datetime(2026, 11, 26, 3, 20, tzinfo=timezone.utc)
+    OCT, NOV = G.elements_name("2026-10"), G.elements_name("2026-11")
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.calls, self.archived, self.archive_fails = [], {}, set()
+        self.rel = FakeRelease(self.tmp / "release", self.calls)
+        (self.tmp / "release" / "geo-2026").mkdir(parents=True)
+        G.write_elements(str(self.rel.path(self.OCT)), month_rows(range(1, 61), range(1, 6)))            # 300 sets
+        G.write_elements(str(self.rel.path(self.NOV)), month_rows(range(1, 61), range(1, 4), "2026-11"))  # 180 sets
+        G.region_file(str(self.tmp / "release" / "geo-2026"), "2026-11-25", {}, [], {})
+        self.before = {n: self.rel.path(n).read_bytes() for n in (self.OCT, self.NOV)}
+        GpReply.day, GpReply.queries = "2026-11-26", 0
+        self.patches = [mock.patch.object(G, "_gh", self.rel), mock.patch.object(cli, "ROOT", self.tmp),
+                        mock.patch.object(cli, "GEO_ARCHIVE", self.archive),
+                        mock.patch.object(cli, "ST_CLIENT", GpReply), mock.patch.object(cli, "ST_WAIT", lambda: 0.0),
+                        mock.patch.object(cli, "ST_NOW", lambda: self.NOW),
+                        mock.patch.object(cli, "ST_SHARED", lambda now, shared=None: None),
+                        mock.patch.object(cli.spacetrack, "credentials", return_value=("u", "p")),
+                        mock.patch.dict(os.environ, {"TIC_ARCHIVE_TOKEN": "test-archive-token"})]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def archive(self, lane, folder):
+        self.calls.append(["archive", lane])
+        if lane in self.archive_fails:
+            raise G.ReleaseError(f"the copy to the private archive (lane {lane}) failed")
+        self.archived.setdefault(lane, []).append({p.name: p.read_bytes() for p in Path(folder).iterdir()})
+
+    def run_geo(self, day="2026-11-26"):
+        """geo_pull's exit code; its log is kept in self.log (not printed: Actions would read the ::error:: lines of
+        these expected failures as annotations on the GEO run)."""
+        out = Path(tempfile.mkdtemp(dir=self.tmp))   # each run starts empty, as on GitHub's runners
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = cli.geo_pull(day, out, True, getter=lambda url, timeout=60: json.dumps(
+                [{"NORAD_CAT_ID": k} for k in range(1, 61)]).encode())
+        self.log = buf.getvalue()
+        if rc:
+            self.assertIn("::error::GEO region: ", self.log)
+            self.assertIn("Nothing uploaded.", self.log)
+        return rc
+
+    def held_sets(self, name):
+        return G.element_keys(str(self.rel.path(name)))
+
+    def assert_release_untouched(self):
+        self.assertEqual(self.rel.uploads(), [])
+        for name, data in self.before.items():
+            self.assertEqual(self.rel.path(name).read_bytes(), data, name)
+
+    def test_the_reproduction_a_failed_download_no_longer_rebuilds_a_month_from_one_reply(self):
+        # Before the guard: exit 0, October 300 -> 5 sets and November 180 -> 55, both uploaded over the release.
+        for fail in ({self.OCT}, {self.NOV}, {self.OCT, self.NOV}):
+            with self.subTest(fail=sorted(fail)):
+                self.rel.fail = fail
+                self.assertEqual(self.run_geo(), 1)
+                self.assert_release_untouched()
+                self.assertEqual(len(self.held_sets(self.OCT)), 300)
+                self.assertEqual(len(self.held_sets(self.NOV)), 180)
+                reply, = self.archived["geo-reply"][-1].values()   # the stopped run's sets are kept, privately
+                self.assertEqual(len(json.loads(gzip.decompress(reply))), 60)
+
+    def test_a_truncated_download_stops_the_upload(self):
+        self.rel.truncate = {self.NOV}
+        self.assertEqual(self.run_geo(), 1)
+        self.assert_release_untouched()
+
+    def test_a_listing_that_fails_is_never_taken_for_a_missing_file(self):
+        self.rel.list_fail = True
+        self.assertEqual(self.run_geo(), 1)
+        self.assert_release_untouched()
+        self.assertEqual(GpReply.queries, 0)
+
+    def test_a_past_month_missing_from_the_release_is_not_rebuilt(self):
+        self.rel.path(self.OCT).unlink()
+        self.assertEqual(self.run_geo(), 1)
+        self.assertEqual(self.rel.uploads(), [])
+        self.assertFalse(self.rel.path(self.OCT).exists())
+
+    def test_the_current_month_missing_from_the_release_is_not_rebuilt(self):
+        # The state a `gh release upload --clobber` that fails after removing the old file leaves (or a removal by
+        # hand): November's file is gone, but the release holds a November day file. Before this guard: exit 0, and
+        # November was rebuilt from the one reply, 180 sets -> 55.
+        self.rel.path(self.NOV).unlink()
+        self.assertEqual(self.run_geo(), 1)
+        self.assertEqual(self.rel.uploads(), [])
+        self.assertFalse(self.rel.path(self.NOV).exists())
+        self.assertEqual(self.rel.path(self.OCT).read_bytes(), self.before[self.OCT])
+        self.assertIn("geo-elements-2026-11.json.gz not on the release, though it holds day files", self.log)
+        self.assertIn("the last 2026-11-25", self.log)
+        self.assertIn("lane geo-release", self.log)
+        self.assertIn("geo-reply", self.archived)        # the stopped run's sets are kept, privately
+        self.assertNotIn("geo-release", self.archived)   # nothing was replaced
+
+    def test_a_month_file_lost_after_its_first_day_is_not_rebuilt(self):
+        # The first run of December starts its file; if that file then goes, a later run that day finds December's
+        # day file on the release and stops instead of starting the month again.
+        GpReply.day = "2026-12-01"
+        self.assertEqual(self.run_geo("2026-12-01"), 0)
+        dec = G.elements_name("2026-12")
+        self.assertEqual(len(self.held_sets(dec)), 55)
+        self.rel.path(dec).unlink()
+        self.NOW = datetime(2026, 11, 26, 15, 20, tzinfo=timezone.utc)
+        self.assertEqual(self.run_geo("2026-12-01"), 1)
+        self.assertFalse(self.rel.path(dec).exists())
+        self.assertIn("geo-elements-2026-12.json.gz not on the release", self.log)
+
+    def test_a_month_whose_first_day_file_has_no_sets_of_it_starts_its_file(self):
+        # 1 Dec 2026: the run at 05:52Z wrote day file 2026-12-01, but its newest sets were all from November, so it
+        # started no December file. Every later run took December as lost and stopped (1-3 Dec).
+        GpReply.day = "2026-11-30"
+        self.assertEqual(self.run_geo("2026-12-01"), 0)
+        dec = G.elements_name("2026-12")
+        self.assertFalse(self.rel.path(dec).exists())
+        self.assertTrue(self.rel.path("2026-12-01.geo-region.json").exists())
+        GpReply.day = "2026-12-01"
+        self.NOW = datetime(2026, 11, 26, 15, 20, tzinfo=timezone.utc)
+        self.assertEqual(self.run_geo("2026-12-01"), 0)
+        self.assertEqual(len(self.held_sets(dec)), 55)
+
+    def test_day_file_months(self):
+        d = self.tmp / "days"
+        d.mkdir()
+        G.region_file(str(d), "2026-11-25", {}, [], {})
+        self.assertIsNone(G.day_file_months(str(d / "2026-11-25.geo-region.json")))
+
+    def test_check_new_months_reads_the_newest_day_file(self):
+        dec_day = {"2026-12-01.geo-region.json": 10}
+        G.check_new_months(["2026-12"], dec_day, "2026-12-01", lambda n: {"2026-11"})   # no December sets: new
+        for got in ({"2026-11", "2026-12"}, None):
+            with self.assertRaisesRegex(G.ReleaseError, "holds day files of that month"):
+                G.check_new_months(["2026-12"], dec_day, "2026-12-01", lambda n, got=got: got)
+
+    def test_check_new_months(self):
+        nov_day = {"2026-11-25.geo-region.json": 10}
+        G.check_new_months(["2026-11"], {}, "2026-11-26")                        # no day file of the month: new
+        G.check_new_months(["2026-12"], nov_day, "2026-12-01")                   # November's days say nothing of December
+        G.check_new_months(["2026-11"], {**nov_day, self.NOV: 5}, "2026-11-26")  # held: nothing to start
+        with self.assertRaisesRegex(G.ReleaseError, "holds day files of that month"):
+            G.check_new_months(["2026-11"], nov_day, "2026-11-26")
+        with self.assertRaisesRegex(G.ReleaseError, "the month has passed"):
+            G.check_new_months(["2026-10"], {}, "2026-11-26")
+
+    def test_a_new_month_starts_its_file(self):
+        GpReply.day = "2026-12-01"
+        self.assertEqual(self.run_geo("2026-12-01"), 0)
+        self.assertEqual(len(self.held_sets(G.elements_name("2026-12"))), 55)
+        self.assertEqual(self.rel.path(self.OCT).read_bytes(), self.before[self.OCT])
+
+    def test_a_clean_run_archives_each_file_it_replaces_before_uploading(self):
+        self.assertEqual(self.run_geo(), 0)
+        self.assertEqual(self.rel.uploads(), ["2026-11-26.geo-region.json", self.NOV])
+        replaced, uploaded = self.archived["geo-release"]
+        self.assertEqual(replaced, {self.NOV: self.before[self.NOV]})  # the copy replaced
+        self.assertEqual(uploaded, {n: self.rel.path(n).read_bytes() for n in self.rel.uploads()})  # and the new ones
+        order = [c[1] if c[0] == "archive" else "upload" for c in self.calls
+                 if c[0] == "archive" or c[:2] == ["release", "upload"]]
+        self.assertEqual(order, ["geo-reply", "geo-release", "geo-release", "upload", "upload"])
+        old = self.tmp / "old-nov.json.gz"
+        old.write_bytes(self.before[self.NOV])
+        nov = self.held_sets(self.NOV)
+        self.assertEqual(len(nov), 235)
+        self.assertTrue(G.element_keys(str(old)) <= nov)
+        self.assertEqual(self.rel.path(self.OCT).read_bytes(), self.before[self.OCT])     # no new set: not uploaded
+
+    def test_a_replaced_day_file_is_archived_too(self):
+        self.assertEqual(self.run_geo(), 0)
+        first = self.rel.path("2026-11-26.geo-region.json").read_bytes()
+        self.NOW = datetime(2026, 11, 26, 15, 20, tzinfo=timezone.utc)
+        self.assertEqual(self.run_geo(), 0)
+        self.assertEqual(self.archived["geo-release"][-2]["2026-11-26.geo-region.json"], first)  # replaced copy
+
+    def test_a_failed_archive_copy_stops_the_replace(self):
+        self.archive_fails = {"geo-release"}
+        self.assertEqual(self.run_geo(), 1)
+        self.assert_release_untouched()
+        self.archive_fails = {"geo-reply"}
+        self.assertEqual(self.run_geo(), 1)
+        self.assert_release_untouched()
+
+    def test_no_archive_token_stops_before_space_track_is_read(self):
+        with mock.patch.dict(os.environ, {"TIC_ARCHIVE_TOKEN": ""}):
+            self.assertEqual(self.run_geo(), 1)
+        self.assertEqual(GpReply.queries, 0)
+        self.assert_release_untouched()
+
+    def test_a_day_file_that_fails_to_download_stops_before_space_track_is_read(self):
+        self.rel.fail = {"2026-11-25.geo-region.json"}
+        self.assertEqual(self.run_geo(), 1)
+        self.assertEqual(GpReply.queries, 0)
+        self.assert_release_untouched()
+
+    def test_release_put_refuses_an_upload_that_drops_sets(self):
+        # The second guard, at the upload itself: a November file of today's sets alone, over the release's 180.
+        local = self.tmp / "local"
+        local.mkdir()
+        G.write_elements(str(local / self.NOV), month_rows(range(1, 56), [26], "2026-11"))
+        with self.assertRaisesRegex(G.ReleaseError, "drop 180 of the 180 element sets"):
+            G.release_put([str(local / self.NOV)], archive=lambda folder: self.archive("geo-release", folder))
+        self.assert_release_untouched()
+        self.assertNotIn("geo-release", self.archived)
+
+    def test_release_put_without_an_archive_refuses_any_replace(self):
+        # tools/geo_import.py calls release_put without one: a re-run of the import cannot replace Orbit's files.
+        local = self.tmp / "local"
+        local.mkdir()
+        G.write_elements(str(local / self.NOV), month_rows(range(1, 61), range(1, 5), "2026-11"))
+        with self.assertRaisesRegex(G.ReleaseError, "no archive copy"):
+            G.release_put([str(local / self.NOV)])
+        self.assert_release_untouched()
+
+
+class UploadSwap(unittest.TestCase):
+    """A GEO file goes up as <name>.part and is swapped in, never uploaded over the old copy (`gh release upload
+    --clobber` removes the old copy first, so an upload that failed midway left the release without the file).
+    Each failure point leaves the release with its old copy or a whole .part that the next run completes."""
+    NOV = G.elements_name("2026-11")
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.rel = FakeRelease(self.tmp / "release")
+        (self.tmp / "release" / "geo-2026").mkdir(parents=True)
+        G.write_elements(str(self.rel.path(self.NOV)), month_rows(range(1, 61), range(1, 4), "2026-11"))
+        self.old = self.rel.path(self.NOV).read_bytes()
+        self.local = self.tmp / "local"
+        self.local.mkdir()
+        G.write_elements(str(self.local / self.NOV), month_rows(range(1, 61), range(1, 6), "2026-11"))
+        self.new = (self.local / self.NOV).read_bytes()
+        self.patch = mock.patch.object(G, "_gh", self.rel)
+        self.patch.start()
+
+    def tearDown(self):
+        self.patch.stop()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def put(self):
+        G.release_put([str(self.local / self.NOV)], repo="o/r", archive=lambda folder: None)
+
+    def on_release(self):
+        return sorted(p.name for p in (self.tmp / "release" / "geo-2026").iterdir())
+
+    def assert_old_copy_kept(self):
+        self.assertEqual(self.rel.path(self.NOV).read_bytes(), self.old)
+        self.assertEqual(G.release_assets({"geo-2026"}, "o/r")[self.NOV], len(self.old))
+
+    def test_a_clean_upload_swaps_the_new_copy_in(self):
+        self.put()
+        self.assertEqual(self.rel.path(self.NOV).read_bytes(), self.new)
+        self.assertNotIn(self.NOV + ".part", self.on_release())
+        self.assertTrue(all("--clobber" not in a for a in self.rel.calls if a[:2] == ["release", "upload"]))
+
+    def test_an_upload_that_fails_keeps_the_old_copy_and_the_next_run_replaces_it(self):
+        self.rel.upload_fail = {self.NOV}
+        with self.assertRaisesRegex(RuntimeError, "failed.*keeps its copy"):
+            self.put()
+        self.assert_old_copy_kept()
+        self.assertNotIn(self.NOV + ".part", G.release_assets({"geo-2026"}, "o/r"))   # never listed
+        self.rel.upload_fail = set()
+        self.put()                                                                     # removes the stale .part first
+        self.assertEqual(self.rel.path(self.NOV).read_bytes(), self.new)
+        self.assertEqual(self.on_release(), [self.NOV])
+
+    def test_an_upload_that_arrives_short_keeps_the_old_copy(self):
+        self.rel.upload_short = {self.NOV}
+        with self.assertRaisesRegex(RuntimeError, "did not arrive whole"):
+            self.put()
+        self.assert_old_copy_kept()
+        self.assertEqual(self.on_release(), [self.NOV])                                # the short copy is removed
+
+    def test_a_failed_removal_of_the_old_copy_keeps_it(self):
+        self.rel.delete_fail = {self.NOV}
+        with self.assertRaisesRegex(RuntimeError, "could not be removed"):
+            self.put()
+        self.assert_old_copy_kept()                                                    # the .part beside it is ignored
+        self.rel.delete_fail = set()
+        self.put()
+        self.assertEqual(self.rel.path(self.NOV).read_bytes(), self.new)
+        self.assertEqual(self.on_release(), [self.NOV])
+
+    def test_a_failed_rename_leaves_a_whole_part_that_the_next_listing_finishes(self):
+        self.rel.rename_fail = {self.NOV + ".part"}
+        with self.assertRaisesRegex(RuntimeError, "not renamed.*next run finishes"):
+            self.put()
+        self.assertEqual(self.on_release(), [self.NOV + ".part"])
+        self.rel.rename_fail = set()
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            held = G.release_assets({"geo-2026"}, "o/r")
+        self.assertEqual(held, {self.NOV: len(self.new)})
+        self.assertIn(f"{self.NOV}: finished the upload a run left as {self.NOV}.part", buf.getvalue())
+        self.assertEqual(self.rel.path(self.NOV).read_bytes(), self.new)
+        G.check_new_months(["2026-11"], {**held, "2026-11-25.geo-region.json": 1}, "2026-11-26")   # not taken as lost
+
+    def test_a_rename_that_fails_again_stops_the_listing(self):
+        self.rel.rename_fail = {self.NOV + ".part"}
+        with self.assertRaises(RuntimeError):
+            self.put()
+        with self.assertRaisesRegex(G.ReleaseError, "could not be renamed"):
+            G.release_assets({"geo-2026"}, "o/r")
+
+    def test_an_unfinished_part_is_never_swapped_in(self):
+        self.rel.upload_fail = {self.NOV}
+        with self.assertRaises(RuntimeError):
+            self.put()
+        self.rel.path(self.NOV).unlink()          # the old copy then removed by hand: the half upload stays a .part
+        self.assertEqual(G.release_assets({"geo-2026"}, "o/r"), {})
+        self.assertEqual(self.on_release(), [self.NOV + ".part"])
+
+
+class ArchiveCopy(unittest.TestCase):
+    """The copy to the private archive runs tools/tic_archive.py with the archive's own token, never the repo's."""
+
+    def test_tic_archive_put_with_its_own_token(self):
+        seen = {}
+
+        def run(args, env):
+            seen.update(args=args, env=env)
+            return subprocess.CompletedProcess(args, 0)
+
+        with mock.patch.object(cli.subprocess, "run", run), \
+                mock.patch.dict(os.environ, {"TIC_ARCHIVE_TOKEN": "archive-token", "GH_TOKEN": "repo-token"}):
+            cli._tic_archive("geo-release", "folder")
+        self.assertEqual(seen["args"][1:], [str(ROOT / "tools" / "tic_archive.py"), "put", "--program", "orbit",
+                                            "--lane", "geo-release", "--src", "folder"])
+        self.assertEqual(seen["env"]["GH_TOKEN"], "archive-token")
+
+    def test_a_failed_or_tokenless_copy_raises(self):
+        with mock.patch.object(cli.subprocess, "run", lambda args, env: subprocess.CompletedProcess(args, 1)), \
+                mock.patch.dict(os.environ, {"TIC_ARCHIVE_TOKEN": "archive-token"}):
+            with self.assertRaises(G.ReleaseError):
+                cli._tic_archive("geo-reply", "folder")
+        with mock.patch.dict(os.environ, {"TIC_ARCHIVE_TOKEN": ""}):
+            with self.assertRaises(G.ReleaseError):
+                cli._tic_archive("geo-reply", "folder")
+
+    def test_lanes_do_not_share_a_tag_prefix(self):
+        # tic_archive finds a lane's releases by the prefix orbit-<lane>-; no lane's prefix may start another's.
+        lanes = ["state", "raw", "ledger", "geo-release", "geo-reply"]
+        for a in lanes:
+            for b in lanes:
+                if a != b:
+                    self.assertFalse(f"orbit-{b}-".startswith(f"orbit-{a}-"), (a, b))
+
+    def test_the_geo_step_gets_the_archive_token(self):
+        geo = (ROOT / ".github" / "workflows" / "geo.yml").read_text(encoding="utf-8")
+        step = geo[geo.index(f"- name: {spacetrack.GEO_STEP}\n"):]
+        self.assertIn("TIC_ARCHIVE_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}", step)
+        self.assertIn("GH_TOKEN: ${{ github.token }}", step)
 
 
 if __name__ == "__main__":

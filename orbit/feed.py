@@ -1,17 +1,27 @@
 """Build Orbit's contract-v2 feed (tic-feed/2, GeoJSON) from the snapshot.
 
-Every item is an observation (measured or reported, no judgment) at tier "routine": Orbit has no baseline
-of its own readings yet, so nothing is called an anomaly (see doctrine/method.md). Items:
+Every item is an observation (measured or reported, no judgment). Most are tier "routine"; from orbit-2.49 two kinds
+can be tier "anomaly", each against a baseline from GCAT's own history (doctrine/method.md, "Anomalies against
+GCAT's history"): a 30-day count outside every one of its 24 prior windows, and a breakup or collision for 72 hours
+from the reading that first listed it. Items:
   - orbital launches GCAT dates in the last 7 days (one item each, at the launch site);
-  - launches scheduled in the next 14 days (Launch Library 2, one item each, at the pad);
   - reentries GCAT dates in the last 7 days (one summary item, off-map);
   - catalog changes since Orbit's previous reading: new objects from launches more than 30 days old (one item
     per launch), and owner or state changes (one item);
   - orbit changes in watched objects listed on the page (Space-Track element sets, last 30 days; one item each,
-    off-map), kind "maneuver" (Tom, 14 Nov 2026). COP's gate holds this kind as military context.
+    off-map), kind "maneuver" (14 Nov 2026). COP's gate holds this kind as military context;
+  - 30-day counts outside every prior window (orbit-2.49; one item per series, off-map, tier anomaly);
+  - GEO relocations of listed-role objects (orbit-2.30, ideas#323): one item per move, updated in place, off-map,
+    from the GEO page's tracker (tools/geo_tracker.py). tools/geo_page.py adds them to site/data/feed.geojson after
+    the tracker runs, since the tracker is built after the feed in the same run (relocation_features below);
+  - imaging (orbit-2.58): one item per reviewed place of the imaging lane, off-map, with the newest Landsat,
+    Sentinel-2 and Sentinel-1 scene a public catalogue lists over it and Landsat's next due days (imaging_features).
+Scheduled launches (orbit:upcoming:*, Launch Library 2) left the feed in orbit-2.32: Launch's feed carries them as
+launch:upcoming:* (ideas#69).
 """
 from __future__ import annotations
 
+import re
 import sys
 from collections import Counter
 from datetime import datetime, timedelta, timezone
@@ -19,10 +29,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
-from tic_doctrine import CONTRACT, geo  # noqa: E402
+from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
+
+from orbit import names, notable  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.24"
+METHOD = "orbit-2.32"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -36,16 +48,6 @@ SRC_GCAT = {
     "grade": "A2",
     "independence_group": "gcat",
     "source_type": "registry",
-}
-SRC_LL2 = {
-    "id": "ll2-thespacedevs",
-    "publisher": "The Space Devs (Launch Library 2)",
-    "title": "Launch Library 2: upcoming launches",
-    "url": "https://thespacedevs.com/llapi",
-    "licence": "Free access stated by The Space Devs; no data licence stated (read 13 Nov 2026)",
-    "grade": "B2",
-    "independence_group": "thespacedevs",
-    "source_type": "aggregator",
 }
 
 
@@ -90,6 +92,29 @@ def _base(generated: str, valid_hours: int = 48) -> dict:
     }
 
 
+def _floor(iso: str, precision: str | None) -> str:
+    """A time at the start of its period, as the contract's event_time_precision reads it."""
+    if precision == "month":
+        return f"{iso[:7]}-01T00:00:00Z"
+    if precision == "day":
+        return f"{iso[:10]}T00:00:00Z"
+    if precision == "hour":
+        return f"{iso[:13]}:00:00Z"
+    return iso
+
+
+def _day(value) -> str | None:
+    text = str(value or "")[:10]
+    return f"{text}T00:00:00Z" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) else None
+
+
+def _change(kind: str, at: str | None, generated: str) -> dict:
+    """last_change from the source's own date, never after this build. Orbit keeps no log of its feed items, so an
+    item says what its source dates: a launch, a breakup or an orbit change is new at its own time, a catalog change
+    at the reading that found it, and the rolling reentry count changed when last added to."""
+    return {"last_change": kind, "last_change_at": min(at, generated)} if at else {"last_change": "none"}
+
+
 def _countries(*codes) -> list[str]:
     return sorted({c for c in codes if c and geo.name(c)})
 
@@ -112,6 +137,10 @@ def _launch_item(x: dict, generated: str, accessed: str) -> dict:
     props = {
         **_base(generated),
         "id": f"orbit:launch:{x['launch_tag'].lower().replace(' ', '-')}",
+        "subject_id": f"orbit:launch:{x['launch_tag'].lower().replace(' ', '-')}",
+        "event_start": _floor(when, "day") if not x["time"] or x["time_uncertain"] else when,
+        **({"event_time_precision": "day"} if not x["time"] or x["time_uncertain"] else {}),
+        **_change("new", when, generated),
         "title": f"{x['kind'].capitalize()} launch: {x['vehicle']}, {label}, from {site.get('name') or x['site_code']}"
                  + ("" if x["outcome"] == "success" else f" ({x['outcome']})"),
         "summary": (f"{x['vehicle']} launched {label} from {site.get('full_name') or x['site_code']}"
@@ -133,45 +162,22 @@ def _launch_item(x: dict, generated: str, accessed: str) -> dict:
     return {"type": "Feature", "geometry": geom, "properties": props}
 
 
-def _upcoming_item(x: dict, generated: str, accessed: str) -> dict:
-    net = x["net"]
-    end = x.get("window_end") or net
-    valid = max(_dt(end) + timedelta(hours=6), _dt(generated) + timedelta(hours=6))
-    mission_bits = [b for b in (x["mission_type"], x["orbit_name"]) if b]
-    props = {
-        **_base(generated),
-        "id": f"orbit:upcoming:{x['id']}",
-        "title": f"Scheduled launch: {x['name']} ({x['status']}), {net[:16].replace('T', ' ')} UTC",
-        "summary": (f"Launch Library 2 lists {x['name']} for {net[:16].replace('T', ' ')} UTC "
-                    f"(status {x['status_name'] or x['status']}; NET precision {x['net_precision'] or 'not given'}) "
-                    f"from {x['pad']}, {x['location']}. Provider {x['provider']}."
-                    + (f" Mission: {', '.join(mission_bits)}." if mission_bits else "")
-                    + " A scheduled time is the provider's or press's, not Orbit's, and often moves."),
-        "data_as_of": x.get("last_updated") or accessed,
-        "valid_until": _iso(valid),
-        "countries": _countries(x.get("pad_country"), *(x.get("provider_countries") or []),
-                                geo.country_at(x["lat"], x["lon"]) if x.get("lat") is not None else None),
-        "requirement_ids": ["OR-PIR-3"],
-        "coverage_fraction": 1.0,
-        "precision_class": "point",
-        "visual": {"type": "table", "url": f"{SITE}/launches#upcoming"},
-        "sources": [{**SRC_LL2, "url": x.get("ll2_url") or SRC_LL2["url"], "accessed_at": accessed}],
-    }
-    geom = {"type": "Point", "coordinates": [x["lon"], x["lat"]]} if x.get("lat") is not None else None
-    if not geom:
-        props["precision_class"] = "none"
-    return {"type": "Feature", "geometry": geom, "properties": props}
-
-
 def _reentry_item(rows: list[dict], generated: str, accessed: str, since: str) -> dict:
     by_type = Counter(r["type"] for r in rows)
     by_state = Counter(r["state"] for r in rows)
     payloads = [r for r in rows if r["type"] == "payload"]
     named = ", ".join(f"{r['name']} ({r['state']}, {r['reentry_date']})" for r in payloads[:12])
     more = f" and {len(payloads) - 12} more" if len(payloads) > 12 else ""
+    days = sorted(d for d in (_day(r["reentry_date"]) for r in rows) if d)
+    first = days[0] if days else _day(since)
     props = {
         **_base(generated, 24),
         "id": f"orbit:reentries:{generated[:10]}",
+        "subject_id": "orbit:reentries:last-7-days",     # the id carries the day; the rolling count is one subject
+        "event_start": first,
+        **({"event_end": days[-1]} if days and days[-1] > first else {}),
+        "event_time_precision": "day",
+        **_change("changed", days[-1] if days else None, generated),
         "title": f"Reentries dated by GCAT since {since}: {len(rows)} objects, {len(payloads)} payloads",
         "summary": (f"GCAT dates {len(rows)} reentries since {since} ("
                     + ", ".join(f"{n} {t}" for t, n in by_type.most_common()) + "; by owner state "
@@ -193,8 +199,115 @@ def _reentry_item(rows: list[dict], generated: str, accessed: str, since: str) -
 BREAKUP_WORD = {"E": "exploded (broke up in orbit)", "C": "collided"}
 
 
-def _breakup_item(b: dict, generated: str, accessed: str) -> dict:
-    """One object GCAT marks as broken up (E) or collided (C) in the last 30 days (OR-EEI-5, Tom's yes 16 Nov 2026).
+ANOMALY_METHOD = "orbit-2.49"
+ANOMALY_HOLD_HOURS = 72   # the kit's hold for an event (feed contract revision 2.1, D5)
+FLAG_RATE_CAP = 0.05      # the kit's cap: a series the rule flagged on more than 5% of its baseline windows is not flagged
+SMALL_COUNT = 3           # high tail: at least 3 in the recent window; low tail: at least 3 in every prior window
+# (series key in gcat.baseline, tails Orbit flags). Payloads and reentries only on the high side: GCAT adds payloads
+# and dates reentries as it learns of them, so a low recent window there can be lag (method "Baselines" item 3).
+ANOMALY_SERIES = (("launches_all", ("high", "low")), ("launches_by_country", ("high", "low")),
+                  ("launches_by_agency", ("high", "low")), ("payloads_by_owner", ("high",)),
+                  ("reentries_all", ("high",)), ("reentries_by_owner", ("high",)))
+
+
+def _series_label(series: str, r: dict) -> tuple[str, str]:
+    """(what is counted, its unit) for one baseline row."""
+    cc = r.get("country")
+    place = geo.name(cc) if cc else None
+    if series == "launches_all":
+        return "Orbital launch attempts, all launchers", "launches"
+    if series == "launches_by_country":
+        return f"Orbital launch attempts with a launching agency of {place or r['key']}", "launches"
+    if series == "launches_by_agency":
+        return f"Orbital launch attempts by {r.get('name') or r['key']} (GCAT agency {r['key']})", "launches"
+    if series == "payloads_by_owner":
+        return f"Payloads launched for owner {place or r['key']} (GCAT state {r['key']})", "payloads"
+    if series == "reentries_all":
+        return "Reentries, all owners", "reentries"
+    return f"Reentries of objects owned by {place or r['key']} (GCAT state {r['key']})", "reentries"
+
+
+def _baseline_tail(r: dict, tails: tuple) -> str | None:
+    """The tail this row departs on under the orbit-2.49 rule, or None."""
+    fr = r.get("flag_rate")
+    if not fr or r.get("prior_windows") != 24:
+        return None
+    if "high" in tails and r["position"] == "above" and r["recent"] >= SMALL_COUNT and fr["high"] <= FLAG_RATE_CAP:
+        return "high"
+    if "low" in tails and r["position"] == "below" and r["prior_min"] >= SMALL_COUNT and fr["low"] <= FLAG_RATE_CAP:
+        return "low"
+    return None
+
+
+def _baseline_item(series: str, r: dict, tail: str, base: dict, generated: str, accessed: str) -> dict:
+    """A 30-day count outside every one of its 24 prior windows (orbit-2.49): tier anomaly, against GCAT's history."""
+    what, unit = _series_label(series, r)
+    start, end = base["recent"]
+    n = r["prior_windows"]
+    fr = r["flag_rate"][tail]
+    word = "more" if tail == "high" else "fewer"
+    fired = round(fr * r["flag_rate"]["windows"])
+    lag = (" GCAT lists a launch about one to three days after it, so the last days of the window can still fill in."
+           if series.startswith("launches") and tail == "low" else "")
+    each = (" A launch counts once for each country among its GCAT agencies." if series == "launches_by_country" else "")
+    key = re.sub(r"[^a-z0-9-]+", "-", str(r["key"]).lower()).strip("-") or "x"
+    countries = _countries(r.get("country"))
+    prior = base.get("prior") or ["", ""]
+    props = {
+        **_base(generated, 48),
+        "tier": "anomaly",
+        "method_version": ANOMALY_METHOD,
+        "id": f"orbit:baseline:{series}:{key}",
+        "subject_id": f"orbit:baseline:{series}:{key}",
+        "event_start": f"{start}T00:00:00Z",
+        "event_end": f"{end}T00:00:00Z",
+        "event_time_precision": "day",
+        **_change("changed", accessed, generated),
+        "title": (f"{what}: {r['recent']} in the last 30 days, {word} than in any of the {n} windows of 30 days "
+                  "before (GCAT)"),
+        "summary": (f"{what}, from GCAT's own history: {r['recent']} in the 30 days {start} to {end}, against "
+                    f"{r['prior_min']} to {r['prior_max']} (median {r['prior_median']:g}) in each of the {n} windows "
+                    f"of 30 days before ({prior[0]} to {prior[1]}).{each} Outside every prior window is Orbit's "
+                    f"rule, a count, not a warning or a judgment of why. Over the {n} windows before those, the same "
+                    f"rule fired on this series {fired} time(s) on this side.{lag}"),
+        "data_as_of": accessed,
+        "countries": countries,
+        **({"place_basis": "subject" if series == "launches_by_country" else "named"} if countries else {}),
+        "requirement_ids": ["OR-REQ-1"],
+        "coverage_fraction": 1.0,
+        "precision_class": "none",
+        "signal": {"name": f"{what}, 30 days", "value": r["recent"], "expected": r["prior_median"], "unit": unit,
+                   "tail": tail, "baseline_n": n, "exceedance": round(1 / (n + 1), 4)},
+        "baseline_ref": {"id": f"gcat-30d:{series}", "type": "rolling", "version": ANOMALY_METHOD,
+                         "window": f"the last 30 days against each of the {n} windows of 30 days before them",
+                         "flag_rate": fr},
+        "measures": {"recent": r["recent"], "prior_median": r["prior_median"], "prior_min": r["prior_min"],
+                     "prior_max": r["prior_max"], "series_oldest_first": r["series"]},
+        "visual": {"type": "table", "url": f"{SITE}/catalog#baseline"},
+        "sources": [{**SRC_GCAT, "accessed_at": accessed}],
+    }
+    return {"type": "Feature", "geometry": None, "properties": props}
+
+
+def baseline_features(base: dict, generated: str, accessed: str) -> list[dict]:
+    """Every baseline row outside all of its prior windows under the orbit-2.49 rule. None when the baseline's
+    recent window ended more than the hold before this build (GCAT unchanged for days): the count is then old."""
+    if not base or not base.get("recent"):
+        return []
+    end = _dt(f"{base['recent'][1]}T00:00:00Z") + timedelta(days=1)
+    if _dt(generated) - end > timedelta(hours=ANOMALY_HOLD_HOURS):
+        return []
+    out = []
+    for series, tails in ANOMALY_SERIES:
+        for r in base.get(series) or []:
+            tail = _baseline_tail(r, tails)
+            if tail:
+                out.append(_baseline_item(series, r, tail, base, generated, accessed))
+    return out
+
+
+def _breakup_item(b: dict, generated: str, accessed: str, base: dict | None = None) -> dict:
+    """One object GCAT marks as broken up (E) or collided (C) in the last 30 days (OR-EEI-5, 16 Nov 2026).
     Kept apart from reentries since orbit-2.12: the object did not come down; its fragments are catalogued anew."""
     word = BREAKUP_WORD.get(b.get("status"), "ended in orbit")
     when = b["breakup_date"] + (" (GCAT marks the date uncertain)" if b.get("breakup_uncertain") else "")
@@ -203,6 +316,10 @@ def _breakup_item(b: dict, generated: str, accessed: str) -> dict:
     props = {
         **_base(generated, 48),
         "id": f"orbit:breakup:{b['jcat']}",
+        "subject_id": f"orbit:breakup:{b['jcat']}",
+        **({"event_start": _day(b["breakup_date"]), "event_time_precision": "day"} if _day(b["breakup_date"])
+           else {"event_start": accessed}),
+        **_change("new", b.get("first_listed") or _day(b["breakup_date"]) or accessed, generated),
         "title": f"{b['name']} ({b['type']}, {b['state']}) {word}, {b['breakup_date']} (GCAT)",
         "summary": (f"GCAT gives {b['name']} ({b['jcat']}{', NORAD ' + str(b['norad']) if b.get('norad') else ''}"
                     f"{parent}) status {b.get('status')}: {word}, on {when}.{launched} Orbit class "
@@ -219,6 +336,23 @@ def _breakup_item(b: dict, generated: str, accessed: str) -> dict:
         "visual": {"type": "table", "url": f"{SITE}/catalog#breakups"},
         "sources": [{**SRC_GCAT, "accessed_at": accessed}],
     }
+    listed = b.get("first_listed")
+    if listed and timedelta(0) <= _dt(generated) - _dt(listed) <= timedelta(hours=ANOMALY_HOLD_HOURS):
+        # orbit-2.49: a breakup or collision is rare in GCAT's record; tier anomaly for 72 hours from the reading
+        # that first listed it, then routine. The record it is set against is stated in the item.
+        row = next(iter((base or {}).get("breakups_all") or []), None)
+        before = sum(row["series"][:-1]) if row else 0
+        span = (base or {}).get("prior")
+        within = f" ({span[0]} to {span[1]})" if span else ""
+        props["tier"] = "anomaly"
+        props["method_version"] = ANOMALY_METHOD
+        props["baseline_ref"] = {"id": "gcat-breakups", "type": "rolling", "version": ANOMALY_METHOD,
+                                 "window": "GCAT's breakups and collisions (status E or C) in the 24 windows of 30 "
+                                           "days before the last 30 days"}
+        props["measures"]["breakups_in_prior_24_windows"] = before
+        props["summary"] += (f" GCAT dates {before} breakup(s) or collision(s) in the 24 windows of 30 days before "
+                             f"the last 30{within}. Orbit calls a breakup an anomaly for {ANOMALY_HOLD_HOURS} hours "
+                             f"from the reading that first listed it ({listed}).")
     return {"type": "Feature", "geometry": None, "properties": props}
 
 
@@ -228,6 +362,10 @@ def _late_item(g: dict, generated: str, accessed: str, prev_at: str) -> dict:
     props = {
         **_base(generated),
         "id": f"orbit:late-object:{g['launch_tag'].lower().replace(' ', '-')}:{accessed[:10]}",
+        "subject_id": f"orbit:late-object:{g['launch_tag'].lower().replace(' ', '-')}",
+        "event_start": prev_at,                          # the two readings between which GCAT added the entries
+        "event_end": accessed,
+        **_change("new", accessed, generated),
         "title": f"New catalog entries from launch {g['launch_tag']} ({g['launch_date']}): {g['count']} ({types})",
         "summary": (f"Between Orbit's readings of {prev_at[:16].replace('T', ' ')} UTC and "
                     f"{accessed[:16].replace('T', ' ')} UTC, GCAT added {g['count']} objects ({types}) from launch "
@@ -256,6 +394,10 @@ def _owner_item(changes: list[dict], generated: str, accessed: str, prev_at: str
     props = {
         **_base(generated),
         "id": f"orbit:owner-change:{accessed[:10]}",
+        "subject_id": "orbit:owner-change:gcat",
+        "event_start": prev_at,
+        "event_end": accessed,
+        **_change("new", accessed, generated),
         "title": f"Owner or owner-state changes in GCAT: {len(changes)} objects",
         "summary": (f"Between Orbit's readings of {prev_at[:16].replace('T', ' ')} UTC and "
                     f"{accessed[:16].replace('T', ' ')} UTC, GCAT changed the owner or owner state of "
@@ -279,8 +421,11 @@ def _lon(x: float) -> str:
 
 
 def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str) -> dict:
-    """Off the map (geometry null): where to draw a satellite on COP's map is Tom's open decision (ground tracks)."""
+    """Off the map (geometry null): where to draw a satellite on COP's map is an open decision (ground tracks)."""
     name = e.get("gcat_name") or e["name"]
+    also = e.get("names") or []          # the other names the object goes by (orbit/names.py, orbit-2.26)
+    shown = names.label(name, also)
+    note = e.get("notable")              # orbit/notable.py: a listed-role GEO object, not station-keeping
     owner = e.get("state") or e.get("country") or "unknown owner"
     t = lambda s: s[:16].replace("T", " ")
     gap = e.get("gap")
@@ -293,11 +438,35 @@ def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str) -> d
     g = e.get("geo")
     geo_text = (f" Geostationary longitude {_lon(g['lon_before'])} before and {_lon(g['lon_after'])} after, drift "
                 f"{g['drift_before']:+.3f} to {g['drift_after']:+.3f} deg/day." if g else "")
+    what = notable.text(e.get("what"))   # what happened, in words, for a geostationary change
+    moved = bool(what) and (g or {}).get("kind") not in (None, notable.KEPT)
+    lead_in = f"{name} {what}. " if what else ""
+    if moved:
+        lead_in += ("Drift is how far along the belt the satellite moves each day; an orbit above geostationary "
+                    "altitude circles slower than the Earth turns, so the satellite falls back to the west, and one "
+                    "below it runs ahead to the east. ")
+    if also:
+        lead_in += (f"Also known as {'; '.join(also)} (names from the TIC catalog; the object's page on Orbit says "
+                    "which source gives which). ")
+    if note:
+        lead_in += (f"Orbit marks this change as notable: the object has a listed role on Orbit's GEO page "
+                    f"({note.get('role_text') or note['role']}"
+                    + (f"; basis: {note['basis']}" if note.get("basis") else "") + ") and the change is not "
+                    "station-keeping. Notable is not a tier, a warning or a judgment of why. ")
+    title_what = (f": {g['kind']} {'east' if g['drift_after'] > 0 else 'west'} at {abs(g['drift_after']):.2f} deg/day "
+                  f"from {_lon(g['lon_before'])};" if moved and g["kind"] == notable.STARTED else
+                  f": {g['kind']} at {_lon(g['lon_after'])};" if moved and g["kind"] == notable.STOPPED else
+                  f": {g['kind']}, {g['drift_before']:+.2f} to {g['drift_after']:+.2f} deg/day;" if moved else ",")
     props = {
         **_base(generated),
         "id": f"orbit:maneuver:{e['norad']}:{e['from'][:10]}",
-        "title": f"Orbit change: {name} ({e['regime'] or 'orbit unknown'}, {owner}), {e['dv_ms']:g} m/s {e['dominant']}",
-        "summary": (f"{name} (catalog {e['norad']}, {e['object_id']}, owner {owner}): its published orbit changed by "
+        "subject_id": f"orbit:maneuver:{e['norad']}:{e['from'][:10]}",   # one change of one object; its date is its identity
+        "event_start": e["from"],
+        "event_end": e["to"],
+        **_change("new", e["to"], generated),
+        "title": (f"{'Notable orbit change' if note else 'Orbit change'}: {shown} ({e['regime'] or 'orbit unknown'}, "
+                  f"{owner}){title_what} {e['dv_ms']:g} m/s {e['dominant']}"),
+        "summary": (f"{lead_in}{name} (catalog {e['norad']}, {e['object_id']}, owner {owner}): its published orbit changed by "
                     f"about {e['dv_ms']:g} m/s, mostly {e['dominant']}, semi-major axis {e['da_km']:+g} km"
                     + (f" (about {e['dv_sma_ms']:g} m/s from that change alone)" if e.get("dv_sma_ms") is not None else "")
                     + ", "
@@ -312,19 +481,231 @@ def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str) -> d
         "precision_class": "none",
         "measures": {"dv_ms": e["dv_ms"], "da_km": e["da_km"], "di_deg": e["di_deg"],
                      **({"dv_sma_ms": e["dv_sma_ms"]} if e.get("dv_sma_ms") is not None else {}),
-                     **({"gap_hours": gap["hours"]} if gap else {})},
+                     **({"gap_hours": gap["hours"]} if gap else {}),
+                     **({"lon_before_deg": g["lon_before"], "lon_after_deg": g["lon_after"],
+                         "drift_before_deg_day": g["drift_before"], "drift_after_deg_day": g["drift_after"]} if g else {}),
+                     **({"alt_after_km": g["alt_km_after"]} if g and "alt_km_after" in g else {})},
         "visual": {"type": "table", "url": f"{SITE}/changes#maneuvers"},
         "sources": [{**SRC_ST, "licence": attribution, "accessed_at": read_at}],
     }
     return {"type": "Feature", "geometry": None, "properties": props}
 
 
+RELOCATION_METHOD = "orbit-2.55"                 # 2.30, departure as the move left it from 2.55
+RELOCATION_PREFIX = "orbit:relocation:"
+RELOCATION_NOTE = ("Arithmetic on the last public element sets, at the last measured rate: not a forecast, and no "
+                   "statement of why the satellite moves or where it is going.")
+
+
+def _start(m: dict) -> dict | None:
+    """The estimate a move's identity rests on: the first moving set's distance and rate, fixed once that set
+    exists (the rate-change estimate needs a second set and would move the id)."""
+    est = ((m.get("departure") or {}).get("estimated_start")) or []
+    return est[0] if est else None
+
+
+def _relocation_item(m: dict, generated: str, read_at: str, attribution: str, stopped: bool) -> dict | None:
+    dep = m.get("departure") or {}
+    start = _start(m)
+    if not start:
+        return None                          # no held stop in Orbit's sets: not a move this item can date
+    new = m["newest"]
+    t = lambda x: x[:16].replace("T", " ")
+    role = m.get("role") or "listed"
+    owner = m.get("owner") or "unknown owner"
+    steps = {"move_began": {"estimated": start["t"], "basis": start["basis"],
+                            "sets": [dep["last_held_set"], *start["sets"]]}}
+    change = ("new", start["sets"][0])
+    title_what = f"moving {m['direction']} at {abs(new['drift']):.2f} deg/day from {_lon(dep['lon'])}"
+    parts = [f"{m['name']} (catalog {m['norad']}, owner {owner}, listed role on Orbit's GEO page: {role}) left its "
+             f"stop at {_lon(dep['lon'])}. The move began about {start['t'][:10]} (estimated from the "
+             f"{start['basis']}, assuming it sped up evenly from rest); its last held set is dated "
+             f"{t(dep['last_held_set'])} UTC and its first moving set {t(start['sets'][0])} UTC."]
+    brake = m.get("brake") or {}
+    if stopped:
+        stop = m["stop"]
+        steps["stopped"] = {"at": stop["arrival"], "sets": stop["sets"]}
+        change = ("ended", stop["arrival"])
+        title_what = f"stopped at {_lon(stop['lon'])} after moving {m['direction']} from {_lon(dep['lon'])}"
+        parts.append(f"It stopped at {_lon(stop['lon'])}: drift under 0.1 deg/day for 2 days or more, from the set "
+                     f"dated {t(stop['arrival'])} UTC ({stop['sets']} sets so far).")
+    elif m.get("stale"):
+        pass                                 # said after the newest set, below
+    elif brake.get("state") in ("braking seen", "steady"):
+        steps["braking"] = {"state": brake["state"], "at": brake["at"], "sets": brake.get("sets")}
+        if brake["state"] == "steady":
+            change = ("changed", brake["at"])
+            title_what = f"braking while moving {m['direction']} from {_lon(dep['lon'])}"
+        parts.append("Braking is seen: its drift fell between sets"
+                     + ("; the stop projection from constant braking at the measured rate has held steady "
+                        "(the GEO page shows it)." if brake["state"] == "steady"
+                        else "; no steady stop projection yet."))
+    if not stopped:
+        parts.append(f"Newest set: {t(new['t'])} UTC, {new['age_h']:g} hours old at this build, at "
+                     f"{_lon(new['lon'])} drifting {new['drift']:+.3f} deg/day."
+                     + (" That set is too old to give a position now." if m.get("stale") else ""))
+    parts.append(RELOCATION_NOTE + " " + attribution)
+    ident = f"{RELOCATION_PREFIX}{m['norad']}:{start['t'][:10]}"
+    props = {
+        **_base(generated),
+        "method_version": RELOCATION_METHOD,
+        "id": ident,
+        "subject_id": ident,                  # one move of one object, updated in place
+        "event_start": _floor(start["t"], "day"),
+        "event_time_precision": "day",
+        **({"event_end": _floor(m["stop"]["arrival"], "day")} if stopped else {}),
+        **_change(change[0], change[1], generated),
+        "title": f"GEO relocation: {m['name']} ({role}, {owner}): {title_what}",
+        "summary": " ".join(parts),
+        "data_as_of": new["t"],
+        "countries": [],
+        "requirement_ids": ["OR-PIR-1", "OR-EEI-1"],
+        "coverage_fraction": 1.0,
+        "precision_class": "none",
+        "steps": steps,
+        "measures": {"from_lon_deg": dep["lon"], "drift_deg_day": new["drift"], "newest_set_age_h": new["age_h"],
+                     "moving_sets": m.get("moving_sets"),
+                     **({"stop_lon_deg": m["stop"]["lon"]} if stopped else {})},
+        "visual": {"type": "table", "url": f"{SITE}/geo#movers"},
+        "sources": [{**SRC_ST, "licence": attribution, "accessed_at": read_at}],
+    }
+    return {"type": "Feature", "geometry": None, "properties": props}
+
+
+def relocation_features(tracker: dict, generated: str) -> list[dict]:
+    """Relocation items from the GEO tracker's output (movers and arrivals); none when it failed."""
+    if not tracker or "error" in tracker:
+        return []
+    read_at, attribution = tracker.get("at_utc") or generated, tracker.get("attribution") or ""
+    out = [_relocation_item(m, generated, read_at, attribution, False) for m in tracker.get("movers") or []]
+    out += [_relocation_item(m, generated, read_at, attribution, True) for m in tracker.get("arrived") or []]
+    return [f for f in out if f]
+
+
+def merge_relocations(feed_doc: dict, tracker: dict) -> dict:
+    """The feed with this run's relocation items in place of any earlier ones."""
+    keep = [f for f in feed_doc.get("features") or []
+            if not str((f.get("properties") or {}).get("id", "")).startswith(RELOCATION_PREFIX)]
+    items = relocation_features(tracker, feed_doc["generated_at"])
+    feed_doc["features"] = keep + items
+    if items and "Space-Track" not in feed_doc.get("attribution", ""):
+        feed_doc["attribution"] += (". Satellite element sets from Space-Track.org, United States Space Command "
+                                    "(USSPACECOM), 18th Space Defense Squadron; relocation arithmetic is Orbit's own")
+        feed_doc["licence"] += ("; Space-Track element sets redistributed under USSPACECOM's blanket approval for "
+                                "basic SSA data, with citation")
+    return feed_doc
+
+
 # Each item's first source id and the collect lane that reads it. A lane that fails keeps its last good copy in the
 # feed (from_previous), so readers need to know which source was really read on this run.
-SOURCE_LANES = {"gcat-mcdowell": "catalog", "ll2-thespacedevs": "upcoming", "space-track": "maneuver"}
+IMAGING_METHOD = "orbit-2.58"
+IMAGING_MAX_AGE_HOURS = 72   # a lane file older than this (the lane read once a UTC day) gives no items
+SRC_LANDSAT = {
+    "id": "usgs-landsatlook-stac",
+    "publisher": "U.S. Geological Survey",
+    "title": "LandsatLook STAC server, collection landsat-c2l1 (Landsat Collection 2 Level-1 scenes)",
+    "url": "https://landsatlook.usgs.gov/stac-server",
+    "licence": "USGS public domain; credit U.S. Geological Survey",
+    "grade": "A1",
+    "independence_group": "usgs",
+    "source_type": "registry",
+}
+SRC_CDSE = {
+    "id": "cdse-stac",
+    "publisher": "Copernicus Data Space Ecosystem (ESA)",
+    "title": "Copernicus Data Space STAC catalogue, collections sentinel-2-l1c and sentinel-1-grd",
+    "url": "https://stac.dataspace.copernicus.eu/v1/",
+    "licence": "Legal Notice on the use of Copernicus Sentinel Data; credit Copernicus Sentinel data {year}",
+    "grade": "A1",
+    "independence_group": "esa-copernicus",
+    "source_type": "registry",
+}
+IMAGING_SENSORS = (("landsat", "Landsat"), ("sentinel2", "Sentinel-2"), ("sentinel1", "Sentinel-1"))
 
 
-def source_health(snap: dict) -> dict:
+def _scene_words(key: str, s: dict | None) -> str:
+    """One catalogue's newest scene as the item states it: satellite, UTC time, and what the scene itself records."""
+    if not s:
+        return dict(IMAGING_SENSORS)[key] + ": none listed"
+    plat = (s.get("platform") or "").replace("_", " ").title()          # LANDSAT_9, sentinel-2c: Landsat 9, Sentinel-2C
+    when = (s.get("datetime") or "")[:16].replace("T", " ") + " UTC"
+    extra = []
+    if key == "sentinel1":
+        extra += [x for x in (s.get("mode"), s.get("orbit_state")) if x]
+    else:
+        if s.get("cloud_cover") is not None:
+            extra.append(f"scene cloud estimate {s['cloud_cover']:g}%")
+        if key == "landsat" and s.get("sun_elevation") is not None and s["sun_elevation"] <= 0:
+            extra.append("night")
+    return f"{plat} {when}" + (f" ({', '.join(extra)})" if extra else "")
+
+
+def _imaging_item(row: dict, doc: dict, generated: str) -> dict:
+    read_at = doc["read_at"]
+    today = generated[:10]
+    lnext = (row.get("landsat") or {}).get("next") or {}
+    due = [d for d in lnext.get("due") or [] if d["date"] >= today]
+    if lnext.get("status") == "unknown":
+        due_words = f"Landsat next due: unknown ({lnext.get('why', 'not given')})"
+    elif due:
+        due_words = "Landsat next due (USGS's nominal calendar): " + ", ".join(
+            f"{d['date']} {d['platform']} path {d['wrs_path']}" for d in due[:4])
+    else:
+        due_words = "Landsat next due: no day on USGS's nominal calendar in the days read"
+    last = {k: (row.get(k) or {}).get("last_acquired") for k, _ in IMAGING_SENSORS}
+    times = sorted(s["datetime"] for s in last.values() if s and s.get("datetime"))
+    newest = (times[-1][:19] + "Z") if times else None
+    year = read_at[:4]
+    props = {
+        **_base(generated, 36),
+        "id": f"orbit:imaging:{row['id']}",
+        "subject_id": f"orbit:imaging:{row['id']}",
+        "event_start": newest or read_at,
+        **_change("changed", newest, generated),
+        "title": (f"{row['name']}: newest Landsat, Sentinel-2 and Sentinel-1 scenes listed"
+                  + (f"; Landsat next due {due[0]['date']}" if due else "")),
+        "summary": ("Newest scene each public catalogue lists over the place's point in the last "
+                    f"{doc.get('lookback_days', 32)} days (read {read_at}): "
+                    + "; ".join(_scene_words(k, last[k]) for k, _ in IMAGING_SENSORS)
+                    + f". {due_words}. Sentinel planned dates are not given. These are USGS LandsatLook and "
+                    "Copernicus Data Space catalogue listings only: they say nothing about imaging outside these "
+                    "catalogues or by other satellites, a due day is a nominal calendar day, not a promise of a scene "
+                    "or a clear sky, and nothing here says who asked for a scene or why. Not for planning."),
+        "data_as_of": read_at,
+        "countries": _countries(row.get("country")),
+        **({"place_basis": "location"} if _countries(row.get("country")) else {}),
+        "requirement_ids": ["OR-PIR-4"],
+        "coverage_fraction": 1.0,
+        "precision_class": "none",
+        "method_version": IMAGING_METHOD,
+        "measures": {
+            **{f"{k}_scenes_listed": (row.get(k) or {}).get("scenes_listed", 0) for k, _ in IMAGING_SENSORS},
+            **{f"{k}_last": (last[k] or {}).get("datetime") for k, _ in IMAGING_SENSORS},
+            "landsat_next_status": lnext.get("status"),
+            "landsat_next_due": due[0]["date"] if due else None,
+        },
+        "visual": {"type": "table", "url": f"{SITE}/imaging"},
+        "sources": [{**SRC_LANDSAT, "accessed_at": read_at},
+                    {**SRC_CDSE, "licence": SRC_CDSE["licence"].format(year=year), "accessed_at": read_at}],
+    }
+    return {"type": "Feature", "geometry": None, "properties": props}
+
+
+def imaging_features(doc: dict | None, generated: str) -> list[dict]:
+    """One off-map item per place of the imaging lane's file (orbit-2.58), when the file was read in the last
+    IMAGING_MAX_AGE_HOURS; an older file gives none, so stale due days never reach the feed."""
+    if not doc or not doc.get("read_at") or not doc.get("places"):
+        return []
+    if _dt(generated) - _dt(doc["read_at"]) > timedelta(hours=IMAGING_MAX_AGE_HOURS):
+        return []
+    return [_imaging_item(row, doc, generated) for row in doc["places"]]
+
+
+SOURCE_LANES = {"gcat-mcdowell": "catalog", "space-track": "maneuver", "usgs-landsatlook-stac": "imaging",
+                "cdse-stac": "imaging"}
+
+
+def source_health(snap: dict, features: list | None = None) -> dict:
     """The feed's per-source `health` block (the doctrine kit's form, as Headwind's and Blackout's): one entry per
     source id the items carry, from the snapshot's lane records. A source counts as read when last_ok equals
     checked_at and the state is up: its lane was fetched, or GCAT said its files had not changed (as
@@ -333,6 +714,11 @@ def source_health(snap: dict) -> dict:
     the kept copies as sightings (15 Nov 2026). States are the kit's health_state words (vocab/enums.json, feed
     contract revision 2.1): up, failing, never (off or never fetched), stale (fetched on an earlier run only)."""
     lanes = snap.get("lanes") or {}
+    newest: dict[str, str] = {}
+    for f in features or []:
+        p = f["properties"]
+        sid = p["sources"][0]["id"]
+        newest[sid] = max(newest.get(sid, ""), min(p["data_as_of"], p["published_at"]))
     out = {}
     for src, lane in SOURCE_LANES.items():
         rec = lanes.get(lane)
@@ -354,15 +740,16 @@ def source_health(snap: dict) -> dict:
         if rec.get("error") or rec.get("reason"):
             detail += f": {(rec.get('error') or rec.get('reason'))[:200]}"
         out[src] = {"state": state, "last_ok": checked if read else rec.get("fetched_at"), "checked_at": checked,
-                    "lane": lane, "detail": detail}
+                    "last_error": (rec.get("error") or "")[:200] or None if status == "failed" else None,
+                    "failures": int(rec.get("failures") or 0) if status == "failed" else 0,
+                    "data_as_of": newest.get(src), "lane": lane, "detail": detail}
     return out
 
 
-def build_feed(snap: dict) -> dict:
+def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
     generated = snap["generated_at"]
     now = _dt(generated)
     cat_at = ((snap.get("lanes") or {}).get("catalog") or {}).get("fetched_at") or generated
-    up_at = ((snap.get("lanes") or {}).get("upcoming") or {}).get("fetched_at") or generated
     features = []
 
     launch_since = (now - timedelta(days=LAUNCH_DAYS)).date().isoformat()
@@ -370,19 +757,13 @@ def build_feed(snap: dict) -> dict:
         if x["date"] >= launch_since:
             features.append(_launch_item(x, generated, cat_at))
 
-    for x in snap.get("upcoming") or []:
-        try:
-            if _dt(x.get("window_end") or x["net"]) >= now:
-                features.append(_upcoming_item(x, generated, up_at))
-        except (TypeError, ValueError):
-            continue
-
     re_since = (now - timedelta(days=REENTRY_DAYS)).date().isoformat()
     rows = [r for r in snap.get("reentries") or [] if r["reentry_date"] >= re_since]
     if rows:
         features.append(_reentry_item(rows, generated, cat_at, re_since))
     for b in (snap.get("breakups") or [])[:10]:   # GCAT E and C, last 30 days (gcat.recent_breakups)
-        features.append(_breakup_item(b, generated, cat_at))
+        features.append(_breakup_item(b, generated, cat_at, snap.get("baseline")))
+    features += baseline_features(snap.get("baseline") or {}, generated, cat_at)
 
     changes = snap.get("catalog_changes") or {}
     # Change items stay in the feed for two days after the reading that found them.
@@ -397,20 +778,27 @@ def build_feed(snap: dict) -> dict:
         features.append(_maneuver_item(e, generated, man.get("read_at") or generated, man["attribution"]))
     credit = (". Satellite element sets from Space-Track.org, United States Space Command (USSPACECOM), 18th Space "
               "Defense Squadron; orbit-change analysis is Orbit's own" if man.get("events") else "")  # disclaimer section 4
+    imaged = imaging_features(imaging_doc, generated)
+    features += imaged
+    if imaged:
+        credit += (". Scene listings: U.S. Geological Survey (Landsat); Copernicus Sentinel data "
+                   + imaging_doc["read_at"][:4])
 
     return {
         "type": "FeatureCollection",
         "contract": CONTRACT,
+        "contract_rev": "2.1",
+        "kit": KIT_VERSION,
         "program": "orbit",
         "generated_at": generated,
         "method_version": METHOD,
-        "licence": "GCAT data CC BY 4.0 (J. McDowell, planet4589.org/space/gcat); Launch Library 2 data from "
-                   "The Space Devs (free access, no licence stated)" + (
+        "licence": "GCAT data CC BY 4.0 (J. McDowell, planet4589.org/space/gcat)" + (
                        "; Space-Track element sets redistributed under USSPACECOM's blanket approval for basic SSA "
-                       "data, with citation" if man.get("events") else ""),
-        "attribution": "Orbit, The Intelligence Company. Data from GCAT (J. McDowell, planet4589.org/space/gcat) "
-                       "and Launch Library 2 (The Space Devs)" + credit,
+                       "data, with citation" if man.get("events") else "") + (
+                       "; Landsat scene listings USGS public domain; Sentinel scene listings under the Legal Notice "
+                       "on the use of Copernicus Sentinel Data" if imaged else ""),
+        "attribution": "Orbit, The Intelligence Company. Data from GCAT (J. McDowell, planet4589.org/space/gcat)" + credit,
         "language_key": LANGUAGE_KEY,
-        "health": source_health(snap),
+        "health": source_health(snap, features),
         "features": features,
     }

@@ -1,7 +1,7 @@
 """Orbit CLI: collect, build, and check.
 
     python tools/orbit.py collect            # fetch every live lane, write data/snapshot.json
-    python tools/orbit.py collect --only upcoming
+    python tools/orbit.py collect --only catalog
     python tools/orbit.py collect --force    # read GCAT even if its files have not changed
     python tools/orbit.py build              # build site/ from data/snapshot.json
     python tools/orbit.py check              # validate the registers and lint the feed
@@ -9,15 +9,12 @@
 collect never falls back to made-up data. A lane that fails keeps its last good copy (marked
 from_previous) or stays empty, and the snapshot's "lanes" block says which.
 
-Lanes (method orbit-2.7):
+Lanes (method orbit-2.7; launch lanes retired in orbit-2.32):
   catalog   GCAT: satcat, satcat100k, auxcat, tmpcat, launch list and launch sites. GCAT republishes once a
             day (about 00:20 UTC), so a run first asks each file's Last-Modified date and downloads nothing
             if none has changed. About 37 MB when it does.
-  upcoming  Launch Library 2: launches scheduled in the next 14 days. One request.
-  navwarn   Launch hazard and space-debris navigational warnings in force: NGA's five daily memoranda and
-            NAVAREA XI (Japan Coast Guard), a list and one request per launch-related warning.
-  pairs     Launch's place check on Orbit's own hazard areas and scheduled launches (time and place, grouped,
-            or time only), from Launch's published snapshot: one request, no outside source.
+  (The upcoming, news, ledger, navwarn and pairs lanes retired in orbit-2.32: scheduled launches, launch news,
+  the launch ledger and launch closures are the suite's Launch program's, launch.theintelligence.company.)
   counterspace  Secure World Foundation's "History of ASAT Testing in Space" sheet (CSV export, CC BY-NC 4.0):
             every test with its debris counts, totals by country, and tests new since the last reading.
   rpo       Secure World Foundation's "History of Robotic Rendezvous and Proximity Operations in Space" sheet
@@ -25,7 +22,7 @@ Lanes (method orbit-2.7):
             start, end, precision and ongoing, rows whose dates do not read listed apart, names matched to GCAT.
   maneuver  Space-Track.org (USSPACECOM) element sets for a private watch list: GP once an hour at most, each
             object's history (GP_HISTORY) once only, stored in data/state/spacetrack/. Orbit changes larger than
-            each object's own element-set noise (orbit/maneuver.py). Published since Tom approved the disclaimer
+            each object's own element-set noise (orbit/maneuver.py). Published since the disclaimer was approved
             (14 Nov 2026); maneuver.PUBLISH = False holds it off the page again. Off without credentials.
     python tools/orbit.py maneuver-case      # the January 2022 Shijian-21 / BeiDou-2 G2 case, local only
     python tools/orbit.py maneuver-report    # the held report, printed locally
@@ -39,7 +36,10 @@ import gzip
 import hashlib
 import json
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import urllib.error
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -48,27 +48,23 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from orbit import (aliases, archive, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, launches, launchpairs, lead, ledger, maneuver, navwarn, objpage,  # noqa: E402
-                   news, oscar, oscarlinks, retention, rpo, spacetrack, stcat, tip)
+from orbit import (aliases, archive, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, lead, maneuver, names, notable, objpage,  # noqa: E402
+                   imaging, oscar, oscarlinks, retention, rpo, spacetrack, stcat, tip)
 from tic_doctrine import contract, registers  # noqa: E402
 
 LANE_FIELDS = {
     "catalog": ["gcat_updated", "launches", "reentries", "breakups", "hygiene", "catalog_changes", "baseline"],
-    "upcoming": ["upcoming"],
-    "ledger": ["ledger"],
-    "news": ["news"],
-    "navwarn": ["navwarn"],
-    "pairs": ["launch_pairs"],
     "paths": ["payload_sets"],
     "counterspace": ["counterspace"],
     "rpo": ["rpo"],
     "maneuver": ["maneuvers", "reentry_sets"],
     "decay": ["decay"],
     "sats": ["sats"],
+    "imaging": ["imaging"],
 }
-EMPTY = {"baseline": {}, "gcat_updated": {}, "launches": [], "reentries": [], "breakups": [], "hygiene": {}, "catalog_changes": {}, "upcoming": [],
-         "ledger": {},
-         "news": {}, "navwarn": {}, "launch_pairs": {}, "payload_sets": {}, "counterspace": {}, "rpo": {}, "maneuvers": {}, "reentry_sets": {}, "decay": {}, "sats": {}}
+EMPTY = {"baseline": {}, "gcat_updated": {}, "launches": [], "reentries": [], "breakups": [], "hygiene": {}, "catalog_changes": {},
+         "payload_sets": {}, "counterspace": {}, "rpo": {}, "maneuvers": {}, "reentry_sets": {}, "decay": {}, "sats": {},
+         "imaging": {}}
 ST_DIR = Path("state") / "spacetrack"  # Space-Track sets, kept in the private Actions cache, never published
 ST_CLIENT = spacetrack.Client            # replaceable in tests
 ST_WAIT = spacetrack.wait_for_clear_minute
@@ -78,13 +74,14 @@ INDEX = Path("state") / "catalog_index.json.gz"
 SATS = Path("state") / "sats.json"  # the satellite map's file (orbit/satmap.py), published at /data/sats.json
 SATS_STOP = Path("state") / "sats_stop.json"  # CelesTrak's last non-200, until a person clears it (orbit/satmap.py)
 TEXT_SUFFIXES = {".html", ".css", ".js", ".mjs", ".json", ".geojson", ".svg", ".txt", ".md", ".glsl", ".xml"}
+IMAGING = Path("state") / "imaging.json"  # the imaging lane's file (orbit/imaging.py), published at /data/imaging.json
+IMAGING_CAL = Path("state") / "landsat_calendar.json"  # USGS's Landsat calendar as last read, re-read after 7 days
 ARCHIVE = Path("state") / "daily_archive.json"  # Orbit's own daily counts (orbit/archive.py), published at /data/archive.json
 MIN_KEEP = 0.9  # a reading with under 90% of the previous reading's objects fails the lane
 # Which register source feeds each lane (doctrine/sources.json), so the page can show each lane's grade.
-LANE_SOURCE = {"catalog": ["gcat-mcdowell"], "upcoming": ["ll2-thespacedevs"], "ledger": ["ll2-thespacedevs"],
-               "news": ["snapi-thespacedevs"],
-               "navwarn": ["nga-msi"], "pairs": ["tic-launch"], "paths": ["celestrak-gp"], "counterspace": ["swf-counterspace"], "rpo": ["swf-rpo"],
-               "maneuver": ["space-track"], "decay": ["space-track"], "sats": ["celestrak-gp-active"]}
+LANE_SOURCE = {"catalog": ["gcat-mcdowell"], "paths": ["celestrak-gp"], "counterspace": ["swf-counterspace"], "rpo": ["swf-rpo"],
+               "maneuver": ["space-track"], "decay": ["space-track"], "sats": ["celestrak-gp-active"],
+               "imaging": ["usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac"]}
 
 
 def _read_index(data_dir: Path) -> dict | None:
@@ -132,6 +129,14 @@ def _lane_catalog(raw_dir: Path, prev: dict, getter, force: bool = False, header
         "hygiene": gcat.hygiene(objs),
         "catalog_changes": {},
     }
+    # When Orbit's reading first listed each breakup (orbit-2.49): GCAT dates breakups late, so the feed's anomaly
+    # hold runs from the listing. Carried from the previous snapshot; a first reading has no "before", so it
+    # dates each one by GCAT's own breakup date rather than calling the whole record new.
+    seen = {b["jcat"]: b.get("first_listed") or f"{b['breakup_date'][:10]}T00:00:00Z"
+            for b in prev.get("breakups") or [] if b.get("jcat")}
+    for b in result["breakups"]:
+        b["first_listed"] = seen.get(b["jcat"]) or (
+            recs[0]["fetched_at"] if index_doc else f"{b['breakup_date'][:10]}T00:00:00Z")
     if index_doc:
         result["catalog_changes"] = {"previous_reading_at": index_doc["read_at"],
                                      **gcat.diff(index_doc["objects"], objs, today)}
@@ -143,92 +148,6 @@ def _lane_catalog(raw_dir: Path, prev: dict, getter, force: bool = False, header
     _write_index(data_dir, {"read_at": recs[0]["fetched_at"], "gcat_updated": result["gcat_updated"],
                             "objects": gcat.build_index(objs)})
     return result, recs, stamps
-
-
-def _lane_upcoming(raw_dir: Path, prev: dict, getter, **_):
-    now = launches.now_utc()
-    body, rec = fetch.fetch("ll2-upcoming", launches.url(now), raw_dir, "json", getter=getter)
-    return {"upcoming": launches.within(launches.parse(body), now)}, [rec], None
-
-
-def _lane_news(raw_dir: Path, prev: dict, getter, upcoming=None, **_):
-    """Spaceflight News API headlines for this run's scheduled launches (links only): one request, none when
-    nothing is scheduled."""
-    ids = [u["id"] for u in upcoming or [] if u.get("id")]
-    if not ids:
-        return {"news": {"read_at": fetch.now_utc(), "articles": [], "by_launch": {}, "note": "no scheduled launches"}}, [], None
-    body, rec = fetch.fetch("snapi-articles", news.url(ids), raw_dir, "json", getter=getter)
-    doc = news.parse(body, ids)
-    return {"news": {"read_at": rec["fetched_at"], "source": news.SITE, **doc}}, [rec], None
-
-
-def _lane_navwarn(raw_dir: Path, prev: dict, getter, **_):
-    """Launch hazard and space-debris warnings in force: NGA's daily memoranda and NAVAREA XI (Japan Coast
-    Guard). Each source is read on its own; the lane fails only if both do, and says which one failed."""
-    now = launches.now_utc()
-    warnings, recs, sources = [], [], {}
-    nga = {"status": "ok", "memos": {}}
-    try:  # NGA's API first; down (503) since at least 6 Nov 2026, frozen at May 2024 before that
-        body, rec = fetch.fetch("nga-api", navwarn.NGA_API, raw_dir, "json", getter=getter)
-        recs.append(rec)
-        api = navwarn.parse_api(json.loads(body), now)
-        nga.update({"form": "api", "newest": api["newest"]})
-        for area, memo in api["memos"].items():
-            warnings += memo["warnings"]
-            nga["memos"][area] = {"as_of": navwarn._iso(now), "in_force": memo["in_force"], "launch_related": len(memo["warnings"])}
-    except Exception as exc:  # then the daily in-force memoranda, each read on its own
-        nga.update({"form": "memoranda", "api_error": f"{type(exc).__name__}: {exc}"[:200]})
-        for area, url in navwarn.NGA_MEMOS.items():
-            slug = area.lower().replace(" ", "")
-            try:
-                body, rec = fetch.fetch(f"nga-{slug}", url, raw_dir, "txt", getter=getter)
-                recs.append(rec)
-                memo = navwarn.parse_memo(body, area, now)
-                warnings += memo["warnings"]
-                nga["memos"][area] = {"as_of": memo["as_of"], "in_force": memo["in_force"],
-                                      "launch_related": len(memo["warnings"])}
-            except Exception as exc2:  # one memo failing leaves the others
-                nga["memos"][area] = {"error": f"{type(exc2).__name__}: {exc2}"[:200]}
-    bad = [a for a, m in nga["memos"].items() if "error" in m]
-    if bad:
-        nga["status"] = "failed" if len(bad) == len(navwarn.NGA_MEMOS) else "partial"
-    sources["nga"] = nga
-    jcg = {"status": "ok"}
-    try:
-        if not navwarn.JCG_READ:
-            raise navwarn.SourceOff(navwarn.JCG_OFF)
-        items = []
-        for year in sorted({now.year, (now - timedelta(days=45)).year}):
-            body, rec = fetch.fetch("jcg-navarea11-list", navwarn.JCG_LIST.format(year=year), raw_dir, "xml",
-                                    getter=getter)
-            recs.append(rec)
-            items += navwarn.parse_jcg_list(body)
-        wanted = navwarn.jcg_wanted(items)
-        jcg.update({"listed": len(items), "launch_titles": len(wanted)})
-        bad = []
-        for it in wanted:  # one unreadable message is skipped and named, not the whole source
-            try:
-                body, rec = fetch.fetch("jcg-navarea11-msg", navwarn.JCG_MSG.format(tana=it["tana"]), raw_dir,
-                                        "html", getter=getter)
-                recs.append(rec)
-                w = navwarn.parse_jcg_message(body, it)
-            except Exception as exc:
-                bad.append(f"{it['tana']}: {type(exc).__name__}: {exc}"[:160])
-                continue
-            if w:
-                warnings.append(w)
-        if bad:
-            jcg.update({"status": "partial" if len(bad) < len(wanted) else "failed", "errors": bad})
-    except navwarn.SourceOff as exc:
-        jcg = {"status": "off", "reason": str(exc)}
-    except Exception as exc:
-        jcg = {"status": "failed", "error": f"{type(exc).__name__}: {exc}"[:200]}
-    sources["jcg"] = jcg
-    if nga["status"] == "failed" and jcg["status"] in ("failed", "off"):
-        raise RuntimeError("NGA failed and NAVAREA XI gave nothing: " + (jcg.get("error") or jcg.get("reason")
-                                                                         or "; ".join(jcg.get("errors", []))))
-    areas = navwarn.group(navwarn.current(warnings, now))
-    return {"navwarn": {"read_at": fetch.now_utc(), "sources": sources, "areas": areas}}, recs, None
 
 
 def _lane_counterspace(raw_dir: Path, prev: dict, getter, **_):
@@ -253,6 +172,7 @@ def _lane_counterspace(raw_dir: Path, prev: dict, getter, **_):
 
 
 NAMES_URL = f"https://github.com/{geo_region.REPO}/releases/download/{stcat.RELEASE}/{stcat.NAMES_ASSET}"
+_RUN: dict = {}  # what one collect run hands from a lane to its end-of-run steps; cleared when collect starts
 
 
 def _catalog_names(raw_dir: Path, getter) -> tuple[dict | None, dict | None, str | None]:
@@ -287,6 +207,7 @@ def _lane_rpo(raw_dir: Path, prev: dict, getter, **_):
     except Exception:  # noqa: BLE001 - the date is shown as unknown
         bodies["about"] = b""
     names_doc, nrec, why = _catalog_names(raw_dir, getter)
+    _RUN["names_doc"] = names_doc  # read once a run; the end of collect names the listed orbit changes from it
     if nrec:
         recs.append(nrec)
     entries = aliases.load(source_ids=aliases.source_ids(ROOT))
@@ -404,7 +325,9 @@ def _lane_maneuver(raw_dir: Path, prev: dict, getter, reentry_norads=None, **_):
     out = {"attribution": maneuver.ATTRIBUTION, "read_at": read_at, "watched": len(ids), "window_days": rep["window_days"],
            "thresholds": rep["thresholds"], "events": rep["events"],
            "counted_not_listed": {"below_floor": sum(o.get("below_report") or 0 for o in rep["objects"]),
-                                  "low_orbit_off_track": sum(o.get("leo_off_track") or 0 for o in rep["objects"])},
+                                  "low_orbit_off_track": sum(o.get("leo_off_track") or 0 for o in rep["objects"]),
+                                  "geo_one_set": sum(o.get("one_set") or 0 for o in rep["objects"]),
+                                  "geo_awaiting": sum(o.get("awaiting_next_set") or 0 for o in rep["objects"])},
            "quiet_or_untracked": sum(1 for o in rep["objects"] if not o["events"]),
            "stale": sum(1 for o in rep["objects"] if (o.get("note") or "").startswith("no new"))}
     want = set(reentry_norads or [])
@@ -417,27 +340,6 @@ def _lane_maneuver(raw_dir: Path, prev: dict, getter, reentry_norads=None, **_):
     resets = {"attribution": maneuver.ATTRIBUTION, "read_at": read_at, "sets": sets,
               "asked": len(want), "missing": sorted(want - {int(k) for k in sets})}
     return {"maneuvers": out, "reentry_sets": resets}, recs, None
-
-
-def _lane_ledger(raw_dir: Path, prev: dict, getter, launches_30d=None, **_):
-    """Orbit's own launch ledger, read back from its public release (written hourly by `orbit.py ledger`): its
-    counts and the launches GCAT hasn't listed yet. One request to GitHub, none to Launch Library 2."""
-    try:
-        body, rec = fetch.fetch("orbit-ledger", ledger.PUBLIC_URL, raw_dir, "json", getter=getter, gz=True)
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            raise spacetrack.NotReady("no ledger published yet (the hourly ledger workflow writes it)")
-        raise
-    doc = json.loads(body.decode("utf-8"))
-    dates = [x.get("date") for x in launches_30d or [] if x.get("date")]
-    return {"ledger": ledger.summary(doc, max(dates) if dates else None)}, [rec], None
-
-
-def _lane_pairs(raw_dir: Path, prev: dict, getter, **_):
-    """Launch's place check on Orbit's hazard areas and scheduled launches (orbit/launchpairs.py): one request to
-    Launch's published snapshot. Launch reads Orbit's areas, so its rows can be up to a run behind Orbit's."""
-    body, rec = fetch.fetch("tic-launch", launchpairs.URL, raw_dir, "json", getter=getter, gz=True)
-    return {"launch_pairs": launchpairs.parse(body)}, [rec], None
 
 
 def _lane_paths(raw_dir: Path, prev: dict, getter, launches_30d=None, **_):
@@ -499,10 +401,41 @@ def _lane_sats(raw_dir: Path, prev: dict, getter, **_):
     return {"sats": {**satmap.summary(doc), "bytes": path.stat().st_size}}, [rec], None
 
 
-LANES = {"catalog": _lane_catalog, "ledger": _lane_ledger, "paths": _lane_paths, "upcoming": _lane_upcoming, "news": _lane_news,
-         "navwarn": _lane_navwarn, "pairs": _lane_pairs,
+def _lane_imaging(raw_dir: Path, prev: dict, getter, **_):
+    """Last Landsat and Sentinel scenes over the reviewed places, and Landsat's next due days (orbit/imaging.py,
+    orbit-2.52). Once a UTC day; USGS's calendar file once a week. Any failed search fails the lane and keeps the
+    last file."""
+    data_dir = raw_dir.parent
+    path = data_dir / IMAGING
+    now = imaging.utc_now()
+    last = (prev.get("imaging") or {}).get("read_at") or ""
+    if path.exists() and last[:10] == now.strftime("%Y-%m-%d"):
+        return None, [], "the imaging catalogues were read today already (once a UTC day)"
+    get = getter or fetch.get
+    recs = []
+    cal_path = data_dir / IMAGING_CAL
+    cal_doc = json.loads(cal_path.read_text(encoding="utf-8")) if cal_path.exists() else {}
+    age = (now - datetime.fromisoformat(cal_doc["read_at"].replace("Z", "+00:00"))).days if cal_doc else None
+    if age is None or age >= imaging.CALENDAR_MAX_AGE:
+        body, rec = fetch.fetch("usgs-landsat-calendar", imaging.CALENDAR_URL, raw_dir, "json", getter=get)
+        imaging.parse_calendar(body)  # refuses a bad file before it replaces the stored one
+        cal_doc = {"read_at": rec["fetched_at"], "sha256": rec["sha256"], "body": body.decode("utf-8")}
+        cal_path.parent.mkdir(parents=True, exist_ok=True)
+        cal_path.write_text(json.dumps(cal_doc), encoding="utf-8", newline="\n")
+        recs.append(rec)
+    cal = imaging.parse_calendar(cal_doc["body"].encode("utf-8"))
+    doc, calls = imaging.read(imaging.load_places(), get, cal, now)
+    doc["calendar"] = {"url": imaging.CALENDAR_URL, "read_at": cal_doc["read_at"],
+                       "published_through": min(c["through"] for c in cal.values()).isoformat()}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    recs += [{**c, "sha256": None} for c in calls]
+    return {"imaging": imaging.summary(doc)}, recs, None
+
+
+LANES = {"catalog": _lane_catalog, "paths": _lane_paths,
          "counterspace": _lane_counterspace, "rpo": _lane_rpo, "decay": _lane_decay,
-         "maneuver": _lane_maneuver, "sats": _lane_sats}
+         "maneuver": _lane_maneuver, "sats": _lane_sats, "imaging": _lane_imaging}
 
 
 def collect(root: Path = ROOT, getter=None, header=None, only: list[str] | None = None, force: bool = False) -> dict:
@@ -512,6 +445,7 @@ def collect(root: Path = ROOT, getter=None, header=None, only: list[str] | None 
     prev = json.loads(snap_path.read_text(encoding="utf-8")) if snap_path.exists() else {}
     now = fetch.now_utc()
     snap = {"generated_at": now, "method_version": feed.METHOD, "lanes": {}}
+    _RUN.clear()
     for lane, fn in LANES.items():
         fields = LANE_FIELDS[lane]
         prev_lane = (prev.get("lanes") or {}).get(lane) or {}
@@ -526,9 +460,7 @@ def collect(root: Path = ROOT, getter=None, header=None, only: list[str] | None 
             continue
         try:
             kwargs = {"force": force, "header": header} if lane == "catalog" else {}
-            if lane == "news":  # reads this run's scheduled launches (upcoming runs first)
-                kwargs = {"upcoming": snap.get("upcoming")}
-            if lane in ("ledger", "paths"):  # read this run's GCAT launches (catalog runs first)
+            if lane == "paths":  # read this run's GCAT launches (catalog runs first)
                 kwargs = {"launches_30d": snap.get("launches")}
             if lane == "maneuver":  # this run's open TIP windows (decay runs first), soonest first
                 kwargs = {"reentry_norads": [o["norad"] for o in (snap.get("decay") or {}).get("objects") or []
@@ -562,10 +494,32 @@ def collect(root: Path = ROOT, getter=None, header=None, only: list[str] | None 
         if prev.get("maneuvers") or (prev.get("lanes") or {}).get("maneuver"):
             held["note"] = "dropped from a snapshot written while PUBLISH was on"
         _st_write(data_dir, "held_lane.json", held)
+    _describe_changes(root, data_dir, snap)
     data_dir.mkdir(parents=True, exist_ok=True)
     snap["archive"] = _archive_run(data_dir, snap, getter)
     snap_path.write_text(json.dumps(snap, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return snap
+
+
+def _roles(root: Path) -> dict[int, dict]:
+    """The GEO page's role list (site_src/geo_roles.json: each entry cites published reporting), by catalog number."""
+    path = root / "site_src" / "geo_roles.json"
+    return notable.roles_index(json.loads(path.read_text(encoding="utf-8"))) if path.exists() else {}
+
+
+def _describe_changes(root: Path, data_dir: Path, snap: dict) -> None:
+    """End of every collect (orbit-2.26): each listed orbit change gets the other names its object goes by (the
+    name index the rpo lane read on this run; none read, names from an earlier run stay), and a GEO change gets
+    what happened in words and the notable mark (orbit/notable.py). New and carried changes alike; no request.
+    Only objects with a listed change are looked up in the private store."""
+    events = (snap.get("maneuvers") or {}).get("events") or []
+    if not events:
+        return
+    store = _st_read(data_dir, "sets.json.gz", {})
+    wanted = {str(e.get("norad")) for e in events}
+    names_doc = _RUN.get("names_doc")
+    notable.enrich(events, {k: v for k, v in store.items() if k in wanted}, _roles(root),
+                   names.index(names_doc) if names_doc else None)
 
 
 def _archive_run(data_dir: Path, snap: dict, getter=None) -> dict:
@@ -590,7 +544,8 @@ def _archive_run(data_dir: Path, snap: dict, getter=None) -> dict:
     msgs = archive.tip_messages(doc)
     snap["tip_check"] = tip.check(msgs, snap.get("reentries") or [], at,
                                   (_read_index(data_dir) or {}).get("objects") or {}) if msgs else {}
-    snap["lead"] = lead.build(snap, doc)
+    # the GEO element-set line comes later in the run (tools/geo_page.py, orbit-2.40); until then the lead says so
+    snap["lead"] = lead.merge_geo(lead.build(snap, doc), dict(lead.GEO_PENDING))
     archive.keep_lead(doc, snap["lead"])
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
@@ -651,7 +606,9 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
             raise SystemExit("No data/snapshot.json. Run `python tools/orbit.py collect` first; "
                              "Orbit does not build from made-up data.")
         snapshot = json.loads(snap_path.read_text(encoding="utf-8"))
-    feed_doc = feed.build_feed(snapshot)
+    imaging_path = root / "data" / IMAGING   # the imaging lane's file: one feed item per place (orbit-2.58)
+    imaging_doc = json.loads(imaging_path.read_text(encoding="utf-8")) if imaging_path.exists() else None
+    feed_doc = feed.build_feed(snapshot, imaging_doc)
 
     def dump(obj) -> str:
         return json.dumps(obj, indent=2, ensure_ascii=False) + "\n"
@@ -665,9 +622,25 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     # The globe's Cesium ion token (orbit-2.11): a public, read-only token restricted to Orbit's hosts, from the
     # repository variable CESIUM_ION_TOKEN; without it the globe uses Cesium's own Natural Earth imagery.
     files["data/cesium.json"] = dump({"token": os.environ.get("CESIUM_ION_TOKEN") or None})
+    # Notable orbit changes (orbit-2.26), for readers and tools that want only those: orbit/notable.py.
+    files["data/notable.json"] = dump(notable.public(snapshot, _roles(root), feed.SITE))
+    # ITU filings linked to objects by review (orbit-2.42, doctrine/itu-filings.md): reviewed entries of
+    # orbit/data/catalog/itu-links.yml only, per object; no ITU table is published. A bad entry stops the build.
+    from orbit import itu
+    files["data/itu-links.json"] = dump(itu.public_links(itu.load_links(root / "orbit" / "data" / "catalog" / "itu-links.yml"),
+                                                         snapshot.get("generated_at") or ""))
+    # Names registered with the United Nations (orbit-2.50): reviewed entries of orbit/data/catalog/un-register.yml
+    # only, by COSPAR id; no register table is published. A bad entry stops the build.
+    from orbit import unregister
+    files["data/un-register.json"] = dump(unregister.public_names(
+        unregister.load_entries(root / "orbit" / "data" / "catalog" / "un-register.yml"),
+        snapshot.get("generated_at") or ""))
     # The satellite map's file (orbit-2.23), as the sats lane last wrote it; without one the map says so.
     if (root / "data" / SATS).exists():
         files["data/sats.json"] = (root / "data" / SATS).read_text(encoding="utf-8")
+    # The imaging lane's file (orbit-2.52), as it was last written; without one the page says so.
+    if (root / "data" / IMAGING).exists():
+        files["data/imaging.json"] = (root / "data" / IMAGING).read_text(encoding="utf-8")
     src_dir = root / "site_src"
     binary = {}
     if src_dir.exists():
@@ -696,6 +669,233 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
 SHARDS_URL = f"https://github.com/{geo_region.REPO}/releases/download/{stcat.RELEASE}/{objpage.ASSET}"
 
 
+SEARCH_URL = "https://orbit.theintelligence.company/data/catalog/search.json"
+
+
+GEO_URL = "https://orbit.theintelligence.company/data/geo/globe.json"
+
+
+def _slot_objects(globe: dict, search: dict) -> list[dict]:
+    """The GEO page's objects (longitude now, region, drift) with every catalog name, plus every other catalog object
+    (no longitude: not near GEO, or gone) so names that state a slot are found wherever their object is."""
+    from orbit import namepos
+    cols = globe.get("cols") or []
+    idx = {str(r.get("key")): r for r in namepos.rows(search)}
+    out, near = [], set()
+    for row in globe.get("objects") or []:
+        o = dict(zip(cols, row))
+        r = idx.get(str(o["norad"])) or {}
+        extra = list((globe.get("names") or {}).get(str(o["norad"])) or [])
+        names = [n for n in [r.get("name")] + list(r.get("other_names") or []) + extra if n and n != o["name"]]
+        out.append({"norad": o["norad"], "name": o["name"], "names": names, "lon": o.get("lon"), "region": o.get("region"),
+                    "drift": namepos.drift_of(o["n"]), "active": bool(o.get("active")), "gone": False})
+        near.add(str(o["norad"]))
+    for k, r in idx.items():
+        if k in near or not k.isdigit():
+            continue
+        out.append({"norad": int(k), "name": r.get("name") or k, "names": list(r.get("other_names") or []), "lon": None,
+                    "region": None, "drift": None, "active": False, "gone": bool(r.get("gone"))})
+    return out
+
+
+def find_slot(slot: float, query: str, search: dict, geo: str | None = None, window: float | None = None,
+              getter=None, itu: bool = False, refresh: bool = False, itu_io: dict | None = None) -> int:
+    """`orbit.py find 12.5W`: who is within `window` of a GEO slot now (the GEO page's longitudes at its build time),
+    who carries a name that states the slot, and who held it since the GEO element history starts (ideas#366)."""
+    from orbit import namepos
+    from orbit import itu as _itu
+    itu_window = _itu.WINDOW_DEG if window is None else window
+    window = namepos.WINDOW_DEG if window is None else window
+    if geo:
+        raw, gwhere = Path(geo).read_bytes(), geo
+    else:
+        raw, gwhere = (getter or fetch.get)(GEO_URL), GEO_URL
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    globe = json.loads(raw.decode("utf-8"))
+    if "lon" not in (globe.get("cols") or []):
+        print(f"{gwhere} has no longitudes yet (built before ideas#366): names only.")
+    held = globe.get("held") or {}
+    res = namepos.at_slot(_slot_objects(globe, search), slot, window, held=held.get("rows"))
+    known = namepos.statuses(search)
+    lt, rw = namepos.lon_txt, namepos.REGION_WORD
+    print(f"Slot {lt(slot)} (read from {query!r}); GEO page {gwhere} built {globe.get('built_utc')}, catalog read {search.get('read')}.")
+    print(f"There now, within {window:g}° ({len(res['there'])}):")
+    for o in res["there"]:
+        mv = ("holding its longitude" if abs(o["drift"]) < 0.1 else
+              f"drifting {abs(o['drift']):.2f}° a day {'west' if o['drift'] < 0 else 'east'}")
+        act = ", active (CelesTrak)" if o["active"] else ""
+        print(f"  {o['norad']:>7}  {o['name']:<34} {lt(o['lon']):>8}  {rw.get(o['region'], o['region'] or '')}, {mv}{act}")
+    if not res["there"]:
+        print("  none")
+    print(f"Named for it, within {res['named_tol']:g}° ({len(res['named'])}); a name is not a position, and most such "
+          "names are former names:")
+    for o in res["named"]:
+        if o["lon"] is not None:
+            now = (f"now at {lt(o['lon'])}, " + ("there now" if o["there_now"] else f"{namepos.apart(o['lon'], slot):.1f}° away") +
+                   f" ({rw.get(o['region'], o['region'] or '')})")
+        else:
+            now = "left orbit" if o["gone"] else "not near GEO on the GEO page"
+        said = "; ".join(namepos.marked(n, known.get(str(o["norad"]))) for n in o["slot_names"])
+        print(f"  {o['norad']:>7}  {o['name']:<34} {said} -> {now}")
+    if not res["named"]:
+        print("  none")
+    if "rows" in held:
+        print(f"Held it since {held['from']} ({len(res['held'])}): payloads holding a longitude within {held['hold_deg']:g}° "
+              f"for {held['min_days']} days or more, mean longitude within {window:g}° of the slot; the record ends {held['to']}:")
+        for s in res["held"]:
+            to = "now" if s["to"] == held["to"] else s["to"]
+            print(f"  {s['norad']:>7}  {s['name']:<34} {s['from']} to {to}, at {lt(s['lon'])}")
+        if not res["held"]:
+            print("  none")
+    else:
+        print("Held it: not on the GEO page yet" + (f" ({held['error']})" if held.get("error") else "") + ".")
+    if "." not in query:
+        print("Names round a slot to the whole degree (Eutelsat's \"12 West\" is 12.5° W), so a whole-degree query may "
+              "mean the half degree beside it: widen with --window 1.")
+    filed = find_itu(slot, itu_window, refresh, **(itu_io or {})) if itu else 0
+    if not itu:
+        print("ITU filings for the slot: add --itu (asks ITU Space Explorer; method orbit-2.42).")
+    print("Object pages: https://orbit.theintelligence.company/object.html?n=<NORAD>; the GEO page's search takes the same "
+          "slot forms.")
+    return 0 if res["there"] or res["named"] or res["held"] or filed else 1
+
+
+def find_itu(slot: float, window: float, refresh: bool = False, poster=None, getter=None, pacer=None,
+             cache_dir: Path | None = None) -> int:
+    """`orbit.py find 12.5W --itu` (orbit-2.42, doctrine/itu-filings.md): the ITU's active GEO notices filed for
+    the slot and its Resolution 40 statements, asked of ITU Space Explorer on this request only (cached a week in
+    git-ignored data/raw/itu/). Local use: nothing here is published. Returns how many networks and statements
+    it printed."""
+    from orbit import itu, namepos
+    lt = namepos.lon_txt
+    cache = ROOT / "data" / "raw" / "itu" if cache_dir is None else (cache_dir or None)  # False: no cache (tests)
+    pacer = pacer or itu._Pacer()
+    try:
+        got = itu.slot_notices(slot, window, cache, refresh, poster=poster, pacer=pacer)
+    except (OSError, ValueError) as exc:
+        print(f"ITU filings: Space Explorer did not answer ({type(exc).__name__}: {exc}); nothing shown, nothing assumed.")
+        return 0
+    nets = itu.networks(got["rows"])
+    nets.sort(key=lambda g: (namepos.apart(g["lon"], slot) if g["lon"] is not None else 999, g["network"]))
+    how = "cached copy of " if got["cached"] else ""
+    print(f"Filed for {lt(slot)} at the ITU ({len(nets)} networks, {got['total']} active GEO notices with a nominal "
+          f"longitude within {window:g}°; Space Explorer, {how}read {got['read']}):")
+    print("  " + itu.NETWORK_NOTE)
+    for g in nets:
+        steps = "; ".join(dict.fromkeys(f"{n['what']} received {n['received'] or '?'}" for n in g["notices"]))
+        where = lt(g["lon"]) if g["lon"] is not None else "longitude not given"
+        print(f"  {g['network']:<24} {g['filer']:<8} {where:>8}  {steps}")
+        print(f"  {'':<24} {g['notices'][-1]['link']}")
+    if not nets:
+        print("  none")
+    if len(got["rows"]) < got["total"]:
+        print(f"  Only {len(got['rows'])} of {got['total']} notices were read (page limit); narrow --window.")
+    try:
+        r40 = itu.res40_table(cache, refresh, getter=getter, pacer=pacer)
+    except (OSError, ValueError) as exc:
+        print(f"Resolution 40: the table did not load ({type(exc).__name__}: {exc}).")
+        return len(nets)
+    at = itu.res40_at(r40["rows"], slot, window)
+    how = "cached copy of " if r40["cached"] else ""
+    print(f"Resolution 40 statements for {lt(slot)} ({how}the ITU table read {r40['read']}):")
+    print("  " + itu.RES40_NOTE)
+    for x in at["in"]:
+        frm = (f"; the station came from {lt(x['prev_lon'])} ({x['prev_network']}), left {x['left_prev'] or '?'}"
+               if x["moved"] and x["prev_lon"] is not None else "; not moved from another filing's slot")
+        print(f"  in position  {x['network']:<24} {x['adm']:<5} at {lt(x['lon'])} from {x['in_position'] or '?'} "
+              f"({itu.provision(x['prov'])}){frm}")
+    for x in at["out"]:
+        print(f"  left it      {x['prev_network'] or '?'} at {lt(x['prev_lon'])}, left {x['left_prev'] or '?'}: the "
+              f"station went to {x['network']} ({x['adm']}) at {lt(x['lon'])}, in position {x['in_position'] or '?'}")
+    if not at["in"] and not at["out"]:
+        print("  none")
+    print("  Matching a filing or a statement to a satellite is TIC's inference, never the ITU's: compare the dates "
+          "with the GEO record above, and record a link only by review in orbit/data/catalog/itu-links.yml.")
+    print(f"  Source: {itu.CREDIT}. Not published by Orbit.")
+    return len(nets) + len(at["in"]) + len(at["out"])
+
+
+def find_un(query: str, refresh: bool = False, getter=None, pacer=None, cache_dir: Path | None = None) -> int:
+    """`orbit.py find 2014-058A --un`: what the UN Register's Online Index holds for one COSPAR ID, asked of UNOOSA on
+    this request only (cached a week in git-ignored data/raw/unoosa/). Local use: nothing here is published. Returns 0
+    when a registered name was found, 1 when not or the Index did not answer, 2 for a query that is no COSPAR ID."""
+    from orbit import unregister
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except AttributeError:
+        pass
+    try:
+        cospar = unregister.cospar_id(query)
+    except unregister.RegisterError as exc:
+        print(f"UN Register: {exc}. --un takes one COSPAR ID.")
+        return 2
+    cache = ROOT / "data" / "raw" / "unoosa" if cache_dir is None else (cache_dir or None)  # False: no cache (tests)
+    try:
+        got = unregister.lookup([cospar], cache, refresh, getter=getter, pacer=pacer)[0]
+    except (OSError, ValueError) as exc:
+        print(f"UN Register: the Online Index did not answer ({type(exc).__name__}: {exc}); nothing shown, nothing assumed.")
+        return 1
+    how = "cached copy of " if got["cached"] else ""
+    print(f"UN Register records for {cospar} ({how}the Online Index read {got['read']}):")
+    for r in got["records"]:
+        if r["name"]:
+            print(f"  registered name  {r['name']}")
+        else:
+            print("  no registered name in this record")
+        if r["other_name"]:
+            print(f"  other name       {r['other_name']} (not as registered)")
+        print(f"  state            {r['state'] or 'not given'}")
+        print(f"  document         {r['symbol'] or 'none'}  {r['link'] or ''}".rstrip())
+    if not got["records"]:
+        print("  none")
+    print(f"  {unregister.ABOUT}")
+    print(f"  Source: {unregister.CREDIT}. Not published by Orbit.")
+    return 0 if any(r["name"] for r in got["records"]) else 1
+
+
+def find_name(query: str, index: str | None = None, limit: int = 10, getter=None, geo: str | None = None,
+              window: float | None = None, itu: bool = False, refresh: bool = False, itu_io: dict | None = None) -> int:
+    """`orbit.py find`: every name from every source in the catalog's search index, matched loosely
+    (orbit/namepos.py), so a session looks here before the web. The hand-kept alias file is only the reviewed links;
+    the index holds Space-Track's, GCAT's, CelesTrak's, Wikidata's, WMO OSCAR's and the aliases' names."""
+    from orbit import namepos
+    try:
+        sys.stdout.reconfigure(errors="replace")  # a Windows console cannot print every name
+    except AttributeError:
+        pass
+    if index:
+        raw = Path(index).read_bytes()
+        where = index
+    else:
+        raw = (getter or fetch.get)(SEARCH_URL)
+        where = SEARCH_URL
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    doc = json.loads(raw.decode("utf-8"))
+    slot = namepos.parse_slot(query)
+    if slot is not None:
+        return find_slot(slot, query, doc, geo, window, getter, itu, refresh, itu_io)
+    hits = namepos.find(doc, query, limit)
+    print(f"{len(hits)} match{'es' if len(hits) != 1 else ''} for {query!r} in {where} (catalog read {doc.get('read')}):")
+    known = namepos.statuses(doc)
+    for h in hits:
+        others = list(h.get("other_names") or [])
+        gone = " (left orbit)" if h.get("gone") else ""
+        mine = known.get(str(h["key"]))
+        print(f"  {h['key']:>7}  {h.get('cospar') or '':<10}  {namepos.marked(h.get('name') or '', mine)}{gone}")
+        if others:
+            print(f"           also: {'; '.join(namepos.marked(n, mine) for n in others)}")
+        stated = [p for p in namepos.positions([h.get("name") or ""] + others, None)]
+        if stated:
+            print("           names that state a slot: " + "; ".join(f"{p['name']} = named for {namepos.named_txt(p['stated_lon'])}" for p in stated))
+    if any(namepos.positions([h.get("name") or ""] + list(h.get("other_names") or []), None) for h in hits):
+        print("Names give a slot to the whole degree (Eutelsat's \"12 West\" is 12.5° W); a slot name is often a former name.")
+    if hits:
+        print("Each object's page lists which source gives which name: https://orbit.theintelligence.company/object.html?n=<NORAD>")
+    return 0 if hits else 1
+
+
 def object_data(site_dir: Path, getter=None) -> int:
     """Object pages (orbit-2.20): the catalog's shards, search index and rules note from the public release
     `catalog` (one GitHub request) into site/data/catalog/. A missing or refused archive leaves the folder as it
@@ -714,6 +914,9 @@ def object_data(site_dir: Path, getter=None) -> int:
 def check_all(root: Path = ROOT) -> list[str]:
     errs = registers.check(root / "doctrine")
     regs = registers.ids(root / "doctrine")
+    roles_path = root / "site_src" / "geo_roles.json"
+    if roles_path.exists():
+        errs += notable.check_roles(json.loads(roles_path.read_text(encoding="utf-8")))
     feed_path = root / "site" / "data" / "feed.geojson"
     if not feed_path.exists():
         return errs + ["site/data/feed.geojson is missing: run collect and build first"]
@@ -750,7 +953,12 @@ CASE_ISS = {"ids": [25544], "from": "2024-01-15", "to": "2024-06-01", "file": "c
                  "url": _NASA + "05/24/iss-daily-summary-report-5-24-2024/"}],
             # the G5 geomagnetic storm (NOAA SWPC): from about 17 UTC on 10 May; drag, not a manoeuvre
             "storm": {"label": "G5 storm, 10-12 May 2024", "from": "2024-05-10T12:00:00Z", "to": "2024-05-13T00:00:00Z"}}
-CASES = {"sj21": CASE, "iss": CASE_ISS}
+# Luch (Olymp) 2 (55841, 2023-031A), from launch to the read: its relocations along the GEO belt, the calibration
+# for the relocation tracker (ideas#248, #256). Read once on 24 Nov 2026 once approved; Orbit's own GEO sets start
+# 1 Jul 2026. Stop table and profiles: tools/geo_relocations.py, docs/validation/luch2-relocations.md.
+CASE_LUCH2 = {"ids": [55841], "from": "2023-03-01", "to": "2026-11-25", "file": "case_luch2_2023.json.gz",
+              "now": "2026-11-25T00:00:00Z", "window_days": 1365, "keep_days": 1400}
+CASES = {"sj21": CASE, "iss": CASE_ISS, "luch2": CASE_LUCH2}
 
 
 def print_report(rep: dict) -> None:
@@ -801,7 +1009,8 @@ def maneuver_case(root: Path = ROOT, name: str = "sj21") -> int:
         finally:
             client.logout()
         _st_write(data_dir, CASE["file"], records)
-    store = maneuver.merge({}, records, datetime.fromisoformat(CASE["now"].replace("Z", "+00:00")), keep_days=400)
+    store = maneuver.merge({}, records, datetime.fromisoformat(CASE["now"].replace("Z", "+00:00")),
+                           keep_days=CASE.get("keep_days", 400))
     rep = maneuver.report(store, datetime.fromisoformat(CASE["now"].replace("Z", "+00:00")), CASE["window_days"])
     print(f"{len(records)} element sets, Space-Track (USSPACECOM). Thresholds {rep['thresholds']}.")
     print_report(rep)
@@ -810,48 +1019,52 @@ def maneuver_case(root: Path = ROOT, name: str = "sj21") -> int:
     return 0
 
 
-def ledger_pull(path: Path, getter=None, raw_dir: Path | None = ROOT / "data" / "raw") -> int:
-    """One hourly pull (orbit/ledger.py). An error from Launch Library 2 (a 429 included) changes nothing and is
-    not retried: the next hour tries again. Writes changed=true to GITHUB_OUTPUT when the ledger changed."""
-    doc = json.loads(path.read_text(encoding="utf-8")) if path.exists() else ledger.empty()
-    get = getter or fetch.get
+def _tic_archive(lane: str, src) -> None:
+    """A dated copy of the files in folder `src` in the private archive (tools/tic_archive.py: release
+    orbit-<lane>-YYYY-MM of metacog-osint/tic-archive, nothing replaced there), with the archive's own token
+    TIC_ARCHIVE_TOKEN. Raises ReleaseError when the copy fails."""
+    token = os.environ.get("TIC_ARCHIVE_TOKEN", "")
+    if not token:
+        raise geo_region.ReleaseError("secret TIC_ARCHIVE_TOKEN is not set, so nothing can go to the private archive")
+    r = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "tic_archive.py"), "put",
+                        "--program", "orbit", "--lane", lane, "--src", str(src)], env={**os.environ, "GH_TOKEN": token})
+    if r.returncode:
+        raise geo_region.ReleaseError(f"the copy to the private archive (lane {lane}) failed")
 
-    def lookup(launch_id):
-        try:
-            return get(ledger.id_url(launch_id), 120)
-        except urllib.error.HTTPError as exc:
-            if exc.code == 404:
-                return None
-            raise
 
-    try:
-        body, _ = fetch.fetch("ll2-previous", ledger.next_url(doc), raw_dir, "json", getter=get, gz=True)
-        rep = ledger.step(doc, body, fetch.now_utc(), lookup)
-    except Exception as exc:
-        print(f"::warning::Launch Library 2 pull failed ({type(exc).__name__}: {str(exc)[:200]}); ledger unchanged, "
-              "next hour tries again")
-        return 0
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
-    changed = bool(rep["added"] or rep["changed"] or rep["verified"] in ("missing", "moved"))
-    rows = doc["launches"]
-    print(f"Ledger: {len(rows)} launches ({rows[0]['net'] if rows else '-'} to {rows[-1]['net'] if rows else '-'}); "
-          f"pulled {rep['pulled']}, added {rep['added']}, last saved launch {rep['verified']}, "
-          f"{len(rep['changed'])} changed, {rep['requests']} request(s); "
-          f"{'caught up' if doc['caught_up'] else 'catching up'}.")
-    out = os.environ.get("GITHUB_OUTPUT")
-    if out:
-        with open(out, "a", encoding="utf-8") as fh:
-            fh.write(f"changed={'true' if changed else 'false'}\n")
-    return 0
+GEO_ARCHIVE = _tic_archive  # (lane, folder) -> None, raises on failure; replaceable in tests
+CATALOG_ARCHIVE = _tic_archive  # the same, for catalog.yml's copies (lane catalog-release)
+
+
+def _archive_files(archive, lane: str, files: dict) -> None:
+    """{asset name: local path} into a fresh folder, then `archive(lane, folder)`: the folder holds exactly those
+    files under their release names, so a later copy of the same release files shares their bytes."""
+    with tempfile.TemporaryDirectory(prefix=f"{lane}-") as tmp:
+        for name, p in files.items():
+            shutil.copyfile(p, Path(tmp) / name)
+        archive(lane, tmp)
 
 
 def geo_pull(day: str, out: Path, upload: bool, getter=None) -> int:
     """The GEO region (orbit/geo_region.py; workflow geo.yml): one Space-Track gp query for every object near GEO,
     one CelesTrak request for its active GEO list, today's region file and the monthly element files, uploaded to
     the public release geo-YYYY. Skips, with a note and exit 0, when the shared account's hourly gp limit could be
-    broken (Orbit's update run) or today's file was pulled under an hour ago."""
+    broken (Orbit's update run) or today's file was pulled under an hour ago.
+
+    An upload never loses what the releases hold. Exit 1, with nothing uploaded, when a file a release holds does
+    not download whole, a past month's file is missing from its release, the current month's file is missing while
+    the release holds a day file of that month (orbit-2.41), an upload would drop an element set the
+    release holds, or a copy to the private tic-archive fails: each gp reply goes there (lane geo-reply) before
+    anything else, and every release file before it is replaced and as it is uploaded (lane geo-release)."""
     out.mkdir(parents=True, exist_ok=True)
+    try:
+        return _geo_pull(day, out, upload, getter)
+    except geo_region.ReleaseError as exc:
+        print(f"::error::GEO region: {exc}. Nothing uploaded.")
+        return 1
+
+
+def _geo_pull(day: str, out: Path, upload: bool, getter) -> int:
     gh_out = os.environ.get("GITHUB_OUTPUT")
     if upload:
         geo_region.release_get([f"{day}.geo-region.json", f"{geo_region.yesterday(day)}.geo-region.json"], str(out))
@@ -865,6 +1078,9 @@ def geo_pull(day: str, out: Path, upload: bool, getter=None) -> int:
     if not cred:
         print("::warning::GEO region: no Space-Track credentials (SPACETRACK_IDENTITY, SPACETRACK_PASSWORD); skipped")
         return 0
+    if upload and not os.environ.get("TIC_ARCHIVE_TOKEN"):
+        raise geo_region.ReleaseError("secret TIC_ARCHIVE_TOKEN is not set, so no release file could be archived "
+                                      "before it is replaced; Space-Track not read")
     ST_WAIT()
     busy = ST_SHARED(ST_NOW(), shared=spacetrack.FOR_GEO)  # after the wait, just before the query
     if busy:
@@ -877,7 +1093,12 @@ def geo_pull(day: str, out: Path, upload: bool, getter=None) -> int:
     finally:
         client.logout()
     fetched = ST_NOW().strftime("%Y-%m-%dT%H:%MZ")
-    _st_raw(ROOT / "data" / "raw", "spacetrack-gp-geo", "gp", client.last_body)
+    raw = _st_raw(ROOT / "data" / "raw", "spacetrack-gp-geo", "gp", client.last_body)
+    if upload:  # the reply first, so a run stopped below still keeps its sets (private, as the update run's replies)
+        kept = ROOT / "data" / "raw" / "spacetrack-gp-geo" / f"{raw['sha256'][:12]}.json.gz"
+        with tempfile.TemporaryDirectory(prefix="geo-reply-") as tmp:
+            shutil.copyfile(kept, Path(tmp) / f"{ST_NOW():%Y%m%dT%H%MZ}-{kept.name}")
+            GEO_ARCHIVE("geo-reply", tmp)
     try:
         active = geo_region.active_ids((getter or fetch.get)(geo_region.ACTIVE_URL, 60))
     except Exception as exc:  # yesterday's list is used instead (geo_region.pull)
@@ -885,14 +1106,20 @@ def geo_pull(day: str, out: Path, upload: bool, getter=None) -> int:
         active = None
     months = sorted({r["EPOCH"][:7] for r in records if (r.get("EPOCH") or "") >= geo_region.HISTORY_START})
     if upload:
-        geo_region.release_get([geo_region.elements_name(m) for m in months], str(out))
+        held = geo_region.release_assets({geo_region.tag_for(geo_region.elements_name(m)) for m in months})
+        def day_months(name):  # the epoch months a day file on the release carries (check_new_months)
+            with tempfile.TemporaryDirectory(prefix="geo-day-") as tmp:
+                geo_region.release_get([name], tmp, held=held)
+                return geo_region.day_file_months(os.path.join(tmp, name))
+        geo_region.check_new_months(months, held, day, day_months)
+        geo_region.release_get([geo_region.elements_name(m) for m in months], str(out), held=held)
     summary, paths = geo_region.pull(day, str(out), records, active, fetched)
     print(f"{day}: {summary['objects']} objects near GEO; zone {summary['zone']}, graveyard {summary['graveyard']}; "
           f"{summary['events']} events{' (first day: none)' if summary['first_day'] else ''}; "
           f"active list {summary['active_listed']}; element sets by month {summary['element_months']}; "
           f"{client.requests} Space-Track request(s)")
     if upload:
-        geo_region.release_put(paths)
+        geo_region.release_put(paths, archive=lambda folder: GEO_ARCHIVE("geo-release", folder))
         print(f"uploaded {len(paths)} file(s)")
     if gh_out:
         with open(gh_out, "a", encoding="utf-8") as fh:
@@ -940,7 +1167,8 @@ def catalog_local(raw_dir: Path, out: Path, st_dir: Path | None = None, src_dir:
     assets = catshards.bundle(doc, cdoc)
     for name, body in assets.items():
         (out.parent / name).write_bytes(body)
-    idx = catalog.names_index(doc, {aliases.key_of(e) for e in entries if "program" not in e})
+    idx = catalog.names_index(doc, {aliases.key_of(e) for e in entries
+                                     if "program" not in e and not aliases.is_swap(e)})
     idx_raw = json.dumps(idx, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     (out.parent / stcat.NAMES_ASSET).write_bytes(gzip.compress(idx_raw, 9))
     c = doc["counts"]
@@ -1039,7 +1267,7 @@ def oscar_propose(data_dir: Path, stamp: str, satcat: Path, names: Path | None, 
 
 def spacetrack_catalog(data_dir: Path) -> int:
     """Space-Track SATCAT and DECAY, once a day after 17:00 UTC (orbit/stcat.py). Local for now: no workflow
-    reads it until Tom says so."""
+    reads it until that is approved."""
     cred = spacetrack.credentials(ROOT)
     if not cred:
         print("No Space-Track credentials (.env or the environment).")
@@ -1073,10 +1301,17 @@ def archive_upload(data_dir: Path) -> int:
 def catalog_release(data_dir: Path, clear_hold: str | None = None) -> int:
     """Workflow catalog.yml: the decay store and state from the public release `catalog`, one Space-Track read when
     due, GCAT's catalogs (one request each), the catalog built and uploaded with the store and state. Not due: exit 0
-    with a note. The release exists but its decay store will not download: exit 1, nothing read."""
+    with a note. The release exists but its decay store will not download: exit 1, nothing read. Every version of
+    the release's files goes to the private tic-archive (lane catalog-release): the files as the release holds them
+    before a due read (a failure stops the run, nothing read), and the files uploaded."""
     repo = os.environ.get("GITHUB_REPOSITORY", geo_region.REPO)
     held = stcat.release_exists(repo)
-    if held and stcat.DECAY_ASSET not in stcat.release_get(data_dir, repo):
+    try:
+        got_held = stcat.release_get(data_dir, repo) if held else []
+    except RuntimeError as exc:
+        print(f"::error::{exc}; not reading")
+        return 1
+    if held and stcat.DECAY_ASSET not in got_held:
         print(f"::error::release {stcat.RELEASE} exists but {stcat.DECAY_ASSET} did not download; not reading")
         return 1
     if clear_hold:  # a person cleared it (workflow_dispatch input): saved now, read at the next Space-Track read
@@ -1086,8 +1321,21 @@ def catalog_release(data_dir: Path, clear_hold: str | None = None) -> int:
     if not cred:
         print("No Space-Track credentials.")
         return 1
+    now = datetime.now(timezone.utc)
+    if held and stcat.due(now, stcat.read_json(data_dir / stcat.STATE, {})) is None:
+        # Private archive (lane catalog-release): a read is due, so this run replaces the release's files. First a
+        # copy of them as the release holds them now; normally the last run's copy of its uploads, so no new bytes.
+        # A failure stops the run before Space-Track is read, so the once-a-day read is never spent on a run that
+        # cannot keep what it replaces.
+        try:
+            with tempfile.TemporaryDirectory(prefix="catalog-held-") as tmp:
+                stcat.release_copy(Path(tmp), repo)
+                CATALOG_ARCHIVE("catalog-release", tmp)
+        except RuntimeError as exc:
+            print(f"::error::{exc}; Space-Track not read, nothing replaced")
+            return 1
     try:
-        got = stcat.pull(data_dir, cred, history_held=held)
+        got = stcat.pull(data_dir, cred, now=now, history_held=held)
     except spacetrack.NotReady as exc:
         print(f"::notice::Not read: {exc}")
         if clear_hold:
@@ -1110,25 +1358,66 @@ def catalog_release(data_dir: Path, clear_hold: str | None = None) -> int:
     out = data_dir / "catalog" / stcat.CATALOG_ASSET
     if catalog_local(raw, out, data_dir):
         return 1
-    stcat.release_put({stcat.CATALOG_ASSET: out, stcat.NAMES_ASSET: out.parent / stcat.NAMES_ASSET,
-                       **{n: out.parent / n for n in (catshards.SHARDS_ASSET, catshards.SEARCH_ASSET,
-                                                      catshards.RULES_ASSET)},
-                       stcat.DECAY_ASSET: data_dir / stcat.DECAY_STORE,
-                       stcat.STATE_ASSET: data_dir / stcat.STATE,
-                       stcat.SOURCES_STATE_ASSET: data_dir / catsources.STATE}, repo)
+    files = {stcat.CATALOG_ASSET: out, stcat.NAMES_ASSET: out.parent / stcat.NAMES_ASSET,
+             **{n: out.parent / n for n in (catshards.SHARDS_ASSET, catshards.SEARCH_ASSET, catshards.RULES_ASSET)},
+             stcat.DECAY_ASSET: data_dir / stcat.DECAY_STORE,
+             stcat.STATE_ASSET: data_dir / stcat.STATE,
+             stcat.SOURCES_STATE_ASSET: data_dir / catsources.STATE}
+    stcat.release_put(files, repo)
     print(f"Uploaded {stcat.CATALOG_ASSET}, {stcat.NAMES_ASSET}, {catshards.SHARDS_ASSET}, {catshards.SEARCH_ASSET}, "
           f"{catshards.RULES_ASSET}, {stcat.DECAY_ASSET}, {stcat.STATE_ASSET} and "
           f"{stcat.SOURCES_STATE_ASSET} to release {stcat.RELEASE}.")
-    # retention (18 Nov 2026): the catalog is replaced every build, so keep one dated copy a week (already public on
-    # release `catalog`); a failure fails the run, after the live files are up
+    # Private archive: the files just uploaded, so the archive holds every day's catalog (the release keeps only the
+    # newest). A failure fails the run after the live files are up; the next due
+    # run's copy of the release, before it replaces anything, then keeps them.
+    failed = False
     try:
-        wk = retention.upload_catalog_week(out, datetime.now(timezone.utc).date(), repo)
+        _archive_files(CATALOG_ARCHIVE, "catalog-release", files)
+    except RuntimeError as exc:
+        print(f"::error::{exc}")
+        failed = True
+    # The weekly public copy (release catalog-archive-YYYY-MM, 16-30 Nov 2026) is no longer made: the private
+    # archive above keeps every day's catalog, and the November copies stay public.
+    return 1 if refused or failed else 0
+
+
+def debris_release(data_dir: Path, check: bool = False) -> int:
+    """Workflow catalog.yml, its own step (debrismap.STEP): the map's rocket bodies and debris, one Space-Track GP query
+    a UTC day when the account is clear, uploaded to release `catalog` with a dated copy. Not due or not clear: exit 0
+    with a note, the last file staying up.
+    `check`: ask nothing; write ask=yes or ask=no to the step's outputs, which the query step's `if:` reads."""
+    from orbit import debrismap
+    repo = os.environ.get("GITHUB_REPOSITORY", geo_region.REPO)
+    local = data_dir / debrismap.LOCAL
+    local.parent.mkdir(parents=True, exist_ok=True)
+    stcat._gh("release", "download", stcat.RELEASE, "-R", repo, "-p", debrismap.ASSET, "-O", str(local), "--clobber")
+    if check:
+        why = debrismap.blocked(data_dir)
+        if why:
+            print(f"::notice::Rocket bodies and debris not read: {why}")
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            out.write(f"ask={'no' if why else 'yes'}\n")
+        return 0
+    cred = spacetrack.credentials(ROOT)
+    if not cred:
+        print("No Space-Track credentials.")
+        return 1
+    try:
+        got = debrismap.pull(data_dir, cred)
+    except spacetrack.NotReady as exc:
+        print(f"::notice::Rocket bodies and debris not read: {exc}")
+        return 0
+    doc = got["doc"]
+    print(f"Space-Track GP: {doc['count']:,} rocket bodies and debris ({doc['by_type']}), {doc['unusable']} unusable, "
+          f"{got['requests']} requests.")
+    try:
+        stcat.release_put({debrismap.ASSET: local}, repo)
+        kept = retention.upload_sats_rd(local, datetime.now(timezone.utc).date(), repo)
     except RuntimeError as exc:
         print(f"::error::{exc}")
         return 1
-    if wk:
-        print(f"Kept the weekly copy {wk[0]}.")
-    return 1 if refused else 0
+    print(f"Uploaded {debrismap.ASSET} to release {stcat.RELEASE}" + (f"; kept {kept[0]}." if kept else "."))
+    return 0
 
 
 def main(argv=None) -> int:
@@ -1141,15 +1430,26 @@ def main(argv=None) -> int:
     od = sub.add_parser("object-data", help="object pages: the catalog's shards and search index from release "
                                            "`catalog` into site/data/catalog/ (one request; update.yml)")
     od.add_argument("--site", default=str(ROOT / "site"))
+    fd = sub.add_parser("find", help="look a satellite up by any name from any source, NORAD number, COSPAR ID or GEO slot (12.5W) in "
+                                     "TIC's catalog search index (one request to the live site; ideas#359)")
+    fd.add_argument("query", nargs="+")
+    fd.add_argument("--index", help="a search.json (or .json.gz) to read instead of the live site's")
+    fd.add_argument("--limit", type=int, default=10)
+    fd.add_argument("--geo", help="a globe.json to read instead of the live GEO page's (slot queries)")
+    fd.add_argument("--window", type=float, default=None, help="degrees either side of a slot query (default 0.5; "
+                                                               "0.1 for ITU filings' nominal longitudes)")
+    fd.add_argument("--itu", action="store_true", help="slot queries: also the ITU's GEO filings and Resolution 40 "
+                                                       "statements for the slot (asks ITU Space Explorer; local only)")
+    fd.add_argument("--un", action="store_true", help="COSPAR ID queries: ask the UN Register (UNOOSA's Online Index) "
+                                                      "instead of the catalog; local only")
+    fd.add_argument("--refresh", action="store_true", help="with --itu or --un: ask again, not the week-old cache")
     sub.add_parser("check")
     mc = sub.add_parser("maneuver-case", help="a known case from Space-Track, local only: sj21 (Jan 2022 Shijian-21 / "
-                                              "BeiDou-2 G2) or iss (2024 reboosts and the May storm)")
+                                              "BeiDou-2 G2), iss (2024 reboosts and the May storm) or luch2 (Luch (Olymp) 2, 2023-2026)")
     mc.add_argument("case", nargs="?", default="sj21", choices=sorted(CASES))
     sub.add_parser("maneuver-report", help="print the held manoeuvre report (data/state/spacetrack/report.json)")
     sub.add_parser("archive-upload", help="this run's catalog-change files and daily archive to monthly releases "
                                           "(update.yml, after the deploy)")
-    lg = sub.add_parser("ledger", help="one Launch Library 2 pull into data/state/launch-ledger.json (hourly)")
-    lg.add_argument("--file", default=str(ROOT / "data" / "state" / ledger.ASSET))
     gp = sub.add_parser("geo", help="the GEO region: one Space-Track gp query, day file and element files (geo.yml)")
     gp.add_argument("--day", default=datetime.now(timezone.utc).strftime("%Y-%m-%d"))
     gp.add_argument("--out", default=str(ROOT / "data" / "geo"))
@@ -1167,6 +1467,10 @@ def main(argv=None) -> int:
                                                            "release `catalog`, build, upload (GitHub only)")
     sc.add_argument("--clear-hold", choices=(catsources.CT, catsources.WD),
                     help="with --release: clear a source's hold after a person has looked at the refusal")
+    dg = sub.add_parser("debris-gp", help="the map's rocket bodies and debris: one Space-Track GP query a UTC day, "
+                                          "uploaded to release `catalog` (workflow catalog.yml, GitHub only)")
+    dg.add_argument("--data", default=str(ROOT / "data"))
+    dg.add_argument("--check", action="store_true", help="ask nothing: write ask=yes|no to $GITHUB_OUTPUT")
     cs = sub.add_parser("catalog-sources", help="CelesTrak SATCAT (daily at most) and Wikidata (weekly) for the "
                                                 "catalog, each only when due; local (build step 4)")
     cs.add_argument("--data", default=str(ROOT / "data"))
@@ -1193,6 +1497,8 @@ def main(argv=None) -> int:
     if args.cmd == "spacetrack-catalog":
         return (catalog_release(Path(args.data), args.clear_hold) if args.release
                 else spacetrack_catalog(Path(args.data)))
+    if args.cmd == "debris-gp":
+        return debris_release(Path(args.data), args.check)
     if args.cmd == "catalog-sources":
         return catalog_sources(Path(args.data), args.clear_hold)
     if args.cmd == "catalog":
@@ -1207,9 +1513,7 @@ def main(argv=None) -> int:
             print(f"  {lane:12s} {st.get('status')}{' [last good copy]' if st.get('from_previous') else ''}{extra}")
         ch = snap.get("catalog_changes") or {}
         h = snap.get("hygiene") or {}
-        print(f"Collected {len(snap['launches'])} launches (30 days), {len(snap['reentries'])} reentries (30 days), "
-              f"{len(snap['upcoming'])} scheduled launches (14 days); "
-              f"{len((snap.get('navwarn') or {}).get('areas') or [])} launch hazard areas in force; "
+        print(f"Collected {len(snap['launches'])} launches (30 days), {len(snap['reentries'])} reentries (30 days); "
               f"{len((snap.get('counterspace') or {}).get('tests') or [])} ASAT tests in SWF's sheet "
               f"({len((snap.get('counterspace') or {}).get('new_since_last') or [])} new since the last reading); "
               f"{h.get('in_orbit', 0)} objects in orbit. "
@@ -1218,8 +1522,6 @@ def main(argv=None) -> int:
         return 0 if any(s.get("status") in ("ok", "unchanged") for s in snap["lanes"].values()) else 1
     if args.cmd == "archive-upload":
         return archive_upload(ROOT / "data")
-    if args.cmd == "ledger":
-        return ledger_pull(Path(args.file))
     if args.cmd == "maneuver-case":
         return maneuver_case(ROOT, args.case)
     if args.cmd == "maneuver-report":
@@ -1231,6 +1533,11 @@ def main(argv=None) -> int:
         return 0
     if args.cmd == "object-data":
         return object_data(Path(args.site))
+    if args.cmd == "find":
+        if args.un:
+            return find_un(" ".join(args.query), refresh=args.refresh)
+        return find_name(" ".join(args.query), args.index, args.limit, geo=args.geo, window=args.window,
+                         itu=args.itu, refresh=args.refresh)
     if args.cmd == "build":
         files = build_site(ROOT)
         print(f"Built site/ ({len(files)} files).")

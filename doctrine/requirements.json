@@ -60,7 +60,8 @@
       "question": "Which launches are scheduled in the next 14 days, from which pads, by which providers, to which orbits?",
       "series": [
         "ll2_upcoming"
-      ]
+      ],
+      "note": "Answered by Launch from orbit-2.32 (25 Nov 2026, ideas#69; Launch's LA-PIR-3, items launch:upcoming:*). Orbit no longer reads Launch Library 2 or puts items under this requirement; kept so that older orbit:upcoming items still resolve."
     },
     {
       "id": "OR-EEI-3",
@@ -88,6 +89,18 @@
       "series": [
         "gcat_satcat"
       ]
+    },
+    {
+      "id": "OR-PIR-4",
+      "type": "pir",
+      "parent": "OR-REQ-1",
+      "question": "When did a public catalogue (USGS LandsatLook, Copernicus Data Space) last list a Landsat 8 or 9, Sentinel-2 or Sentinel-1 scene over each reviewed place, and on which of the next 16 days does USGS's nominal calendar put Landsat over it?",
+      "series": [
+        "usgs_landsatlook_stac",
+        "cdse_stac",
+        "usgs_landsat_calendar"
+      ],
+      "note": "Live from orbit-2.58 (3 Dec 2026): one off-map feed item per place of the imaging lane (method.md, Imaging)."
     }
   ]
 }

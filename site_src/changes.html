@@ -15,6 +15,7 @@
 <script src="tic-nav.js" defer data-current="orbit" data-health="on"></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap top-row">
     <div class="brand"><a href="./"><strong>Orbit</strong></a><a class="tic-layer" href="https://theintelligence.company/#layers">Space layer</a><span class="muted">The Intelligence Company</span></div>
@@ -24,16 +25,19 @@
   </div>
   <nav class="page-nav wrap" aria-label="Orbit's pages">
     <a href="./">Map</a>
-    <a href="launches.html">Launches</a>
+    <a href="launches.html">New in orbit</a>
     <a href="reentries.html">Reentries</a>
     <a href="catalog.html">Catalog</a>
     <a href="changes.html" aria-current="page">Orbit changes</a>
     <a href="geo.html">GEO belt</a>
+    <a href="footprints.html">Footprints</a>
+    <a href="imaging.html">Imaging</a>
     <a href="sources.html">Sources</a>
   </nav>
 </header>
 
-<main class="wrap" data-page="changes">
+<main id="main" class="wrap" data-page="changes">
+  <noscript><p class="noscript">This page needs JavaScript to draw its tables and maps.</p></noscript>
   <section class="hero hero-sub">
     <h1>Orbit changes</h1>
     <p class="lede">Changes in watched satellites' orbits, and the reference histories of rendezvous and proximity operations and anti-satellite tests. <span id="asof"></span></p>
@@ -50,18 +54,29 @@
           Space-Track have not reviewed, endorsed or checked them.</p>
         <p>A listed change means a watched object's published orbit moved by more than its element sets usually
           move. It is not a confirmed manoeuvre, a statement of intent or a warning: a re-fit after a tracking gap, a
-          mislabelled element set or, in low orbit, storm-driven drag can do the same. Not for conjunction
+          single element set fitted off the orbit, a mislabelled element set or, in low orbit, storm-driven drag can do the same. Not for conjunction
           assessment, collision avoidance or any operational use. Satellite operators should use Space-Track's own
           services.</p>
       </div>
       <p class="muted small">How Orbit marks a change: each pair of consecutive element sets is measured against
         that object's own usual set-to-set movement, after its steady drift is taken out. The change is given as the
         velocity it implies (along track, plane change, or orbit shape), which is a rough size, not a burn record.
-        In geostationary orbit only changes of 0.25 m/s or more are listed. In low orbit, where plane and shape
+        In geostationary orbit only changes of 0.25 m/s or more are listed.
+        In geostationary orbit a change is listed only when the next element set confirms it, so it appears one set later (a median of about 9 to 13 hours on the records measured; as long as the next public set takes, for sparsely tracked objects). One set fitted off the orbit, which gives a change and its return, is counted and not listed. In low orbit, where plane and shape
         readings are noisiest, a change that is mainly a plane change or orbit shape is listed only at 1 m/s or more;
-        each change also shows the velocity its semi-major-axis change alone implies. Changes less than a day apart
+        each change also shows the velocity its semi-major-axis change alone implies.
+        For a station-kept geostationary satellite held near zero inclination, the element sets in the days after a
+        north-south burn often jump back and forth in plane, so one burn can be listed as several plane changes whose
+        sum is two to four times what the burn needed. Changes less than a day apart
         are shown as one when they point the same way. A change measured across two days or more without an element set is labelled with that gap: it
         happened somewhere inside it. Quiet watched objects are counted, not named.</p>
+      <p class="muted small">For a geostationary satellite the row also says what the element sets show: the
+        longitude before and after, and the drift, which is how many degrees of longitude a day it moves along the
+        belt (under 0.1&deg; a day it is holding its place). A satellite above geostationary altitude circles slower
+        than the Earth turns, so it falls back to the west; one below runs ahead to the east. How long it held the
+        earlier longitude is counted only through the sets Orbit holds. A row marked notable is a satellite with a
+        listed role on the <a href="geo.html">GEO page</a> whose drift rate changed by a quarter of a degree a day or
+        more; it is not a warning. Other names for an object come from the TIC catalog; its own page says which source gives which.</p>
     </div>
     <div class="tbl-wrap" id="maneuver-body"></div>
   </section>
@@ -92,12 +107,8 @@
 
 <footer class="wrap foot small muted">
   <p>Orbit (<span id="method"></span>), The Intelligence Company. Data from GCAT (J. McDowell,
-    <a href="https://planet4589.org/space/gcat">planet4589.org/space/gcat</a>), CC BY 4.0, and from Launch Library 2
-    (<a href="https://thespacedevs.com/llapi">The Space Devs</a>); headlines from the
-    <a href="https://www.spaceflightnewsapi.net/">Spaceflight News API</a>, linked to their outlets. Navigational warnings from NGA Maritime Safety
-    Information (<a href="https://msi.nga.mil/NavWarnings">msi.nga.mil</a>),
-    regrouped and reformatted by Orbit; place checks from the suite's
-    <a href="https://launch.theintelligence.company">Launch</a> program. Anti-satellite test history from Secure World Foundation, Global
+    <a href="https://planet4589.org/space/gcat">planet4589.org/space/gcat</a>), CC BY 4.0. Scheduled launches, launch
+    closures and the launch ledger are the suite's <a href="https://launch.theintelligence.company">Launch</a> program's. Anti-satellite test history from Secure World Foundation, Global
     Counterspace Capabilities (2026) (<a href="https://www.swfound.org/publications-and-reports/2026-global-counterspace-capabilities-report">report</a>,
     <a href="https://docs.google.com/spreadsheets/d/1e5GtZEzdo6xk41i2_ei3c8jRZDjvP4Xwz3BVsUHwi48/">sheet</a>),
     CC BY-NC 4.0, reformatted by Orbit, and rendezvous and proximity operations from the same report's

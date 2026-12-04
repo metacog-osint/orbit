@@ -6,6 +6,7 @@
 <title>Orbit · The Intelligence Company</title>
 <meta name="description" content="A map of the working satellites in Earth orbit with owner, orbit and constellation filters, plus reentries, catalog changes, orbit changes in watched satellites and the GEO belt, from CelesTrak, GCAT, Secure World Foundation and Space-Track.org.">
 <link rel="stylesheet" href="style.css">
+<link rel="alternate" type="application/geo+json" title="Orbit feed (GeoJSON)" href="data/feed.geojson">
 <link rel="stylesheet" href="tic-time.css">
 <link rel="stylesheet" href="tic-nav.css">
 <link rel="stylesheet" href="tic-shell.css">
@@ -15,6 +16,7 @@
 <script src="tic-nav.js" defer data-current="orbit" data-health="on"></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap top-row">
     <div class="brand"><a href="./"><strong>Orbit</strong></a><a class="tic-layer" href="https://theintelligence.company/#layers">Space layer</a><span class="muted">The Intelligence Company</span></div>
@@ -24,22 +26,25 @@
   </div>
   <nav class="page-nav wrap" aria-label="Orbit's pages">
     <a href="./" aria-current="page">Map</a>
-    <a href="launches.html">Launches</a>
+    <a href="launches.html">New in orbit</a>
     <a href="reentries.html">Reentries</a>
     <a href="catalog.html">Catalog</a>
     <a href="changes.html">Orbit changes</a>
     <a href="geo.html">GEO belt</a>
+    <a href="footprints.html">Footprints</a>
+    <a href="imaging.html">Imaging</a>
     <a href="sources.html">Sources</a>
   </nav>
 </header>
 
-<main class="wrap" data-page="index">
+<main id="main" class="wrap" data-page="index">
+  <noscript><p class="noscript">This page needs JavaScript to draw its tables and maps.</p></noscript>
   <section class="hero">
     <h1>What changed in Earth orbit.</h1>
     <p class="lede">The working satellites in Earth orbit, reentries, and changes to the public satellite catalog
       between Orbit's own readings. Everything here is measured or reported by the sources named
       on it; Orbit adds no judgment. <span id="asof"></span></p>
-    <form class="obj-search" role="search" autocomplete="off">
+    <form class="obj-search" id="obj-search" role="search" autocomplete="off">
       <label for="obj-q" class="small muted">Find an object: name from any source, NORAD number, COSPAR ID</label>
       <input id="obj-q" type="search" placeholder="ISS, Hornet 1, 25544, 1998-067A" spellcheck="false">
       <ul class="search-results" hidden></ul>
@@ -62,11 +67,33 @@
             lists only changes above set sizes, in metres per second, for the satellites it watches.</dd>
           <dt>LEO, GEO</dt><dd>Low Earth orbit, below about 2,000 km. Geostationary orbit, about 35,786 km above the
             equator, where a satellite keeps pace with the Earth's turn and stays over one longitude.</dd>
+          <dt>Drift</dt><dd>How far along the geostationary belt a satellite moves each day, in degrees of
+            longitude. Under 0.1&deg; a day it is holding its place. A satellite raised above geostationary altitude
+            circles slower than the Earth turns and falls back to the west; one lowered below it runs ahead to the
+            east. Operators use this to move a satellite to a new longitude.</dd>
+          <dt>Notable</dt><dd>An orbit change by a satellite with a listed role on Orbit's GEO page (each role cites
+            published reporting) that is more than keeping its place: it started drifting, stopped, or changed its
+            drift rate, by a quarter of a degree a day or more. It says what moved and how, from published element sets. It is not a warning and says
+            nothing of why.</dd>
           <dt>Breakup</dt><dd>An object that came apart in orbit, or collided with another, as GCAT records it.</dd>
           <dt>Debris, rocket stage</dt><dd>Pieces left in orbit by launches and breakups, and the spent upper stages
             of rockets, catalogued alongside working satellites.</dd>
+          <dt>MEO, HEO</dt><dd>Medium Earth orbit, between low orbit and geostationary, where navigation satellites
+            such as GPS fly; highly elliptical orbit, swinging far out and back close each turn.</dd>
+          <dt>NORAD number, COSPAR ID</dt><dd>An object's catalogue number from the US space surveillance catalogue
+            (25544 is the International Space Station), and its international designator: launch year, launch number
+            that year and a piece letter (1998-067A).</dd>
+          <dt>Owner code</dt><dd>A two-letter country code beside its flag (CN China, RU Russia, JP Japan). SU is the
+            Soviet Union, which GCAT keeps apart from Russia. An intergovernmental owner shows its code only, such as
+            ESA, the European Space Agency.</dd>
+          <dt>RPO</dt><dd>Rendezvous and proximity operations: one satellite manoeuvring close to another, as the
+            Secure World Foundation's report records them.</dd>
+          <dt>Element set, GP, SGP4</dt><dd>The published numbers that describe an orbit at one moment (GP, general
+            perturbations, is the current format), and the standard model that turns them into a position.</dd>
         </dl>
       </details>
+      <p class="small muted caveat">Observations from public catalogues and element sets: not warnings, and nothing here
+        says why a satellite moved. <a href="https://github.com/metacog-osint/orbit/blob/main/doctrine/method.md">How Orbit reads them</a>.</p>
     </div>
     <div class="tiles tic-tiles" id="tiles" aria-live="polite"></div>
     <p class="legend small muted" aria-label="Country colours">
@@ -81,8 +108,9 @@
     <div class="card-head">
       <h2 id="sm-h">Satellites in orbit now</h2>
       <p class="muted small">Every object in CelesTrak's "active" group, placed with SGP4 from its newest public element
-        set, drag left out, and refreshed every two seconds. A drawing for orientation, not a tracking product. Larger,
-        ringed points are objects Orbit has a finding on. Select a point or a row for its details. <span id="sm-read"></span></p>
+        set, drag left out, and refreshed every two seconds. A drawing for orientation, not a tracking product; places
+        shifted away from now drift further from the real ones. Larger, ringed points are objects Orbit has a finding
+        on. Select a point or a row for its details. <span id="sm-read"></span></p>
     </div>
     <div class="sm-ctl">
       <fieldset class="sm-group"><legend>View</legend>
@@ -94,6 +122,14 @@
         <label><input type="checkbox" data-sm="own" value="cn" checked><span class="sw g-cn"></span>China</label>
         <label><input type="checkbox" data-sm="own" value="ru" checked><span class="sw g-ru"></span>Russia, USSR</label>
         <label><input type="checkbox" data-sm="own" value="other" checked><span class="sw g-other"></span>Everyone else</label>
+        <label>Owner <input type="search" id="sm-cc" list="sm-cc-list" size="18" autocomplete="off"
+          placeholder="Country or code"></label><datalist id="sm-cc-list"></datalist>
+      </fieldset>
+      <fieldset class="sm-group"><legend>Object type</legend>
+        <label><input type="checkbox" data-sm="obj" value="p" checked>Payloads</label>
+        <label><input type="checkbox" data-sm="obj" value="r">Rocket bodies</label>
+        <label><input type="checkbox" data-sm="obj" value="d">Debris</label>
+        <span class="small muted">Rocket bodies and debris (Space-Track, read once a day) load when switched on.</span>
       </fieldset>
       <fieldset class="sm-group"><legend>Orbit</legend>
         <label><input type="checkbox" data-sm="cls" value="leo" checked>LEO</label>
@@ -104,22 +140,34 @@
       <fieldset class="sm-group"><legend>Filter</legend>
         <label>Constellation <select id="sm-con"><option value="">All</option><option value="starlink">Starlink</option>
           <option value="oneweb">OneWeb</option><option value="kuiper">Kuiper</option><option value="iridium">Iridium</option>
-          <option value="gps">GPS</option><option value="galileo">Galileo</option><option value="beidou">BeiDou</option>
-          <option value="none">None of these</option></select></label>
+          <option value="qianfan">Qianfan</option><option value="guowang">Guowang</option>
+          <option value="gps">GPS</option><option value="glonass">GLONASS</option><option value="galileo">Galileo</option>
+          <option value="beidou">BeiDou</option><option value="none">None of these</option></select></label>
         <label><input type="checkbox" id="sm-nostar">Hide Starlink</label>
         <label><input type="checkbox" id="sm-recent">Launched in 30 days</label>
+        <span class="sm-range" role="group" aria-label="Launch date"><label>Launched from <input type="date" id="sm-from"></label>
+          <label>to <input type="date" id="sm-to"></label><button type="button" id="sm-year" class="sm-reset">This year</button></span>
         <label><input type="checkbox" id="sm-marked">With a finding only</label>
         <button type="button" id="sm-reset" class="sm-reset">Reset</button>
       </fieldset>
       <fieldset class="sm-group"><legend>Draw</legend>
-        <label><input type="checkbox" id="sm-lines" checked>Orbit line</label>
+        <label>Orbit lines <select id="sm-lines"><option value="sel">Selected object</option>
+          <option value="all">Every object shown (first 300)</option><option value="off">Off</option></select></label>
         <label><input type="checkbox" id="sm-track" checked>Ground track</label>
         <label><input type="checkbox" id="sm-labels" checked>Labels when zoomed in</label>
       </fieldset>
+      <fieldset class="sm-group sm-time"><legend>Time</legend>
+        <button type="button" id="sm-now" class="sm-reset">Now</button>
+        <button type="button" id="sm-play" class="sm-reset" aria-pressed="false">Play, 60 times faster</button>
+        <label>Shift <input type="range" id="sm-shift" min="-1440" max="1440" step="10" value="0"
+          aria-describedby="sm-time-out"></label>
+        <output id="sm-time-out" for="sm-shift" aria-live="off"></output>
+      </fieldset>
     </div>
     <p class="small" id="sm-count" aria-live="polite"></p>
+    <p class="small muted" id="sm-lines-note"></p>
     <p class="small muted" id="sm-note" aria-live="polite" hidden></p>
-    <div class="map-stage sm-stage"><div id="sm-globe" class="map globe sm-globe"></div><aside id="sm-card" class="sm-card small" aria-live="polite" hidden></aside></div>
+    <div class="map-stage sm-stage"><div id="sm-globe" class="map globe sm-globe"><div class="sm-preview" id="sm-preview"><p class="small muted">The globe and the satellite file (about 4 MB together) load when you scroll here or press the button. The filters and the list start with them.</p><button type="button" id="sm-load">Load the globe</button></div></div><aside id="sm-card" class="sm-card small" aria-live="polite" hidden></aside></div>
     <h3 class="sm-list-h">The objects shown</h3>
     <p class="small muted" id="sm-list-note"></p>
     <div class="tbl-wrap"><table id="sm-list" data-tic-fold data-tic-fold-find><thead><tr><th>Name</th><th>NORAD</th><th>Owner</th><th>Orbit</th><th>Launched</th><th>Finding</th></tr></thead><tbody id="sm-rows"></tbody></table></div>
@@ -128,19 +176,16 @@
 
 <footer class="wrap foot small muted">
   <p>Orbit (<span id="method"></span>), The Intelligence Company. Data from GCAT (J. McDowell,
-    <a href="https://planet4589.org/space/gcat">planet4589.org/space/gcat</a>), CC BY 4.0, and from Launch Library 2
-    (<a href="https://thespacedevs.com/llapi">The Space Devs</a>); headlines from the
-    <a href="https://www.spaceflightnewsapi.net/">Spaceflight News API</a>, linked to their outlets. Navigational warnings from NGA Maritime Safety
-    Information (<a href="https://msi.nga.mil/NavWarnings">msi.nga.mil</a>),
-    regrouped and reformatted by Orbit; place checks from the suite's
-    <a href="https://launch.theintelligence.company">Launch</a> program. Anti-satellite test history from Secure World Foundation, Global
+    <a href="https://planet4589.org/space/gcat">planet4589.org/space/gcat</a>), CC BY 4.0. Scheduled launches, launch
+    closures and the launch ledger are the suite's <a href="https://launch.theintelligence.company">Launch</a> program's. Anti-satellite test history from Secure World Foundation, Global
     Counterspace Capabilities (2026) (<a href="https://www.swfound.org/publications-and-reports/2026-global-counterspace-capabilities-report">report</a>,
     <a href="https://docs.google.com/spreadsheets/d/1e5GtZEzdo6xk41i2_ei3c8jRZDjvP4Xwz3BVsUHwi48/">sheet</a>),
     CC BY-NC 4.0, reformatted by Orbit, and rendezvous and proximity operations from the same report's
     (<a href="https://docs.google.com/spreadsheets/d/1pHzvC-zGjF34Jrd6TdmM4odTL_MinBBoS_ld9X3jsW4/">sheet</a>),
     CC BY-NC 4.0, dates read by Orbit. Satellite element sets from Space-Track.org, United States Space Command
     (USSPACECOM), 18th Space Defense Squadron; orbit-change analysis is Orbit's own. Map element sets from <a href="https://celestrak.org">CelesTrak</a>, GP group "active", from the 18th Space Defense
-    Squadron's GP data; globe by <a href="https://cesium.com/platform/cesiumjs/">CesiumJS</a>, positions by satellite.js. Publicly available information only.</p>
+    Squadron's GP data; rocket bodies and debris from Space-Track.org (USSPACECOM, 18th Space Defense Squadron), under
+    USSPACECOM's blanket approval for basic SSA data, not for operational use; globe by <a href="https://cesium.com/platform/cesiumjs/">CesiumJS</a>, positions by satellite.js. Publicly available information only.</p>
 </footer>
 <script src="search.js"></script>
 <script src="app.js"></script>
