@@ -172,13 +172,16 @@ class Release(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "state.json"
             p.write_text("{}")
-            from orbit import stcat
-            stcat.release_put({stcat.SOURCES_STATE_ASSET: p}, "o/r", gh=gh)
+            from unittest import mock
+            from orbit import geo_region, stcat
+            with mock.patch.object(geo_region, "_swap_in", lambda *a: calls.append(("swap",) + a)):
+                stcat.release_put({stcat.SOURCES_STATE_ASSET: p}, "o/r", gh=gh)
         self.assertEqual(calls[1][:3], ("release", "edit", "catalog"))
         notes = calls[1][-1]
         for credit in ("CC BY 4.0", "USSPACECOM", "CelesTrak SATCAT (T.S. Kelso, celestrak.org)", "Wikidata (CC0)"):
             self.assertIn(credit, notes)
-        self.assertTrue(calls[2][-1].endswith("catalog-sources.json"))
+        self.assertEqual(calls[2][0], "swap")
+        self.assertTrue(calls[2][3].endswith("catalog-sources.json"))
 
 
 class Records(unittest.TestCase):

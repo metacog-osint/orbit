@@ -749,8 +749,9 @@ note, Orbit draws the page.
 one header, one row of page links (the current page marked) and one script, `app.js`, which draws only the cards on
 the page it runs on:
 - `/` Map: the daily lead, tiles, object search and the satellite map (`orbit-2.24`).
-- `/launches`: the launch map, globe and table of GCAT's launches of the last 7 days, and a card pointing to
-  Launch for scheduled launches, closures and the ledger (`orbit-2.32`).
+- `/launches` ("New in orbit" from `orbit-2.33`): the map, globe and table of what GCAT's launches of the last 7
+  days put in orbit, by launch, and a card pointing to Launch for scheduled launches, closures and the ledger
+  (`orbit-2.32`).
 - `/reentries`: reentries of the last 7 days, predicted reentries (TIP) and TIP against the reentry. "Track on the
   globe" opens the launch page's globe with `launches.html?track=re-<NORAD>`.
 - `/catalog`: catalog changes and owner codes, breakups and collisions, the 30-day baseline and archive note.
@@ -796,7 +797,9 @@ requests (log in, the query, log out). It is the account's third GP query, so th
 the update run's watch-list query and `geo.yml`'s GEO region query each also wait for this step, and this step waits
 for both (`spacetrack.FOR_MANEUVER`, `FOR_GEO`, `FOR_DEBRIS`; the check runs after the clear-minute wait, just before
 the query). A run that finds the day already read, or another GP query under an hour old, asks nothing; `catalog.yml`
-starts three times a day, so a skipped start is read at the next. A reply with no usable row keeps the last file.
+starts three times a day, so a skipped start is read at the next. A step before the query makes the same two checks
+and skips the query step when it would ask nothing, so the other two queries wait only for a run that may have asked.
+A reply with no usable row keeps the last file.
 
 Rows take the map's own format (`orbit-sats/1`, the fields of `/data/sats.json`): type `R` or `D` in `type`;
 Space-Track's COUNTRY_CODE read through the catalog's code table (`stcat.COUNTRY_TO_STATE`) to GCAT's state and ISO
@@ -820,7 +823,9 @@ only what is already public or open-licensed goes there. Nothing from Space-Trac
 - GCAT catalog changes (CC BY 4.0): every reading's whole diff (added, removed, changed with field before and after,
   owner changes, late groups; no 50-item cut) as `catalog-changes-<read time>.jsonl.gz` on release `catalog-changes-YYYY-MM`.
   The published lists keep their cut of 50.
-- TIC catalog: `catalog.yml` keeps `catalog-<Monday>.json.gz` once a week on release `catalog-archive-YYYY-MM`.
+- TIC catalog: every day's catalog goes to the private archive (lane `catalog-release`). The public weekly copies
+  `catalog-<Monday>.json.gz` on release `catalog-archive-2026-11` (16, 23 and 30 Nov 2026) stay; no new weekly copy
+  is made from December 2026.
 - Map rocket bodies and debris (`orbit-2.51`): `catalog.yml` keeps `sats-rd-<day>.json.gz` for each day read on
   release `sats-rd-archive-YYYY-MM` (Space-Track basic SSA data, published with the citation).
 - Ended NAVAREA warnings: Cordon is the record (it commits `data/navarea.json` hourly and logs changes in its history
@@ -1045,7 +1050,13 @@ One feed item per move of a listed-role GEO object, updated in place.
 1. **Identity.** `orbit:relocation:<norad>:<estimated start day>`, the same as `subject_id`. The day is the start
    estimated from the first moving set's distance and rate (`geo_tracker.start_estimates`), fixed once that set
    exists; the estimate from the rate change needs a second set and would move the id. A move needs a held stop
-   in Orbit's own sets before it: with none, no item.
+   in Orbit's own sets before it: with none, no item. From `orbit-2.55` (27 Nov 2026, ideas#524) the departure
+   is the stop as the move left it (`geo_tracker.left_stop`): the stop rules join a pause near the stop's
+   longitude to the stop, so a day back under 0.1 deg a day just after the first set over it, seen a run later,
+   moved the last held set and with it the id. Now sets under the line that follow the stop's first set over it,
+   for under 2 days in all, are part of the move. A hold of 2 days or more after it is a stop again: the object is
+   no longer drifting, its item goes, and a later move is a new item. A test pins one id for Luch (Olymp) 2's 2025
+   move at every half day from its first moving set to its stop.
 2. **Steps** (`steps`, each with the sets it rests on): `move_began` (the last held set and the first moving set;
    `last_change` `new` at the first moving set); `braking` (`braking seen`, or `steady` once the stop projection
    holds, which sets `last_change` `changed` at that set); `stopped` (drift under 0.1 deg a day for 2 days, the
@@ -1157,7 +1168,11 @@ uploaded, when:
    took the month as new and rebuilt it from its one reply (reproduced offline: November's 180 sets to 55, exit 0,
    nothing archived because nothing was replaced). The run's message points to the private archive's copies (lanes
    `geo-release` and `geo-reply`), from which a person restores the file before the next run. A month's first run,
-   with no day file of the month on the release yet, still starts its file.
+   with no day file of the month on the release yet, still starts its file. From 3 Dec 2026 the day file counts
+   only if it carries sets of that month: the run reads the newest day file of the month and takes the month as
+   new when none of its objects' newest sets is dated in it. The first run of December 2026 (05:52Z, 1 Dec) wrote
+   day file 2026-12-01 with every newest set from November, so it started no December file, and each later run
+   took December as lost and stopped (1-3 Dec). A day file that carries no objects still counts as started.
 3. **An upload would drop an element set.** Before uploading, the release's copy is downloaded again, and a month
    file that would lose any (NORAD number, epoch) the release holds is refused.
 4. **The private archive copy fails.** Each gp reply goes to the private repository `metacog-osint/tic-archive`
@@ -1167,6 +1182,29 @@ uploaded, when:
 
 `tools/geo_import.py` (the one-off import from Noisefloor) passes no archive, so a re-run cannot replace a file
 the release holds. Tests: `tests/test_geo_region.py`, classes `ReleaseGuard` and `ArchiveCopy`.
+
+**Uploads swap in (`orbit-2.56`, 27 Nov 2026).** `gh release upload --clobber` removes the old copy before it
+uploads the new one, so an upload that failed midway left the release without the file, and from `orbit-2.41` the
+next run stopped until a person restored it. Each file now goes up under a temporary name, `<name>.part` (any
+earlier `.part` of that name is removed first). Only when GitHub lists it whole, at the local file's size, is the
+old copy removed and the `.part` renamed. The release is without the file only between those two short calls.
+At each failure point the release keeps its file:
+- the upload fails or arrives short: the old copy stays, and the next run uploads again;
+- the old copy cannot be removed: it stays, and the `.part` beside it is never read;
+- the rename fails: a whole `.part` is left with no old copy. The next listing (`release_assets`, before
+  `check_new_months` reads it) finishes the rename and logs it, so the month is not taken as lost.
+
+A `.part` that GitHub does not list as wholly uploaded is never renamed in. Tests: class `UploadSwap`.
+
+**The catalog release swaps in too (`orbit-2.59`, 3 Dec 2026).** Release `catalog` had the same gap: an upload
+that failed after `--clobber` removed the old copy left the release without that file. For the decay store
+(`spacetrack-decay.json.gz`) that stops every later catalog run (the release exists but the store does not
+download), so the next run does not rebuild it; a lost `catalog-sources.json` loses the CelesTrak and Wikidata
+read dates and any hold; the catalog, names and shard files are missing from the site until the next due read.
+`stcat.release_put` now swaps each file in the same way (`geo_region._swap_in`), the debris map file included.
+`stcat.release_get` lists the release first (`geo_region.release_assets`), which finishes a whole `.part` left
+by a failed rename, so the run reads on; a listing that fails stops the run, nothing read. The archive copy
+before a due read (`release_copy`) skips `.part` files. Tests: `tests/test_stcat.py`, class `UploadSwap`.
 
 ## GEO two-set rule (`orbit-2.38`, 26 Nov 2026; ideas#252)
 Orbit's rule ("Orbit changes in watched objects") judges an object against its own noise and needs 10 pairs of
@@ -1314,3 +1352,25 @@ The newest Landsat 8/9, Sentinel-2 and Sentinel-1 scene that a public catalogue 
 7. **Never claims** that a place was or was not imaged outside these catalogues, that a due day will be kept or will be
    clear, who asked for a scene or why, or anything fit for planning around imaging. Other imaging satellites,
    commercial and government, are not covered; their "could image" passes are not built.
+8. **Feed** (`orbit-2.58`, 3 Dec 2026). One item per place, `orbit:imaging:<place id>`, observation, tier routine,
+   off-map (the launch items already sit at the site points), requirement OR-PIR-4. It states the newest scene of
+   each catalogue with its time and the scene's own cloud estimate or radar mode, Landsat's next due days from the
+   build day on (or "unknown" with the reason), and item 7's limits. `event_start` is the newest scene's time,
+   `data_as_of` the lane's read. A lane file read more than 72 hours before the build gives no items, so stale due
+   days never reach the feed; the feed's health block carries the lane's state for both catalogues.
+9. **Watchfloor's zones are not places** (checked 3 Dec 2026). Their map points (the suite's `zones.json`, from
+   Watchfloor's catalog) are display points: capitals or cities (Kyiv, Kaliningrad, Havana, Goma, Srinagar), country
+   centres (Sudan, Myanmar, Iran, Venezuela) and open sea (South China Sea, 12N
+   114E). A scene over one says nothing about any site, so none is added. A place still needs item 1.
+
+## Links between Orbit and Launch (`orbit-2.57`, 29 Nov 2026)
+A launch's own record (its time, site, vehicle, closures, schedule and history) is Launch's; what it put in orbit
+is Orbit's. Both name a launch by GCAT's tag (the COSPAR launch id, such as `2026-266`).
+1. **To Launch:** on the launches page, each row's GCAT tag and the map card's "Find it in Launch's history" open
+   that launch's record in Launch's history (`#history?st=launched&q=<tag>&sel=gcat:<tag>`).
+2. **From Launch:** `/?q=<text>` opens the home page with that object search run (at most 80 characters, decoded
+   once). Launch links `/?q=<tag>`, which lists every piece of the launch, and, for the last 7 days, the launch's row
+   on the launches page (`launches.html#launch-<tag>`).
+3. **Nothing read:** the links add no request to either program.
+4. **Page name:** the launches page is "New in orbit" in the page links, with its address unchanged, so older links
+   and `launches.html?track=` from the reentries page still land.

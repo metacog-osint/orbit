@@ -13,7 +13,9 @@ from the reading that first listed it. Items:
   - 30-day counts outside every prior window (orbit-2.49; one item per series, off-map, tier anomaly);
   - GEO relocations of listed-role objects (orbit-2.30, ideas#323): one item per move, updated in place, off-map,
     from the GEO page's tracker (tools/geo_tracker.py). tools/geo_page.py adds them to site/data/feed.geojson after
-    the tracker runs, since the tracker is built after the feed in the same run (relocation_features below).
+    the tracker runs, since the tracker is built after the feed in the same run (relocation_features below);
+  - imaging (orbit-2.58): one item per reviewed place of the imaging lane, off-map, with the newest Landsat,
+    Sentinel-2 and Sentinel-1 scene a public catalogue lists over it and Landsat's next due days (imaging_features).
 Scheduled launches (orbit:upcoming:*, Launch Library 2) left the feed in orbit-2.32: Launch's feed carries them as
 launch:upcoming:* (ideas#69).
 """
@@ -489,7 +491,7 @@ def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str) -> d
     return {"type": "Feature", "geometry": None, "properties": props}
 
 
-RELOCATION_METHOD = "orbit-2.30"
+RELOCATION_METHOD = "orbit-2.55"                 # 2.30, departure as the move left it from 2.55
 RELOCATION_PREFIX = "orbit:relocation:"
 RELOCATION_NOTE = ("Arithmetic on the last public element sets, at the last measured rate: not a forecast, and no "
                    "statement of why the satellite moves or where it is going.")
@@ -596,7 +598,111 @@ def merge_relocations(feed_doc: dict, tracker: dict) -> dict:
 
 # Each item's first source id and the collect lane that reads it. A lane that fails keeps its last good copy in the
 # feed (from_previous), so readers need to know which source was really read on this run.
-SOURCE_LANES = {"gcat-mcdowell": "catalog", "space-track": "maneuver"}
+IMAGING_METHOD = "orbit-2.58"
+IMAGING_MAX_AGE_HOURS = 72   # a lane file older than this (the lane read once a UTC day) gives no items
+SRC_LANDSAT = {
+    "id": "usgs-landsatlook-stac",
+    "publisher": "U.S. Geological Survey",
+    "title": "LandsatLook STAC server, collection landsat-c2l1 (Landsat Collection 2 Level-1 scenes)",
+    "url": "https://landsatlook.usgs.gov/stac-server",
+    "licence": "USGS public domain; credit U.S. Geological Survey",
+    "grade": "A1",
+    "independence_group": "usgs",
+    "source_type": "registry",
+}
+SRC_CDSE = {
+    "id": "cdse-stac",
+    "publisher": "Copernicus Data Space Ecosystem (ESA)",
+    "title": "Copernicus Data Space STAC catalogue, collections sentinel-2-l1c and sentinel-1-grd",
+    "url": "https://stac.dataspace.copernicus.eu/v1/",
+    "licence": "Legal Notice on the use of Copernicus Sentinel Data; credit Copernicus Sentinel data {year}",
+    "grade": "A1",
+    "independence_group": "esa-copernicus",
+    "source_type": "registry",
+}
+IMAGING_SENSORS = (("landsat", "Landsat"), ("sentinel2", "Sentinel-2"), ("sentinel1", "Sentinel-1"))
+
+
+def _scene_words(key: str, s: dict | None) -> str:
+    """One catalogue's newest scene as the item states it: satellite, UTC time, and what the scene itself records."""
+    if not s:
+        return dict(IMAGING_SENSORS)[key] + ": none listed"
+    plat = (s.get("platform") or "").replace("_", " ").title()          # LANDSAT_9, sentinel-2c: Landsat 9, Sentinel-2C
+    when = (s.get("datetime") or "")[:16].replace("T", " ") + " UTC"
+    extra = []
+    if key == "sentinel1":
+        extra += [x for x in (s.get("mode"), s.get("orbit_state")) if x]
+    else:
+        if s.get("cloud_cover") is not None:
+            extra.append(f"scene cloud estimate {s['cloud_cover']:g}%")
+        if key == "landsat" and s.get("sun_elevation") is not None and s["sun_elevation"] <= 0:
+            extra.append("night")
+    return f"{plat} {when}" + (f" ({', '.join(extra)})" if extra else "")
+
+
+def _imaging_item(row: dict, doc: dict, generated: str) -> dict:
+    read_at = doc["read_at"]
+    today = generated[:10]
+    lnext = (row.get("landsat") or {}).get("next") or {}
+    due = [d for d in lnext.get("due") or [] if d["date"] >= today]
+    if lnext.get("status") == "unknown":
+        due_words = f"Landsat next due: unknown ({lnext.get('why', 'not given')})"
+    elif due:
+        due_words = "Landsat next due (USGS's nominal calendar): " + ", ".join(
+            f"{d['date']} {d['platform']} path {d['wrs_path']}" for d in due[:4])
+    else:
+        due_words = "Landsat next due: no day on USGS's nominal calendar in the days read"
+    last = {k: (row.get(k) or {}).get("last_acquired") for k, _ in IMAGING_SENSORS}
+    times = sorted(s["datetime"] for s in last.values() if s and s.get("datetime"))
+    newest = (times[-1][:19] + "Z") if times else None
+    year = read_at[:4]
+    props = {
+        **_base(generated, 36),
+        "id": f"orbit:imaging:{row['id']}",
+        "subject_id": f"orbit:imaging:{row['id']}",
+        "event_start": newest or read_at,
+        **_change("changed", newest, generated),
+        "title": (f"{row['name']}: newest Landsat, Sentinel-2 and Sentinel-1 scenes listed"
+                  + (f"; Landsat next due {due[0]['date']}" if due else "")),
+        "summary": ("Newest scene each public catalogue lists over the place's point in the last "
+                    f"{doc.get('lookback_days', 32)} days (read {read_at}): "
+                    + "; ".join(_scene_words(k, last[k]) for k, _ in IMAGING_SENSORS)
+                    + f". {due_words}. Sentinel planned dates are not given. These are USGS LandsatLook and "
+                    "Copernicus Data Space catalogue listings only: they say nothing about imaging outside these "
+                    "catalogues or by other satellites, a due day is a nominal calendar day, not a promise of a scene "
+                    "or a clear sky, and nothing here says who asked for a scene or why. Not for planning."),
+        "data_as_of": read_at,
+        "countries": _countries(row.get("country")),
+        **({"place_basis": "location"} if _countries(row.get("country")) else {}),
+        "requirement_ids": ["OR-PIR-4"],
+        "coverage_fraction": 1.0,
+        "precision_class": "none",
+        "method_version": IMAGING_METHOD,
+        "measures": {
+            **{f"{k}_scenes_listed": (row.get(k) or {}).get("scenes_listed", 0) for k, _ in IMAGING_SENSORS},
+            **{f"{k}_last": (last[k] or {}).get("datetime") for k, _ in IMAGING_SENSORS},
+            "landsat_next_status": lnext.get("status"),
+            "landsat_next_due": due[0]["date"] if due else None,
+        },
+        "visual": {"type": "table", "url": f"{SITE}/imaging"},
+        "sources": [{**SRC_LANDSAT, "accessed_at": read_at},
+                    {**SRC_CDSE, "licence": SRC_CDSE["licence"].format(year=year), "accessed_at": read_at}],
+    }
+    return {"type": "Feature", "geometry": None, "properties": props}
+
+
+def imaging_features(doc: dict | None, generated: str) -> list[dict]:
+    """One off-map item per place of the imaging lane's file (orbit-2.58), when the file was read in the last
+    IMAGING_MAX_AGE_HOURS; an older file gives none, so stale due days never reach the feed."""
+    if not doc or not doc.get("read_at") or not doc.get("places"):
+        return []
+    if _dt(generated) - _dt(doc["read_at"]) > timedelta(hours=IMAGING_MAX_AGE_HOURS):
+        return []
+    return [_imaging_item(row, doc, generated) for row in doc["places"]]
+
+
+SOURCE_LANES = {"gcat-mcdowell": "catalog", "space-track": "maneuver", "usgs-landsatlook-stac": "imaging",
+                "cdse-stac": "imaging"}
 
 
 def source_health(snap: dict, features: list | None = None) -> dict:
@@ -640,7 +746,7 @@ def source_health(snap: dict, features: list | None = None) -> dict:
     return out
 
 
-def build_feed(snap: dict) -> dict:
+def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
     generated = snap["generated_at"]
     now = _dt(generated)
     cat_at = ((snap.get("lanes") or {}).get("catalog") or {}).get("fetched_at") or generated
@@ -672,6 +778,11 @@ def build_feed(snap: dict) -> dict:
         features.append(_maneuver_item(e, generated, man.get("read_at") or generated, man["attribution"]))
     credit = (". Satellite element sets from Space-Track.org, United States Space Command (USSPACECOM), 18th Space "
               "Defense Squadron; orbit-change analysis is Orbit's own" if man.get("events") else "")  # disclaimer section 4
+    imaged = imaging_features(imaging_doc, generated)
+    features += imaged
+    if imaged:
+        credit += (". Scene listings: U.S. Geological Survey (Landsat); Copernicus Sentinel data "
+                   + imaging_doc["read_at"][:4])
 
     return {
         "type": "FeatureCollection",
@@ -683,7 +794,9 @@ def build_feed(snap: dict) -> dict:
         "method_version": METHOD,
         "licence": "GCAT data CC BY 4.0 (J. McDowell, planet4589.org/space/gcat)" + (
                        "; Space-Track element sets redistributed under USSPACECOM's blanket approval for basic SSA "
-                       "data, with citation" if man.get("events") else ""),
+                       "data, with citation" if man.get("events") else "") + (
+                       "; Landsat scene listings USGS public domain; Sentinel scene listings under the Legal Notice "
+                       "on the use of Copernicus Sentinel Data" if imaged else ""),
         "attribution": "Orbit, The Intelligence Company. Data from GCAT (J. McDowell, planet4589.org/space/gcat)" + credit,
         "language_key": LANGUAGE_KEY,
         "health": source_health(snap, features),

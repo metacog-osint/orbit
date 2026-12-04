@@ -72,9 +72,16 @@ jobs:
       # The satellite map's rocket bodies and debris (orbit/debrismap.py, orbit-2.51): one Space-Track GP query a UTC
       # day, the account's third GP query. It waits for the update run's and geo.yml's (spacetrack.FOR_DEBRIS), and they
       # wait for this step by its name, so the name is held in orbit/spacetrack.py (CATALOG_STEP); rename both together.
-      # Not due or not clear: a notice, and the last file stays on release `catalog`.
-      - name: Rocket bodies and debris (Space-Track GP, once a day)
+      # Not due or not clear: a notice, and the last file stays on release `catalog`. The first step decides, so the
+      # query step is skipped when it would ask nothing: the other two count it only when it was not skipped.
+      - name: Is the rocket-body and debris read due and clear (no Space-Track request)
+        id: debris
         if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/orbit.py debris-gp --check
+      - name: Rocket bodies and debris (Space-Track GP, once a day)
+        if: ${{ !cancelled() && steps.debris.outputs.ask == 'yes' }}
         env:
           GH_TOKEN: ${{ github.token }}
           SPACETRACK_IDENTITY: ${{ secrets.SPACETRACK_IDENTITY }}

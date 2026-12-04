@@ -1,6 +1,10 @@
 """Names registered with the United Nations (orbit/unregister.py, method orbit-2.50). Offline. The replies here are
 written by hand in the Online Index's shape, with only the fields Orbit reads; no register reply is stored."""
+import contextlib
+import importlib.util
+import io
 import json
+import sys
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -104,6 +108,37 @@ class Lookup(unittest.TestCase):
     def test_another_objects_record_is_not_taken(self):
         got = un.lookup(["2014-058A"], None, getter=lambda u: reply(values()), now=NOW)
         self.assertEqual(got[0]["records"], [])
+
+
+class FindUn(unittest.TestCase):
+    def run_find(self, query, *rows):
+        sys.path.insert(0, str(ROOT / "tools"))
+        try:
+            import orbit as cli_pkg  # noqa: F401  (the package, not the tool)
+            spec = importlib.util.spec_from_file_location("orbit_tool", ROOT / "tools" / "orbit.py")
+            tool = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(tool)
+        finally:
+            sys.path.remove(str(ROOT / "tools"))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = tool.find_un(query, getter=lambda url: reply(*rows), cache_dir=False)
+        return rc, out.getvalue()
+
+    def test_prints_the_registered_name_and_document(self):
+        rc, text = self.run_find("2008-065a", values())
+        self.assertEqual(rc, 0)
+        for part in ("HOT BIRD 9", "France (for Eutelsat)", "ST/SG/SER.E/563", un.SITE + DOC):
+            self.assertIn(part, text)
+
+    def test_other_name_is_named_as_not_registered(self):
+        rc, text = self.run_find("2008-065A", values(**{"object.nameOfSpaceObjectO_s1": "",
+                                                        "object.nameOfSpaceObjectIno_s1": "Luch"}))
+        self.assertEqual(rc, 1)
+        self.assertIn("Luch (not as registered)", text)
+
+    def test_a_name_is_not_a_cospar_id(self):
+        self.assertEqual(self.run_find("hot bird")[0], 2)
 
 
 class Entries(unittest.TestCase):
