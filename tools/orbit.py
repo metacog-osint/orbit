@@ -1328,7 +1328,7 @@ def catalog_release(data_dir: Path, clear_hold: str | None = None) -> int:
           f"{catshards.RULES_ASSET}, {stcat.DECAY_ASSET}, {stcat.STATE_ASSET} and "
           f"{stcat.SOURCES_STATE_ASSET} to release {stcat.RELEASE}.")
     # Private archive: the files just uploaded, so the archive holds every day's catalog (the release keeps only the
-    # newest, the weekly copy below one a week). A failure fails the run after the live files are up; the next due
+    # newest). A failure fails the run after the live files are up; the next due
     # run's copy of the release, before it replaces anything, then keeps them.
     failed = False
     try:
@@ -1336,15 +1336,8 @@ def catalog_release(data_dir: Path, clear_hold: str | None = None) -> int:
     except RuntimeError as exc:
         print(f"::error::{exc}")
         failed = True
-    # retention (18 Nov 2026): the catalog is replaced every build, so keep one dated copy a week (already public on
-    # release `catalog`); a failure fails the run, after the live files are up
-    try:
-        wk = retention.upload_catalog_week(out, datetime.now(timezone.utc).date(), repo)
-    except RuntimeError as exc:
-        print(f"::error::{exc}")
-        return 1
-    if wk:
-        print(f"Kept the weekly copy {wk[0]}.")
+    # The weekly public copy (release catalog-archive-YYYY-MM, 16-30 Nov 2026) is no longer made: the private
+    # archive above keeps every day's catalog, and the November copies stay public.
     return 1 if refused or failed else 0
 
 

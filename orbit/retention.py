@@ -10,7 +10,9 @@ anything, and an upload that fails raises (the workflow step fails loudly, after
 
   catalog-changes-YYYY-MM   catalog-changes-<fetch stamp>.jsonl.gz, the whole per-object diff of one GCAT reading
   archive-YYYY-MM           archive-YYYY-MM-DD.json.gz, Orbit's daily archive as published on that day (first run of the day)
-  catalog-archive-YYYY-MM   catalog-YYYY-MM-DD.json.gz, the TIC catalog copied weekly (the ISO week's Monday names it)
+  catalog-archive-YYYY-MM   catalog-YYYY-MM-DD.json.gz, the TIC catalog copied weekly (the ISO week's Monday names it);
+                            made for 16-30 Nov 2026 only, since the private archive (lane catalog-release) keeps
+                            every day's catalog. upload_catalog_week is kept for those releases' format.
   sats-rd-archive-YYYY-MM   sats-rd-YYYY-MM-DD.json.gz, the map's rocket bodies and debris as read that day (orbit-2.51)
 """
 from __future__ import annotations

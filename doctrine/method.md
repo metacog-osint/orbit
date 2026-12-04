@@ -773,7 +773,9 @@ only what is already public or open-licensed goes there. Nothing from Space-Trac
 - GCAT catalog changes (CC BY 4.0): every reading's whole diff (added, removed, changed with field before and after,
   owner changes, late groups; no 50-item cut) as `catalog-changes-<read time>.jsonl.gz` on release `catalog-changes-YYYY-MM`.
   The published lists keep their cut of 50.
-- TIC catalog: `catalog.yml` keeps `catalog-<Monday>.json.gz` once a week on release `catalog-archive-YYYY-MM`.
+- TIC catalog: every day's catalog goes to the private archive (lane `catalog-release`). The public weekly copies
+  `catalog-<Monday>.json.gz` on release `catalog-archive-2026-11` (16, 23 and 30 Nov 2026) stay; no new weekly copy
+  is made from December 2026.
 - Map rocket bodies and debris (`orbit-2.51`): `catalog.yml` keeps `sats-rd-<day>.json.gz` for each day read on
   release `sats-rd-archive-YYYY-MM` (Space-Track basic SSA data, published with the citation).
 - Ended NAVAREA warnings: Cordon is the record (it commits `data/navarea.json` hourly and logs changes in its history
