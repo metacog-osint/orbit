@@ -748,7 +748,9 @@ requests (log in, the query, log out). It is the account's third GP query, so th
 the update run's watch-list query and `geo.yml`'s GEO region query each also wait for this step, and this step waits
 for both (`spacetrack.FOR_MANEUVER`, `FOR_GEO`, `FOR_DEBRIS`; the check runs after the clear-minute wait, just before
 the query). A run that finds the day already read, or another GP query under an hour old, asks nothing; `catalog.yml`
-starts three times a day, so a skipped start is read at the next. A reply with no usable row keeps the last file.
+starts three times a day, so a skipped start is read at the next. A step before the query makes the same two checks
+and skips the query step when it would ask nothing, so the other two queries wait only for a run that may have asked.
+A reply with no usable row keeps the last file.
 
 Rows take the map's own format (`orbit-sats/1`, the fields of `/data/sats.json`): type `R` or `D` in `type`;
 Space-Track's COUNTRY_CODE read through the catalog's code table (`stcat.COUNTRY_TO_STATE`) to GCAT's state and ISO
@@ -772,7 +774,9 @@ only what is already public or open-licensed goes there. Nothing from Space-Trac
 - GCAT catalog changes (CC BY 4.0): every reading's whole diff (added, removed, changed with field before and after,
   owner changes, late groups; no 50-item cut) as `catalog-changes-<read time>.jsonl.gz` on release `catalog-changes-YYYY-MM`.
   The published lists keep their cut of 50.
-- TIC catalog: `catalog.yml` keeps `catalog-<Monday>.json.gz` once a week on release `catalog-archive-YYYY-MM`.
+- TIC catalog: every day's catalog goes to the private archive (lane `catalog-release`). The public weekly copies
+  `catalog-<Monday>.json.gz` on release `catalog-archive-2026-11` (16, 23 and 30 Nov 2026) stay; no new weekly copy
+  is made from December 2026.
 - Map rocket bodies and debris (`orbit-2.51`): `catalog.yml` keeps `sats-rd-<day>.json.gz` for each day read on
   release `sats-rd-archive-YYYY-MM` (Space-Track basic SSA data, published with the citation).
 - Ended NAVAREA warnings: Cordon is the record (it commits `data/navarea.json` hourly and logs changes in its history
@@ -1115,7 +1119,11 @@ uploaded, when:
    took the month as new and rebuilt it from its one reply (reproduced offline: November's 180 sets to 55, exit 0,
    nothing archived because nothing was replaced). The run's message points to the private archive's copies (lanes
    `geo-release` and `geo-reply`), from which a person restores the file before the next run. A month's first run,
-   with no day file of the month on the release yet, still starts its file.
+   with no day file of the month on the release yet, still starts its file. From 3 Dec 2026 the day file counts
+   only if it carries sets of that month: the run reads the newest day file of the month and takes the month as
+   new when none of its objects' newest sets is dated in it. The first run of December 2026 (05:52Z, 1 Dec) wrote
+   day file 2026-12-01 with every newest set from November, so it started no December file, and each later run
+   took December as lost and stopped (1-3 Dec). A day file that carries no objects still counts as started.
 3. **An upload would drop an element set.** Before uploading, the release's copy is downloaded again, and a month
    file that would lose any (NORAD number, epoch) the release holds is refused.
 4. **The private archive copy fails.** Each gp reply goes to the private repository `metacog-osint/tic-archive`
@@ -1138,6 +1146,16 @@ At each failure point the release keeps its file:
   `check_new_months` reads it) finishes the rename and logs it, so the month is not taken as lost.
 
 A `.part` that GitHub does not list as wholly uploaded is never renamed in. Tests: class `UploadSwap`.
+
+**The catalog release swaps in too (`orbit-2.59`, 3 Dec 2026).** Release `catalog` had the same gap: an upload
+that failed after `--clobber` removed the old copy left the release without that file. For the decay store
+(`spacetrack-decay.json.gz`) that stops every later catalog run (the release exists but the store does not
+download), so the next run does not rebuild it; a lost `catalog-sources.json` loses the CelesTrak and Wikidata
+read dates and any hold; the catalog, names and shard files are missing from the site until the next due read.
+`stcat.release_put` now swaps each file in the same way (`geo_region._swap_in`), the debris map file included.
+`stcat.release_get` lists the release first (`geo_region.release_assets`), which finishes a whole `.part` left
+by a failed rename, so the run reads on; a listing that fails stops the run, nothing read. The archive copy
+before a due read (`release_copy`) skips `.part` files. Tests: `tests/test_stcat.py`, class `UploadSwap`.
 
 ## GEO two-set rule (`orbit-2.38`, 26 Nov 2026; ideas#252)
 Orbit's rule ("Orbit changes in watched objects") judges an object against its own noise and needs 10 pairs of
@@ -1285,6 +1303,16 @@ The newest Landsat 8/9, Sentinel-2 and Sentinel-1 scene that a public catalogue 
 7. **Never claims** that a place was or was not imaged outside these catalogues, that a due day will be kept or will be
    clear, who asked for a scene or why, or anything fit for planning around imaging. Other imaging satellites,
    commercial and government, are not covered; their "could image" passes are not built.
+8. **Feed** (`orbit-2.58`, 3 Dec 2026). One item per place, `orbit:imaging:<place id>`, observation, tier routine,
+   off-map (the launch items already sit at the site points), requirement OR-PIR-4. It states the newest scene of
+   each catalogue with its time and the scene's own cloud estimate or radar mode, Landsat's next due days from the
+   build day on (or "unknown" with the reason), and item 7's limits. `event_start` is the newest scene's time,
+   `data_as_of` the lane's read. A lane file read more than 72 hours before the build gives no items, so stale due
+   days never reach the feed; the feed's health block carries the lane's state for both catalogues.
+9. **Watchfloor's zones are not places** (checked 3 Dec 2026). Their map points (the suite's `zones.json`, from
+   Watchfloor's catalog) are display points: capitals or cities (Kyiv, Kaliningrad, Havana, Goma, Srinagar), country
+   centres (Sudan, Myanmar, Iran, Venezuela) and open sea (South China Sea, 12N
+   114E). A scene over one says nothing about any site, so none is added. A place still needs item 1.
 
 ## Links between Orbit and Launch (`orbit-2.57`, 29 Nov 2026)
 A launch's own record (its time, site, vehicle, closures, schedule and history) is Launch's; what it put in orbit

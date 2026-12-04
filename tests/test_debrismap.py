@@ -92,6 +92,30 @@ class DebrisMap(unittest.TestCase):
                 debrismap.pull(Path(tmp), ("u", "p"), NOW, client=c, wait=lambda: 0, busy=lambda t: "GEO run busy")
             self.assertEqual(c.requests, 0)
 
+    def test_a_run_that_would_ask_nothing_says_so_before_the_query_step(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(debrismap.blocked(Path(tmp), NOW, busy=lambda t: None))
+            self.assertEqual(debrismap.blocked(Path(tmp), NOW, busy=lambda t: "GEO run busy"), "GEO run busy")
+            debrismap.pull(Path(tmp), ("u", "p"), NOW, client=FakeClient([gp(1)]), wait=lambda: 0, busy=lambda t: None)
+            self.assertIn("today", debrismap.blocked(Path(tmp), datetime.now(timezone.utc), busy=lambda t: None))
+        wf = (ROOT / ".github" / "workflows" / "catalog.yml").read_text(encoding="utf-8")
+        step = wf.split(f"- name: {debrismap.STEP}")[1].split("- name:")[0]
+        self.assertIn("steps.debris.outputs.ask == 'yes'", step)
+        self.assertIn("debris-gp --check", wf.split(f"- name: {debrismap.STEP}")[0])
+
+    def test_a_skipped_query_step_is_not_a_gp_query(self):
+        def jobs(conclusion):   # the shape of GitHub's replies for catalog run 46042338561
+            def get(url):
+                if url == spacetrack.CATALOG_RUNS:
+                    return {"workflow_runs": [{"id": 46042338561, "status": "completed", "jobs_url": "jobs",
+                                               "run_started_at": "2026-11-27T17:35:00Z"}]}
+                return {"jobs": [{"steps": [{"name": debrismap.STEP, "conclusion": conclusion,
+                                             "completed_at": "2026-11-27T17:36:43Z"}]}]}
+            return get
+        at = datetime(2026, 11, 27, 18, 2, 40, tzinfo=timezone.utc)
+        self.assertIsNone(spacetrack.shared_gp_busy(at, jobs("skipped"), (spacetrack.CATALOG,)))
+        self.assertIn("under an hour ago", spacetrack.shared_gp_busy(at, jobs("success"), (spacetrack.CATALOG,)))
+
     def test_an_empty_reply_keeps_the_last_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(RuntimeError):

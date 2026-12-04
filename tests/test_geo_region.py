@@ -392,6 +392,32 @@ class ReleaseGuard(unittest.TestCase):
         self.assertFalse(self.rel.path(dec).exists())
         self.assertIn("geo-elements-2026-12.json.gz not on the release", self.log)
 
+    def test_a_month_whose_first_day_file_has_no_sets_of_it_starts_its_file(self):
+        # 1 Dec 2026: the run at 05:52Z wrote day file 2026-12-01, but its newest sets were all from November, so it
+        # started no December file. Every later run took December as lost and stopped (1-3 Dec).
+        GpReply.day = "2026-11-30"
+        self.assertEqual(self.run_geo("2026-12-01"), 0)
+        dec = G.elements_name("2026-12")
+        self.assertFalse(self.rel.path(dec).exists())
+        self.assertTrue(self.rel.path("2026-12-01.geo-region.json").exists())
+        GpReply.day = "2026-12-01"
+        self.NOW = datetime(2026, 11, 26, 15, 20, tzinfo=timezone.utc)
+        self.assertEqual(self.run_geo("2026-12-01"), 0)
+        self.assertEqual(len(self.held_sets(dec)), 55)
+
+    def test_day_file_months(self):
+        d = self.tmp / "days"
+        d.mkdir()
+        G.region_file(str(d), "2026-11-25", {}, [], {})
+        self.assertIsNone(G.day_file_months(str(d / "2026-11-25.geo-region.json")))
+
+    def test_check_new_months_reads_the_newest_day_file(self):
+        dec_day = {"2026-12-01.geo-region.json": 10}
+        G.check_new_months(["2026-12"], dec_day, "2026-12-01", lambda n: {"2026-11"})   # no December sets: new
+        for got in ({"2026-11", "2026-12"}, None):
+            with self.assertRaisesRegex(G.ReleaseError, "holds day files of that month"):
+                G.check_new_months(["2026-12"], dec_day, "2026-12-01", lambda n, got=got: got)
+
     def test_check_new_months(self):
         nov_day = {"2026-11-25.geo-region.json": 10}
         G.check_new_months(["2026-11"], {}, "2026-11-26")                        # no day file of the month: new

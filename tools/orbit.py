@@ -606,7 +606,9 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
             raise SystemExit("No data/snapshot.json. Run `python tools/orbit.py collect` first; "
                              "Orbit does not build from made-up data.")
         snapshot = json.loads(snap_path.read_text(encoding="utf-8"))
-    feed_doc = feed.build_feed(snapshot)
+    imaging_path = root / "data" / IMAGING   # the imaging lane's file: one feed item per place (orbit-2.58)
+    imaging_doc = json.loads(imaging_path.read_text(encoding="utf-8")) if imaging_path.exists() else None
+    feed_doc = feed.build_feed(snapshot, imaging_doc)
 
     def dump(obj) -> str:
         return json.dumps(obj, indent=2, ensure_ascii=False) + "\n"
@@ -1067,7 +1069,11 @@ def _geo_pull(day: str, out: Path, upload: bool, getter) -> int:
     months = sorted({r["EPOCH"][:7] for r in records if (r.get("EPOCH") or "") >= geo_region.HISTORY_START})
     if upload:
         held = geo_region.release_assets({geo_region.tag_for(geo_region.elements_name(m)) for m in months})
-        geo_region.check_new_months(months, held, day)
+        def day_months(name):  # the epoch months a day file on the release carries (check_new_months)
+            with tempfile.TemporaryDirectory(prefix="geo-day-") as tmp:
+                geo_region.release_get([name], tmp, held=held)
+                return geo_region.day_file_months(os.path.join(tmp, name))
+        geo_region.check_new_months(months, held, day, day_months)
         geo_region.release_get([geo_region.elements_name(m) for m in months], str(out), held=held)
     summary, paths = geo_region.pull(day, str(out), records, active, fetched)
     print(f"{day}: {summary['objects']} objects near GEO; zone {summary['zone']}, graveyard {summary['graveyard']}; "
@@ -1260,7 +1266,12 @@ def catalog_release(data_dir: Path, clear_hold: str | None = None) -> int:
     before a due read (a failure stops the run, nothing read), and the files uploaded."""
     repo = os.environ.get("GITHUB_REPOSITORY", geo_region.REPO)
     held = stcat.release_exists(repo)
-    if held and stcat.DECAY_ASSET not in stcat.release_get(data_dir, repo):
+    try:
+        got_held = stcat.release_get(data_dir, repo) if held else []
+    except RuntimeError as exc:
+        print(f"::error::{exc}; not reading")
+        return 1
+    if held and stcat.DECAY_ASSET not in got_held:
         print(f"::error::release {stcat.RELEASE} exists but {stcat.DECAY_ASSET} did not download; not reading")
         return 1
     if clear_hold:  # a person cleared it (workflow_dispatch input): saved now, read at the next Space-Track read
@@ -1317,7 +1328,7 @@ def catalog_release(data_dir: Path, clear_hold: str | None = None) -> int:
           f"{catshards.RULES_ASSET}, {stcat.DECAY_ASSET}, {stcat.STATE_ASSET} and "
           f"{stcat.SOURCES_STATE_ASSET} to release {stcat.RELEASE}.")
     # Private archive: the files just uploaded, so the archive holds every day's catalog (the release keeps only the
-    # newest, the weekly copy below one a week). A failure fails the run after the live files are up; the next due
+    # newest). A failure fails the run after the live files are up; the next due
     # run's copy of the release, before it replaces anything, then keeps them.
     failed = False
     try:
@@ -1325,27 +1336,28 @@ def catalog_release(data_dir: Path, clear_hold: str | None = None) -> int:
     except RuntimeError as exc:
         print(f"::error::{exc}")
         failed = True
-    # retention (18 Nov 2026): the catalog is replaced every build, so keep one dated copy a week (already public on
-    # release `catalog`); a failure fails the run, after the live files are up
-    try:
-        wk = retention.upload_catalog_week(out, datetime.now(timezone.utc).date(), repo)
-    except RuntimeError as exc:
-        print(f"::error::{exc}")
-        return 1
-    if wk:
-        print(f"Kept the weekly copy {wk[0]}.")
+    # The weekly public copy (release catalog-archive-YYYY-MM, 16-30 Nov 2026) is no longer made: the private
+    # archive above keeps every day's catalog, and the November copies stay public.
     return 1 if refused or failed else 0
 
 
-def debris_release(data_dir: Path) -> int:
+def debris_release(data_dir: Path, check: bool = False) -> int:
     """Workflow catalog.yml, its own step (debrismap.STEP): the map's rocket bodies and debris, one Space-Track GP query
     a UTC day when the account is clear, uploaded to release `catalog` with a dated copy. Not due or not clear: exit 0
-    with a note, the last file staying up."""
+    with a note, the last file staying up.
+    `check`: ask nothing; write ask=yes or ask=no to the step's outputs, which the query step's `if:` reads."""
     from orbit import debrismap
     repo = os.environ.get("GITHUB_REPOSITORY", geo_region.REPO)
     local = data_dir / debrismap.LOCAL
     local.parent.mkdir(parents=True, exist_ok=True)
     stcat._gh("release", "download", stcat.RELEASE, "-R", repo, "-p", debrismap.ASSET, "-O", str(local), "--clobber")
+    if check:
+        why = debrismap.blocked(data_dir)
+        if why:
+            print(f"::notice::Rocket bodies and debris not read: {why}")
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            out.write(f"ask={'no' if why else 'yes'}\n")
+        return 0
     cred = spacetrack.credentials(ROOT)
     if not cred:
         print("No Space-Track credentials.")
@@ -1416,6 +1428,7 @@ def main(argv=None) -> int:
     dg = sub.add_parser("debris-gp", help="the map's rocket bodies and debris: one Space-Track GP query a UTC day, "
                                           "uploaded to release `catalog` (workflow catalog.yml, GitHub only)")
     dg.add_argument("--data", default=str(ROOT / "data"))
+    dg.add_argument("--check", action="store_true", help="ask nothing: write ask=yes|no to $GITHUB_OUTPUT")
     cs = sub.add_parser("catalog-sources", help="CelesTrak SATCAT (daily at most) and Wikidata (weekly) for the "
                                                 "catalog, each only when due; local (build step 4)")
     cs.add_argument("--data", default=str(ROOT / "data"))
@@ -1443,7 +1456,7 @@ def main(argv=None) -> int:
         return (catalog_release(Path(args.data), args.clear_hold) if args.release
                 else spacetrack_catalog(Path(args.data)))
     if args.cmd == "debris-gp":
-        return debris_release(Path(args.data))
+        return debris_release(Path(args.data), args.check)
     if args.cmd == "catalog-sources":
         return catalog_sources(Path(args.data), args.clear_hold)
     if args.cmd == "catalog":
