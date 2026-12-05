@@ -13,7 +13,7 @@ Space-Track's rules (space-track.org/documentation, read 14 and 17 Nov 2026; orb
     for the other two (spacetrack.FOR_DEBRIS, FOR_MANEUVER, FOR_GEO) and this one skips the run when either is under
     an hour old. catalog.yml starts three times a day, so a skipped run is read at the next.
   - Basic SSA data may be redistributed under USSPACECOM's blanket approval, conditioned on citation: CITATION,
-    the disclaimer's wording (doctrine/spacetrack-disclaimer.md section 3).
+    the wording in doctrine/spacetrack-disclaimer.md section 5.
 A run makes three requests (log in, the GP query, log out), 2.5 s apart. Only objects on orbit (no decay date) with an
 element set from the last 30 days, and only the columns the map draws (predicates), so the reply stays small.
 Standard library only."""

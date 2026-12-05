@@ -37,7 +37,8 @@ NOTES = {
     "sats-rd-archive": "Daily dated copies of the satellite map's rocket bodies and debris (sats-rd.json.gz on release "
                        "`catalog`, schema orbit-sats/1), one per Space-Track read. Element sets: Space-Track.org, "
                        "United States Space Command (USSPACECOM), 18th Space Defense Squadron, redistributed under "
-                       "USSPACECOM's blanket approval for basic SSA data. Not for operational use.",
+                       "USSPACECOM's blanket approval for basic SSA data. Not reviewed or endorsed by USSPACECOM. Not for "
+                       "operational use.",
 }
 
 
