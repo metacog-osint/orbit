@@ -421,6 +421,11 @@ def hygiene(objs: list[dict]) -> dict:
 BASE_WINDOW_DAYS = 30   # the recent window
 BASE_PRIOR_WINDOWS = 24  # the 24 windows of 30 days before it: about two years
 BASE_TOP_OPERATORS = 25
+# Series whose newest window GCAT fills in late (orbit-2.61): payloads are added and reentries dated as GCAT learns
+# of them. Measured 18 Nov-6 Dec 2026, the newest reentry window was 10-15% short when first read and still filling
+# 18 days on, so a count under every prior window there reads "filling", never "below". Judged on the high side only,
+# as the feed already does (method "Anomalies", "Which side").
+BASE_LAGGED = ("payloads_by_owner", "reentries_all", "reentries_by_owner")
 
 
 def _windows(today: date, window: int = BASE_WINDOW_DAYS, prior: int = BASE_PRIOR_WINDOWS) -> list[tuple[date, date]]:
@@ -481,6 +486,14 @@ def _rows(series: dict[str, list[int]], label) -> list[dict]:
     return rows
 
 
+def _filling(rows: list[dict]) -> list[dict]:
+    """A lagged series (BASE_LAGGED): a recent count under every prior window reads 'filling', not 'below'."""
+    for r in rows:
+        if r["position"] == "below":
+            r["position"] = "filling"
+    return rows
+
+
 def baseline(launch_rows: list[dict], objs: list[dict], orgs: dict, today: date) -> dict:
     """Launch cadence per launching country and per launch agency, payloads launched per owner and reentries per
     owner: the last 30 days against each of the 24 windows of 30 days before them, from GCAT's own history.
@@ -530,9 +543,9 @@ def baseline(launch_rows: list[dict], objs: list[dict], orgs: dict, today: date)
         "launches_all": total(all_launches),
         "launches_by_country": _rows(_series(by_country, wins), country),
         "launches_by_agency": ag,
-        "payloads_by_owner": _rows(_series(payloads, wins), owner)[:30],
-        "reentries_all": total(reentries),
-        "reentries_by_owner": _rows(_series(reentries, wins), owner)[:20],
+        "payloads_by_owner": _filling(_rows(_series(payloads, wins), owner)[:30]),
+        "reentries_all": _filling(total(reentries)),
+        "reentries_by_owner": _filling(_rows(_series(reentries, wins), owner)[:20]),
         "breakups_all": total(breakups),  # GCAT E and C by date (orbit-2.49): the record a breakup item cites
     }
 

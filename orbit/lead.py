@@ -246,6 +246,8 @@ def launches(snap: dict, now: datetime) -> dict | None:
 
 
 def baseline(snap: dict) -> dict | None:
+    """Launches or reentries in the newest 30-day window outside every prior window. A reentry count under them
+    reads 'filling' in gcat.baseline (GCAT dates reentries late, orbit-2.61) and is not a line."""
     b = snap.get("baseline") or {}
     out = []
     for key, noun in (("reentries_all", "reentries"), ("launches_all", "orbital launches")):
@@ -257,8 +259,10 @@ def baseline(snap: dict) -> dict | None:
                        f"({r['prior_min']}-{r['prior_max']}, median {r['prior_median']:g})")
     if not out:
         return None
+    end = (b.get("recent") or [None, None])[1]
+    head = ["The 30 days to ", {"d": end}, ": "] if end else ["The last 30 days: "]
     return {"kind": "baseline", "href": "#baseline", "source": SOURCES["baseline"],
-            "parts": ["The last 30 days: " + "; ".join(out) + "."]}
+            "parts": head + ["; ".join(out) + "."]}
 
 
 def gaps(snap: dict) -> dict | None:
