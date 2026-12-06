@@ -382,6 +382,17 @@ inclination"). `orbit-2.47` removes few of these: the off sets come several in a
    13 and 15 Nov copies GCAT added no reentry dated 17 Oct-12 Nov (80 then, 76 now); the 82 recent ones are spread
    at 2-3 a day across the window rather than thinning toward today; and the four windows before it (139, 123, 119,
    137) are not low. A lag of weeks or more is not ruled out.
+   **Measured, `orbit-2.61` (6 Dec 2026).** The daily archive's 19 published reentry counts (18 Nov-6 Dec 2026)
+   against one GCAT copy of 6 Dec, which gives today's live count exactly: the newest window was short by a median of
+   11 (about 10-15% of 96-117) when first read, the window ending 18 Nov by 21 (87 then, 108 eighteen days later),
+   and no window reached 95% of its 6 Dec count within the 18 days measured. Today's copy has 0-3 reentries a day
+   for 1-6 Dec against a two-year mean of 5.6. Ending the window earlier doesn't help: on the 6 Dec copy the windows
+   ending 14 and 21 days back still sat under every prior window, and those may still be filling. So from
+   `orbit-2.61` payloads and reentries are judged on the high side only, in the card and the lead as in the feed
+   (`gcat.BASE_LAGGED`): a count under every prior window reads `filling` ("under all 24 so far; GCAT is still
+   listing this window"), never `below`, and the lead prints no line for it. Launches keep both sides. The lead
+   names the window's last day ("The 30 days to <date>"); the card names both ends. The rule's own flag rate
+   (`_flag_rates`) is unchanged; the low side of a lagged series is no longer used anywhere.
 4. **Not from GCAT:** catalog additions by date of cataloging (GCAT keeps no such date) and Orbit's own counts
    (listed orbit changes per object, warnings per area). Those come from Orbit's own daily archive (below, from
    `orbit-2.11`), with baselines after 90 days of it.

@@ -392,6 +392,7 @@
     function where(r) {
       if (r.position === "above") return "above all " + r.prior_windows;
       if (r.position === "below") return "below all " + r.prior_windows;
+      if (r.position === "filling") return "under all " + r.prior_windows + " so far; GCAT is still listing this window";
       return r.windows_at_or_above + " of " + r.prior_windows + " as high or higher";
     }
     function spark(series) {  // the 24 windows then the last 30 days, as small bars; the text carries the numbers
