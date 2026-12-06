@@ -140,3 +140,9 @@ button.mv-tt { font: inherit; color: inherit; background: none; border: 0; paddi
   .mv-pass-t th:nth-child(5), .mv-pass-t td:nth-child(5) { display: none; }   /* from now: shown under the date instead */
   .mv-fn { display: block; }
 }
+/* Narrow screens: the Filters and Callouts panels span the control bar, so neither opens past the screen's edge. */
+@media (max-width: 48rem) {
+  .globe-bar { position: relative; }
+  .globe-filters { position: static; }
+  .globe-filters > div { top: auto; left: 0; right: 0; min-width: 0; margin-top: .3rem; max-height: 70vh; overflow: auto; }
+}
