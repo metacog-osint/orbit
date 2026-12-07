@@ -327,7 +327,10 @@ def _lane_maneuver(raw_dir: Path, prev: dict, getter, reentry_norads=None, **_):
            "counted_not_listed": {"below_floor": sum(o.get("below_report") or 0 for o in rep["objects"]),
                                   "low_orbit_off_track": sum(o.get("leo_off_track") or 0 for o in rep["objects"]),
                                   "geo_one_set": sum(o.get("one_set") or 0 for o in rep["objects"]),
-                                  "geo_awaiting": sum(o.get("awaiting_next_set") or 0 for o in rep["objects"])},
+                                  "geo_awaiting": sum(o.get("awaiting_next_set") or 0 for o in rep["objects"]),
+                                  "geo_episode_merged": sum(o.get("episode_merged") or 0 for o in rep["objects"]),
+                                  "geo_episode_below": sum(o.get("episode_below_report") or 0 for o in rep["objects"]),
+                                  "geo_awaiting_settle": sum(o.get("awaiting_settle") or 0 for o in rep["objects"])},
            "quiet_or_untracked": sum(1 for o in rep["objects"] if not o["events"]),
            "stale": sum(1 for o in rep["objects"] if (o.get("note") or "").startswith("no new"))}
     want = set(reentry_norads or [])
@@ -816,6 +819,44 @@ def find_itu(slot: float, window: float, refresh: bool = False, poster=None, get
     return len(nets) + len(at["in"]) + len(at["out"])
 
 
+def find_un(query: str, refresh: bool = False, getter=None, pacer=None, cache_dir: Path | None = None) -> int:
+    """`orbit.py find 2014-058A --un`: what the UN Register's Online Index holds for one COSPAR ID, asked of UNOOSA on
+    this request only (cached a week in git-ignored data/raw/unoosa/). Local use: nothing here is published. Returns 0
+    when a registered name was found, 1 when not or the Index did not answer, 2 for a query that is no COSPAR ID."""
+    from orbit import unregister
+    try:
+        sys.stdout.reconfigure(errors="replace")
+    except AttributeError:
+        pass
+    try:
+        cospar = unregister.cospar_id(query)
+    except unregister.RegisterError as exc:
+        print(f"UN Register: {exc}. --un takes one COSPAR ID.")
+        return 2
+    cache = ROOT / "data" / "raw" / "unoosa" if cache_dir is None else (cache_dir or None)  # False: no cache (tests)
+    try:
+        got = unregister.lookup([cospar], cache, refresh, getter=getter, pacer=pacer)[0]
+    except (OSError, ValueError) as exc:
+        print(f"UN Register: the Online Index did not answer ({type(exc).__name__}: {exc}); nothing shown, nothing assumed.")
+        return 1
+    how = "cached copy of " if got["cached"] else ""
+    print(f"UN Register records for {cospar} ({how}the Online Index read {got['read']}):")
+    for r in got["records"]:
+        if r["name"]:
+            print(f"  registered name  {r['name']}")
+        else:
+            print("  no registered name in this record")
+        if r["other_name"]:
+            print(f"  other name       {r['other_name']} (not as registered)")
+        print(f"  state            {r['state'] or 'not given'}")
+        print(f"  document         {r['symbol'] or 'none'}  {r['link'] or ''}".rstrip())
+    if not got["records"]:
+        print("  none")
+    print(f"  {unregister.ABOUT}")
+    print(f"  Source: {unregister.CREDIT}. Not published by Orbit.")
+    return 0 if any(r["name"] for r in got["records"]) else 1
+
+
 def find_name(query: str, index: str | None = None, limit: int = 10, getter=None, geo: str | None = None,
               window: float | None = None, itu: bool = False, refresh: bool = False, itu_io: dict | None = None) -> int:
     """`orbit.py find`: every name from every source in the catalog's search index, matched loosely
@@ -1007,11 +1048,19 @@ def _archive_files(archive, lane: str, files: dict) -> None:
         archive(lane, tmp)
 
 
-def geo_pull(day: str, out: Path, upload: bool, getter=None) -> int:
+GEO_RETRY_GAP_S = 11 * 3600   # a retry slot pulls only when the newest GEO pull is at least this old
+
+
+def geo_pull(day: str, out: Path, upload: bool, getter=None, retry: bool = False) -> int:
     """The GEO region (orbit/geo_region.py; workflow geo.yml): one Space-Track gp query for every object near GEO,
     one CelesTrak request for its active GEO list, today's region file and the monthly element files, uploaded to
     the public release geo-YYYY. Skips, with a note and exit 0, when the shared account's hourly gp limit could be
     broken (Orbit's update run) or today's file was pulled under an hour ago.
+
+    `retry` (geo.yml's retry slots, 09:17 and 21:17 UTC): a slot that only makes up a missed pull. It skips, exit 0,
+    unless the newest pull held (today's file, else yesterday's) is GEO_RETRY_GAP_S or more old, so after a slot
+    that pulled it asks nothing, and after a slot that skipped (the shared account held, a failed run) the day gets
+    its pull some six hours later instead of twelve.
 
     An upload never loses what the releases hold. Exit 1, with nothing uploaded, when a file a release holds does
     not download whole, a past month's file is missing from its release, the current month's file is missing while
@@ -1020,13 +1069,13 @@ def geo_pull(day: str, out: Path, upload: bool, getter=None) -> int:
     anything else, and every release file before it is replaced and as it is uploaded (lane geo-release)."""
     out.mkdir(parents=True, exist_ok=True)
     try:
-        return _geo_pull(day, out, upload, getter)
+        return _geo_pull(day, out, upload, getter, retry)
     except geo_region.ReleaseError as exc:
         print(f"::error::GEO region: {exc}. Nothing uploaded.")
         return 1
 
 
-def _geo_pull(day: str, out: Path, upload: bool, getter) -> int:
+def _geo_pull(day: str, out: Path, upload: bool, getter, retry: bool = False) -> int:
     gh_out = os.environ.get("GITHUB_OUTPUT")
     if upload:
         geo_region.release_get([f"{day}.geo-region.json", f"{geo_region.yesterday(day)}.geo-region.json"], str(out))
@@ -1036,6 +1085,17 @@ def _geo_pull(day: str, out: Path, upload: bool, getter) -> int:
         if since.total_seconds() < spacetrack.MIN_GP_GAP_S:
             print(f"{day}: pulled {int(since.total_seconds() // 60)} minutes ago; gp once an hour: skipped")
             return 0
+    if retry:
+        newest = held or geo_region.load_region(str(out), geo_region.yesterday(day))
+        if newest and newest.get("fetched_utc"):
+            at = datetime.strptime(newest["fetched_utc"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
+            if (ST_NOW() - at).total_seconds() < GEO_RETRY_GAP_S:
+                print(f"Retry slot: the last GEO pull ({newest['fetched_utc']}) is under "
+                      f"{GEO_RETRY_GAP_S // 3600} hours old, so no pull was missed; skipped")
+                return 0
+        print(f"Retry slot: the last GEO pull "
+              f"({newest.get('fetched_utc') if newest else 'none held for today or yesterday'}) was missed or is "
+              "old; pulling")
     cred = spacetrack.credentials(ROOT)
     if not cred:
         print("::warning::GEO region: no Space-Track credentials (SPACETRACK_IDENTITY, SPACETRACK_PASSWORD); skipped")
@@ -1162,6 +1222,8 @@ def catalog_sources(data_dir: Path, clear: str | None = None) -> int:
         if n.get("refused"):
             bad = True
             print(f"::error::{src} refused: {n['why']}. On hold (catsources.held); a person looks before clearing.")
+        elif n.get("unreachable"):
+            print(f"::warning::{src}: {n['why']}")
         else:
             print(f"{src}: " + (f"read, {n.get('rows')} rows" if n.get("read") else f"not read: {n['why']}"))
     return 1 if bad else 0
@@ -1266,7 +1328,12 @@ def catalog_release(data_dir: Path, clear_hold: str | None = None) -> int:
     before a due read (a failure stops the run, nothing read), and the files uploaded."""
     repo = os.environ.get("GITHUB_REPOSITORY", geo_region.REPO)
     held = stcat.release_exists(repo)
-    if held and stcat.DECAY_ASSET not in stcat.release_get(data_dir, repo):
+    try:
+        got_held = stcat.release_get(data_dir, repo) if held else []
+    except RuntimeError as exc:
+        print(f"::error::{exc}; not reading")
+        return 1
+    if held and stcat.DECAY_ASSET not in got_held:
         print(f"::error::release {stcat.RELEASE} exists but {stcat.DECAY_ASSET} did not download; not reading")
         return 1
     if clear_hold:  # a person cleared it (workflow_dispatch input): saved now, read at the next Space-Track read
@@ -1323,7 +1390,7 @@ def catalog_release(data_dir: Path, clear_hold: str | None = None) -> int:
           f"{catshards.RULES_ASSET}, {stcat.DECAY_ASSET}, {stcat.STATE_ASSET} and "
           f"{stcat.SOURCES_STATE_ASSET} to release {stcat.RELEASE}.")
     # Private archive: the files just uploaded, so the archive holds every day's catalog (the release keeps only the
-    # newest, the weekly copy below one a week). A failure fails the run after the live files are up; the next due
+    # newest). A failure fails the run after the live files are up; the next due
     # run's copy of the release, before it replaces anything, then keeps them.
     failed = False
     try:
@@ -1331,15 +1398,8 @@ def catalog_release(data_dir: Path, clear_hold: str | None = None) -> int:
     except RuntimeError as exc:
         print(f"::error::{exc}")
         failed = True
-    # retention (18 Nov 2026): the catalog is replaced every build, so keep one dated copy a week (already public on
-    # release `catalog`); a failure fails the run, after the live files are up
-    try:
-        wk = retention.upload_catalog_week(out, datetime.now(timezone.utc).date(), repo)
-    except RuntimeError as exc:
-        print(f"::error::{exc}")
-        return 1
-    if wk:
-        print(f"Kept the weekly copy {wk[0]}.")
+    # The weekly public copy (release catalog-archive-YYYY-MM, 16-30 Nov 2026) is no longer made: the private
+    # archive above keeps every day's catalog, and the November copies stay public.
     return 1 if refused or failed else 0
 
 
@@ -1402,7 +1462,9 @@ def main(argv=None) -> int:
                                                                "0.1 for ITU filings' nominal longitudes)")
     fd.add_argument("--itu", action="store_true", help="slot queries: also the ITU's GEO filings and Resolution 40 "
                                                        "statements for the slot (asks ITU Space Explorer; local only)")
-    fd.add_argument("--refresh", action="store_true", help="with --itu: ask ITU again, not the week-old cache")
+    fd.add_argument("--un", action="store_true", help="COSPAR ID queries: ask the UN Register (UNOOSA's Online Index) "
+                                                      "instead of the catalog; local only")
+    fd.add_argument("--refresh", action="store_true", help="with --itu or --un: ask again, not the week-old cache")
     sub.add_parser("check")
     mc = sub.add_parser("maneuver-case", help="a known case from Space-Track, local only: sj21 (Jan 2022 Shijian-21 / "
                                               "BeiDou-2 G2), iss (2024 reboosts and the May storm) or luch2 (Luch (Olymp) 2, 2023-2026)")
@@ -1414,6 +1476,8 @@ def main(argv=None) -> int:
     gp.add_argument("--day", default=datetime.now(timezone.utc).strftime("%Y-%m-%d"))
     gp.add_argument("--out", default=str(ROOT / "data" / "geo"))
     gp.add_argument("--upload", action="store_true", help="read and write the public release geo-YYYY (GitHub only)")
+    gp.add_argument("--retry", action="store_true",
+                    help="a retry slot: pull only when the newest GEO pull is 11 hours old or more (geo.yml)")
     cg = sub.add_parser("catalog", help="TIC's satellite catalog (tic-catalog/1) from the GCAT copies already in "
                                         "data/raw; local only, no request (build step 2)")
     cg.add_argument("--raw", default=str(ROOT / "data" / "raw"))
@@ -1464,7 +1528,7 @@ def main(argv=None) -> int:
     if args.cmd == "catalog":
         return catalog_local(Path(args.raw), Path(args.out), Path(args.spacetrack), Path(args.sources))
     if args.cmd == "geo":
-        return geo_pull(args.day, Path(args.out), args.upload)
+        return geo_pull(args.day, Path(args.out), args.upload, retry=args.retry)
 
     if args.cmd == "collect":
         snap = collect(only=args.only, force=args.force)
@@ -1494,6 +1558,8 @@ def main(argv=None) -> int:
     if args.cmd == "object-data":
         return object_data(Path(args.site))
     if args.cmd == "find":
+        if args.un:
+            return find_un(" ".join(args.query), refresh=args.refresh)
         return find_name(" ".join(args.query), args.index, args.limit, geo=args.geo, window=args.window,
                          itu=args.itu, refresh=args.refresh)
     if args.cmd == "build":

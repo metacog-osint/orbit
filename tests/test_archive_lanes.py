@@ -226,9 +226,24 @@ class FakeGh:
         self.calls.append(a)
         ok = lambda out="": subprocess.CompletedProcess(a, 0, out, "")  # noqa: E731
         bad = lambda err: subprocess.CompletedProcess(a, 1, "", err)    # noqa: E731
+        if a[0] == "api" and "-X" in a:   # geo_region's asset calls: DELETE or PATCH (rename) <tag>~<name>
+            tag, name = re.fullmatch(r"repos/[^/]+/[^/]+/releases/assets/([^~]+)~(.+)", a[3]).groups()
+            f = self.root / tag / name
+            if not f.exists():
+                return bad("HTTP 404")
+            if a[2] == "DELETE":
+                f.unlink()
+            else:
+                f.rename(self.root / tag / a[a.index("-f") + 1].removeprefix("name="))
+            return ok("{}")
+        if a[0] == "api" and a[1] == "--paginate":   # geo_region's listing: id, size, state, name
+            d = self.root / re.fullmatch(r"repos/[^/]+/[^/]+/releases/([^/]+)/assets\?per_page=100", a[2]).group(1)
+            return ok("".join(f"{d.name}~{p.name} {p.stat().st_size} uploaded {p.name}\n" for p in sorted(d.iterdir())))
         if a[0] == "api":
             tag = re.fullmatch(r"repos/[^/]+/[^/]+/releases/tags/(.+)", a[1]).group(1)
             d = self.root / tag
+            if a[-1] == ".id":   # geo_region reads the release id: the tag stands in for it
+                return ok(tag + "\n") if d.is_dir() else bad("HTTP 404")
             if not d.is_dir():
                 return bad("HTTP 404")
             return ok("".join(f"{p.stat().st_size} {p.name}\n" for p in sorted(d.iterdir())))
@@ -358,6 +373,11 @@ class CatalogLanes(unittest.TestCase):
             self.assertEqual(versions(docs, name), held, name)
         self.assertEqual(len(self.ever[stcat.CATALOG_ASSET]), 4)
         self.assertEqual(len(docs), 4)   # the day-3 copy of the release before the read held only day 2's new bytes
+
+    def test_no_weekly_public_copy(self):
+        """The private archive keeps every day's catalog, so no dated public copy is made."""
+        self.assertEqual(self.start(T0), 0)
+        self.assertFalse([a for a in self.gh.uploads() if str(a[2]).startswith("catalog-archive-")])
 
     def test_a_failed_copy_before_the_read_stops_the_run_before_space_track(self):
         self.fail_all = True

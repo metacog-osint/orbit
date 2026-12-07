@@ -293,6 +293,78 @@ of the larger.
    The belt board's orbit changes and the GEO callouts' listed-role changes use the same detector, so they follow
    this rule too; the GEO two-set rule (`orbit-2.38`) is unchanged.
 
+## GEO north-south episodes at their net size (`orbit-2.60`, 4 Dec 2026)
+After a north-south station-keeping burn on a GEO satellite held near zero inclination, the published element sets
+often jump back and forth in plane for several days, by 0.02-0.03 deg between sets 3-6 hours apart, before they
+settle. Each jump was listed, so one burn could be listed as several plane changes whose total ran two to four times
+what the burn needed (`docs/validation/maneuver-calibration.md`, "Station-kept GEO satellites held near zero
+inclination"). `orbit-2.47` removes few of these: the off sets come several in a row, so each confirms the one before.
+1. **The rule (`orbit/maneuver.py`, step 9; GEO only, `EPISODE_REGIMES`):** after `orbit-2.47`, listed changes
+   that are mainly cross-track and less than `EPISODE_DAYS` (2 days) apart, from the end of one to the start of the
+   next, are one episode. The episode is listed once, from its first change's start to its last change's end. Its
+   size is the net plane change: the median orbit normal (sin i sin node, -sin i cos node, cos i) of the
+   `EPISODE_SETS` (3) sets before the first change against the 3 sets after the last, less the object's own steady
+   drift of that vector (lunar and solar pull, the median rate across its set pairs) over the time between the two
+   medians. The orbit normal is used because near zero inclination a 0.02 deg jump also swings the node through
+   tens of degrees, and because the angle it turns through is the whole plane change at any inclination (an
+   inclined geosynchronous orbit keeps its full inclination change). **Neither window crosses another listed
+   change** (any main term) **or a pair of sets 48 hours or more apart**: a window that did would take that
+   change's plane change into the episode. A lone change is an episode of one, so it too is re-sized, and it waits
+   for 3 sets after it. `di_deg` is the change in median inclination; `da_km` and `dv_sma_ms` are the sums over
+   the episode's changes, as before. Each episode carries `episode`: how many changes it holds and what they listed.
+2. **Counted, not listed:** an episode whose net plane change is under the 0.25 m/s GEO floor
+   (`episode_below_report`): the plane went back where it was. An episode with fewer than 3 sets after it waits
+   (`awaiting_settle`) and is listed when they come. The card's "Counted, not listed" line gives these counts and
+   the number of plane changes folded into an episode (`episode_merged`).
+3. **Left as listed:** in-track and eccentricity changes (relocations, east-west station keeping, SJ-21's tow), a
+   cross-track change measured across a tracking gap (the `gap` label, 48 hours or more: sparse sets give no
+   settled orbit either side, and gap changes end where the next begins, so chaining them would make one episode
+   of weeks), and an episode whose window before or after can't hold 3 sets without crossing another listed
+   change or a gap (the start of the record, a relocation just before, BeiDou-2 G2's plane change just after its
+   graveyard raise). An episode short of 3 sets only because the record ends there waits.
+4. **Measured** (Orbit's public `geo-elements-2026-07..11` sets, 1 Jul to 27 Nov 2026, whole series, `orbit-2.53`
+   against `orbit-2.60`; listed cross-track changes and their total; re-measured 4 Dec 2026 with the bounded
+   windows: the seven station-kept satellites changed by at most 2 listings, Luch 2, SJ-21 and the all-GEO row as
+   shown):
+
+   | Record | Cross-track listed before | After | Total before (m/s) | After (m/s) | Folded / under floor / waiting |
+   |---|---|---|---|---|---|
+   | Eutelsat 70B | 11 | 11 | 23.6 | 22.8 | 0 / 0 / 0 |
+   | Astra 2G | 21 | 14 | 43.6 | 29.7 | 7 / 0 / 0 |
+   | SES-11 | 31 | 11 | 74.8 | 25.6 | 20 / 0 / 0 |
+   | Turksat 4B | 35 | 19 | 69.4 | 35.2 | 13 / 3 / 0 |
+   | IS-15 | 27 | 19 | 34.4 | 18.2 | 6 / 1 / 0 |
+   | IS-22 | 34 | 17 | 59.5 | 26.3 | 16 / 0 / 1 |
+   | Galaxy 35 | 32 | 21 | 45.3 | 23.2 | 9 / 1 / 0 |
+   | Luch (Olymp) 2 case, 1,349 days | 71 | 55 | 78.8 | 65.1 | 8 / 6 / 0 |
+   | SJ-21 (49330), Dec 2021 to Feb 2022 | 3 | 3 | 3.4 | 3.4 | 0 / 0 / 0 |
+   | Every GEO object in release `geo-2026` (1,755) | 6,138 | 4,069 | 16,019 | 12,016 | - / 208 / 21 |
+
+   The seven station-kept satellites' totals now come to 1.1-1.6 times their north-south need (the calibration
+   table). In-track and eccentricity listings are unchanged on every object, so Luch 2's relocations (40 in-track
+   listings) and SJ-21's tow and return (69.6 and 70.7 m/s in-track) are listed as before; BeiDou-2 G2's graveyard
+   raise and the plane change after it are unchanged. On Luch 2 no episode nets more than 1.05 times what
+   it listed. The ISS case is not GEO and is unchanged (5 of 5, 10 listed). Across every GEO object the largest
+   cross-track totals that remain are changes across tracking gaps, left as listed.
+   Across every GEO object (2,957 episodes) two more things were checked on 4 Dec 2026:
+   - **40 episodes net more than 1.5 times what they listed.** 39 are lone changes and all listed under 0.5 m/s
+     (0.25-0.49), near the floor; 38 net under 1 m/s. The medians of 3 sets either side take in the scatter of the
+     sets themselves (in 12 of the 40 the sets within one window differ by more than the change listed) and part of
+     a burn spread over pairs too small to mark. It is not the drift removal: 28 of the 40 net more than 1.5 times
+     their listing with no drift removed, and only 5 start within 10 days of the record's start. Together they add
+     13.8 m/s to the 4,663 m/s that all episodes net, so they are left as measured.
+   - **The longest episode runs 17.9 days** (38867 from 4 Jul, 9 changes); 30 run more than 10 days. Their windows
+     are settled (the sets within a window differ by at most 0.91 m/s), and they net 0.03-0.99 times what they
+     listed (346 m/s listed, 90 m/s net). North-south burns on a satellite held near zero inclination all push its
+     plane the same way, against the lunar and solar drift, so with that drift removed the net over a chain is the
+     sum of its burns: their median 0.21 m/s per day is above the drift a burn has to undo (0.11-0.14 m/s per day
+     at 0.75-0.95 deg a year) and below the 0.29 m/s per day of shorter episodes. A cap on length would end an
+     episode inside the days the sets still jump, and list the jumps again, so there is none.
+5. **Not measured:** which of the folded or dropped plane changes were real burns. No operator publishes these
+   burns. A real burn undone by a second burn within the episode nets to nothing and is counted, not listed; the
+   element sets cannot tell that from sets that jumped and settled. The belt board's orbit changes and the GEO
+   callouts' listed-role changes use the same detector, so they follow this rule too.
+
 ## Baselines from GCAT's history (`orbit-2.8`)
 15 Nov 2026 (decision 8, "GCAT history now, rest later"). Computed in the catalog lane at each new GCAT reading
 (`gcat.baseline`), shown in the card `#baseline`; not in the feed.
@@ -311,6 +383,17 @@ of the larger.
    13 and 15 Nov copies GCAT added no reentry dated 17 Oct-12 Nov (80 then, 76 now); the 82 recent ones are spread
    at 2-3 a day across the window rather than thinning toward today; and the four windows before it (139, 123, 119,
    137) are not low. A lag of weeks or more is not ruled out.
+   **Measured, `orbit-2.61` (6 Dec 2026).** The daily archive's 19 published reentry counts (18 Nov-6 Dec 2026)
+   against one GCAT copy of 6 Dec, which gives today's live count exactly: the newest window was short by a median of
+   11 (about 10-15% of 96-117) when first read, the window ending 18 Nov by 21 (87 then, 108 eighteen days later),
+   and no window reached 95% of its 6 Dec count within the 18 days measured. Today's copy has 0-3 reentries a day
+   for 1-6 Dec against a two-year mean of 5.6. Ending the window earlier doesn't help: on the 6 Dec copy the windows
+   ending 14 and 21 days back still sat under every prior window, and those may still be filling. So from
+   `orbit-2.61` payloads and reentries are judged on the high side only, in the card and the lead as in the feed
+   (`gcat.BASE_LAGGED`): a count under every prior window reads `filling` ("under all 24 so far; GCAT is still
+   listing this window"), never `below`, and the lead prints no line for it. Launches keep both sides. The lead
+   names the window's last day ("The 30 days to <date>"); the card names both ends. The rule's own flag rate
+   (`_flag_rates`) is unchanged; the low side of a lagged series is no longer used anywhere.
 4. **Not from GCAT:** catalog additions by date of cataloging (GCAT keeps no such date) and Orbit's own counts
    (listed orbit changes per object, warnings per area). Those come from Orbit's own daily archive (below, from
    `orbit-2.11`), with baselines after 90 days of it.
@@ -428,6 +511,12 @@ signals, not objects). Module `orbit/geo_region.py`, command `python tools/orbit
    after any other gp query on the shared account, checked from GitHub's record of Orbit's update runs (and of
    Noisefloor's daily runs until `orbit-2.21`, 18 Nov 2026); a run inside the hour skips and says so. Plus one CelesTrak request for its GEO group, the
    list of active payloads that the "quiet" event uses (yesterday's list when CelesTrak is not read).
+   **When a GEO pull can be late (`orbit-2.62`, 3 Dec 2026):** the slots are 03:15 and 15:15 UTC (the hub's
+   dispatch; the cron at :17 is the fallback). A slot skips when an update run queried within the hour, which a push
+   to `main` shortly before a slot causes, or when the run fails. Retry slots at 09:17 and 21:17 UTC
+   (`geo --upload --retry`) then pull only if the newest GEO pull is 11 hours old or more, so a missed slot is made
+   up about six hours later. They are cron only, and GitHub starts this account's schedules hours late, so a made-up
+   pull can come later still. A retry slot that also finds the account held skips, and the next slot pulls.
 2. **Rules unchanged from Noisefloor:** the zone (IADC protected region, GEO +-200 km, inclination 15 deg or less),
    graveyard, below, crossing and inclined regions; 25 km and 0.25 deg edges against flicker; events new,
    returned, arrived, left up, left down, left, quiet and gone between each day's inventory and the day before.
@@ -701,8 +790,9 @@ note, Orbit draws the page.
 one header, one row of page links (the current page marked) and one script, `app.js`, which draws only the cards on
 the page it runs on:
 - `/` Map: the daily lead, tiles, object search and the satellite map (`orbit-2.24`).
-- `/launches`: the launch map, globe and table of GCAT's launches of the last 7 days, and a card pointing to
-  Launch for scheduled launches, closures and the ledger (`orbit-2.32`).
+- `/launches` ("New in orbit" from `orbit-2.33`): the map, globe and table of what GCAT's launches of the last 7
+  days put in orbit, by launch, and a card pointing to Launch for scheduled launches, closures and the ledger
+  (`orbit-2.32`).
 - `/reentries`: reentries of the last 7 days, predicted reentries (TIP) and TIP against the reentry. "Track on the
   globe" opens the launch page's globe with `launches.html?track=re-<NORAD>`.
 - `/catalog`: catalog changes and owner codes, breakups and collisions, the 30-day baseline and archive note.
@@ -775,7 +865,9 @@ citation; nothing from the watch list's element sets or case reads.
 - GCAT catalog changes (CC BY 4.0): every reading's whole diff (added, removed, changed with field before and after,
   owner changes, late groups; no 50-item cut) as `catalog-changes-<read time>.jsonl.gz` on release `catalog-changes-YYYY-MM`.
   The published lists keep their cut of 50.
-- TIC catalog: `catalog.yml` keeps `catalog-<Monday>.json.gz` once a week on release `catalog-archive-YYYY-MM`.
+- TIC catalog: every day's catalog goes to the private archive (lane `catalog-release`). The public weekly copies
+  `catalog-<Monday>.json.gz` on release `catalog-archive-2026-11` (16, 23 and 30 Nov 2026) stay; no new weekly copy
+  is made from December 2026.
 - Map rocket bodies and debris (`orbit-2.51`): `catalog.yml` keeps `sats-rd-<day>.json.gz` for each day read on
   release `sats-rd-archive-YYYY-MM` (Space-Track basic SSA data, published with the citation).
 - Ended NAVAREA warnings: Cordon is the record (it commits `data/navarea.json` hourly and logs changes in its history
@@ -1146,6 +1238,16 @@ At each failure point the release keeps its file:
 
 A `.part` that GitHub does not list as wholly uploaded is never renamed in. Tests: class `UploadSwap`.
 
+**The catalog release swaps in too (`orbit-2.59`, 3 Dec 2026).** Release `catalog` had the same gap: an upload
+that failed after `--clobber` removed the old copy left the release without that file. For the decay store
+(`spacetrack-decay.json.gz`) that stops every later catalog run (the release exists but the store does not
+download), so the next run does not rebuild it; a lost `catalog-sources.json` loses the CelesTrak and Wikidata
+read dates and any hold; the catalog, names and shard files are missing from the site until the next due read.
+`stcat.release_put` now swaps each file in the same way (`geo_region._swap_in`), the debris map file included.
+`stcat.release_get` lists the release first (`geo_region.release_assets`), which finishes a whole `.part` left
+by a failed rename, so the run reads on; a listing that fails stops the run, nothing read. The archive copy
+before a due read (`release_copy`) skips `.part` files. Tests: `tests/test_stcat.py`, class `UploadSwap`.
+
 ## GEO two-set rule (`orbit-2.38`, 26 Nov 2026; ideas#252)
 Orbit's rule ("Orbit changes in watched objects") judges an object against its own noise and needs 10 pairs of
 sets. An object with fewer public sets could move along the belt unmarked: USA 324 stopped drifting inside a
@@ -1302,3 +1404,15 @@ The newest Landsat 8/9, Sentinel-2 and Sentinel-1 scene that a public catalogue 
    Watchfloor's catalog) are display points: capitals or cities (Kyiv, Kaliningrad, Havana, Goma, Srinagar), country
    centres (Sudan, Myanmar, Iran, Venezuela) and open sea (South China Sea, 12N
    114E). A scene over one says nothing about any site, so none is added. A place still needs item 1.
+
+## Links between Orbit and Launch (`orbit-2.57`, 29 Nov 2026)
+A launch's own record (its time, site, vehicle, closures, schedule and history) is Launch's; what it put in orbit
+is Orbit's. Both name a launch by GCAT's tag (the COSPAR launch id, such as `2026-266`).
+1. **To Launch:** on the launches page, each row's GCAT tag and the map card's "Find it in Launch's history" open
+   that launch's record in Launch's history (`#history?st=launched&q=<tag>&sel=gcat:<tag>`).
+2. **From Launch:** `/?q=<text>` opens the home page with that object search run (at most 80 characters, decoded
+   once). Launch links `/?q=<tag>`, which lists every piece of the launch, and, for the last 7 days, the launch's row
+   on the launches page (`launches.html#launch-<tag>`).
+3. **Nothing read:** the links add no request to either program.
+4. **Page name:** the launches page is "New in orbit" in the page links, with its address unchanged, so older links
+   and `launches.html?track=` from the reentries page still land.

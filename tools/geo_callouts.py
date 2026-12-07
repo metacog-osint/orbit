@@ -9,7 +9,9 @@ docs/validation/geo-callouts.md (v1). Behaviour only, never intent.
       the same rules on a few objects alone (a published case before the held history), from a stored
       gp_history JSON file
 
-  python tools/geo_callouts.py pull     the gp_history each pre-history case needs (Space-Track, once, stored)
+  python tools/geo_callouts.py pull [--only B5,B6]
+                                       the gp_history each pre-history case needs (Space-Track, once, stored;
+                                       at most 4 cases a run)
   python tools/geo_callouts.py score    every case in docs/validation/geo-callouts-cases.json against the held run
                                        and the case runs; data/geo/callouts/score-v1.json
 
@@ -20,7 +22,7 @@ Moved from Noisefloor (tools/geo_callouts.py at 35328c0) in step 3 of doctrine/g
 its rules, thresholds and scoring unchanged. Three changes, none to a rule: the element history is read from Orbit's
 monthly geo-elements-YYYY-MM.json.gz files (written by orbit/geo_region.py; Noisefloor's .parquet files are still
 read when present); load_static reads every day file (newest entry per object), not only the newest; and `pull`
-stops with a message (every v1 case's history is held; it is not yet wired to Orbit's Space-Track client).
+uses Orbit's Space-Track client (orbit/case_history.py, from 4 Dec 2026).
 GEO orbit changes: Orbit's rule (orbit/maneuver.py) was chosen over C5 on 17 Nov 2026 (doctrine/method.md, "GEO
 callouts"). C5 stays in `run` and `score`, unchanged, as the scored v1 record; `publish` (step 4, the GEO page)
 lists listed-role orbit changes by Orbit's rule instead, under the same id so the page's switch keeps working.
@@ -452,29 +454,29 @@ def case_file(case):
     return os.path.join(CASE_DIR, f"{case['id']}_{p['start']}_{p['end']}.json")
 
 
-def pull(cases):
-    """One gp_history request per case before the held history; stored and never fetched again."""
-    todo = [c for c in cases if c["scope"] == "history" and not os.path.exists(case_file(c))]
+def pull(cases, only=None):
+    """One gp_history request per case before the held history; stored and never fetched again
+    (orbit/case_history.py). Credentials from SPACETRACK_IDENTITY and SPACETRACK_PASSWORD (environment or .env),
+    else asked for at the terminal; they are never written anywhere."""
+    sys.path.insert(0, ROOT)
+    from orbit import case_history as H, spacetrack as ST
+    try:
+        todo = H.missing(cases, CASE_DIR, only)
+    except ValueError as exc:
+        raise SystemExit(str(exc))
     if not todo:
         print("every case's history is held")
         return
-    # Not yet wired to Orbit's Space-Track client (orbit/spacetrack.py Client): every v1 case's history was pulled
-    # once by Noisefloor and is copied into CASE_DIR, so nothing needs a query. A new case needs this wired first.
-    raise SystemExit("cases without held history: " + ", ".join(c["id"] for c in todo)
-                     + "; copy them into " + CASE_DIR + " (pull is not wired to Orbit's Space-Track client yet)")
-    import time
-    import geo_region as R
-    os.makedirs(CASE_DIR, exist_ok=True)
-    with R.SpaceTrack() as st:
-        for k, c in enumerate(todo):
-            if k:
-                time.sleep(R.PAUSE)
-            p = c["pull"]
-            data = st.query(R.history_path(p["ids"], p["start"], p["end"]))
-            with open(case_file(c) + ".part", "w", encoding="utf-8") as f:
-                json.dump(data, f, separators=(",", ":"))
-            os.replace(case_file(c) + ".part", case_file(c))
-            print(f"{c['id']}: {len(data)} element sets for {p['ids']}")
+    cred = ST.credentials(ROOT)
+    if not cred:
+        if not sys.stdin.isatty():
+            raise SystemExit("no Space-Track credentials: set SPACETRACK_IDENTITY and SPACETRACK_PASSWORD")
+        import getpass
+        cred = (input("Space-Track login (email): ").strip(), getpass.getpass("Space-Track password: "))
+    try:
+        H.pull(cases, CASE_DIR, ST.Client(*cred), only)
+    except (ValueError, PermissionError) as exc:
+        raise SystemExit(str(exc))
 
 
 def matches(c, e):
@@ -558,8 +560,10 @@ RULES = {
     "C3": ("Parked beside another owner", True, "found 4 of 5 published cases; about 2 a week"),
     "C4": ("Heading for an occupied slot", True, "found 2 of 4 published cases; about 1 a week"),
     "C5": ("Listed-role object changed orbit", True, "by Orbit's orbit-change rule (8 robust deviations of the "
-           "object's own noise, 0.25 m/s floor), which found 6 of 6 of C5's published cases on the same history; an "
-           "object with fewer than 10 pairs of element sets is not judged"),
+           "object's own noise, 0.25 m/s floor), which found 6 of 6 of C5's published cases on the same history before "
+           "it waited for the next element set (27 Nov 2026); with the wait it misses MEV-1's August 2026 "
+           "undocking, and the other five are not measured again yet; an object with fewer than 10 pairs of "
+           "element sets is not judged"),
     "C6": ("Arrived in the protected zone", True, "found 4 of 4 published cases; about 1 a week"),
     "C7": ("Retired to the graveyard", True, "found 3 of 4 published cases; under 1 a week"),
     "C8": ("Went quiet", False, "missed its one published case; about 1 a week"),
@@ -631,7 +635,8 @@ def publish(data, days, out, show_days=14):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("pull", help="fetch the history each pre-history case needs (Space-Track, once)")
+    pl = sub.add_parser("pull", help="fetch the history each pre-history case needs (Space-Track, once)")
+    pl.add_argument("--only", default="", help="case ids, comma-separated (at most 4 requests a run)")
     pb = sub.add_parser("publish", help="the globe's file: the last two weeks of callouts")
     pb.add_argument("--data", default=DATA)
     pb.add_argument("--days", type=int, default=21)
@@ -652,7 +657,7 @@ def main():
     c.add_argument("--out")
     a = ap.parse_args()
     if a.cmd == "pull":
-        pull(json.load(open(CASES, encoding="utf-8"))["cases"])
+        pull(json.load(open(CASES, encoding="utf-8"))["cases"], [k for k in a.only.split(",") if k] or None)
         return 0
     if a.cmd == "score":
         score(a.held)

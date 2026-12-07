@@ -787,7 +787,7 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
     return {
         "type": "FeatureCollection",
         "contract": CONTRACT,
-        "contract_rev": "2.1",
+        "contract_rev": "2.2",
         "kit": KIT_VERSION,
         "program": "orbit",
         "generated_at": generated,

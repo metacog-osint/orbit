@@ -497,6 +497,52 @@ class ReleaseGuard(unittest.TestCase):
         self.assert_release_untouched()
 
 
+class RetrySlot(unittest.TestCase):
+    """geo.yml's retry slots (09:17, 21:17 UTC; --retry) make up a missed pull: they ask Space-Track nothing when the
+    newest GEO pull is under 11 hours old, and pull when the slot before skipped."""
+    OCT, NOV = ReleaseGuard.OCT, ReleaseGuard.NOV
+    NOW = datetime(2026, 11, 26, 9, 20, tzinfo=timezone.utc)
+    setUp, tearDown, archive = ReleaseGuard.setUp, ReleaseGuard.tearDown, ReleaseGuard.archive
+
+    def retry(self, day="2026-11-26"):
+        out = Path(tempfile.mkdtemp(dir=self.tmp))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = cli.geo_pull(day, out, True, getter=lambda url, timeout=60: json.dumps(
+                [{"NORAD_CAT_ID": k} for k in range(1, 61)]).encode(), retry=True)
+        self.log = buf.getvalue()
+        return rc
+
+    def test_after_a_slot_that_pulled_the_retry_asks_nothing(self):
+        G.region_file(str(self.tmp / "release" / "geo-2026"), "2026-11-26", {}, [], {}, fetched="2026-11-26T03:16Z")
+        self.assertEqual(self.retry(), 0)
+        self.assertEqual(GpReply.queries, 0)
+        self.assertIn("no pull was missed; skipped", self.log)
+        self.assertEqual(self.rel.uploads(), [])
+
+    def test_after_a_slot_that_skipped_the_retry_pulls(self):
+        # 03:15 skipped (the update run held the account): the newest pull is yesterday's 15:16, 18 hours old
+        G.region_file(str(self.tmp / "release" / "geo-2026"), "2026-11-25", {}, [], {}, fetched="2026-11-25T15:16Z")
+        self.assertEqual(self.retry(), 0)
+        self.assertEqual(GpReply.queries, 1)
+        self.assertIn("was missed or is old; pulling", self.log)
+        self.assertIn("2026-11-26.geo-region.json", self.rel.uploads())
+
+    def test_a_retry_still_keeps_the_shared_account_rule(self):
+        G.region_file(str(self.tmp / "release" / "geo-2026"), "2026-11-25", {}, [], {}, fetched="2026-11-25T15:16Z")
+        with mock.patch.object(cli, "ST_SHARED", lambda now, shared=None: "Orbit's update run's GP query was under an hour ago"):
+            self.assertEqual(self.retry(), 0)
+        self.assertEqual(GpReply.queries, 0)
+        self.assertIn("GEO region skipped", self.log)
+
+    def test_the_workflow_passes_retry_only_on_the_retry_cron(self):
+        wf = (Path(cli.__file__).resolve().parents[1] / ".github" / "workflows" / "geo.yml").read_text(encoding="utf-8")
+        self.assertIn('- cron: "17 3,15 * * *"', wf)
+        self.assertIn('- cron: "17 9,21 * * *"', wf)
+        self.assertIn("github.event.schedule == '17 9,21 * * *'", wf)
+        self.assertIn("geo --upload $RETRY", wf)
+
+
 class UploadSwap(unittest.TestCase):
     """A GEO file goes up as <name>.part and is swapped in, never uploaded over the old copy (`gh release upload
     --clobber` removes the old copy first, so an upload that failed midway left the release without the file).

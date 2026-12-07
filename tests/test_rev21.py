@@ -65,7 +65,7 @@ class Header(unittest.TestCase):
                          "from_previous": True}},
             "launches": [launch()]}
         doc = feed.build_feed(snap)
-        self.assertEqual((doc["contract_rev"], doc["kit"]), ("2.1", KIT))
+        self.assertEqual((doc["contract_rev"], doc["kit"]), ("2.2", KIT))
         self.assertEqual(contract.check_health(doc["health"], strict=True), [])
         self.assertEqual(doc["health"]["space-track"]["failures"], 2)
         self.assertEqual(doc["health"]["gcat-mcdowell"]["data_as_of"], "2026-11-22T12:23:56Z")
