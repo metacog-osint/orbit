@@ -22,7 +22,7 @@ name: geo
 # nothing replaced there), so the archive alone holds every version the releases have held.
 # Token: TIC_ARCHIVE_TOKEN, contents:write on tic-archive only, handed to tic_archive.py alone.
 #
-# Retry slots (orbit-2.60): the cron at 09:17 and 21:17 UTC runs with --retry, which pulls only when the newest GEO
+# Retry slots (orbit-2.62): the cron at 09:17 and 21:17 UTC runs with --retry, which pulls only when the newest GEO
 # pull is 11 hours old or more, so a slot that skipped (the update run held the shared account, as a push to main
 # near 03:15 or 15:15 does, or the run failed) is made up some six hours later instead of at the next slot. After a
 # slot that pulled, a retry slot asks Space-Track nothing. A dispatch with input retry=true does the same.

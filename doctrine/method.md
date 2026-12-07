@@ -510,7 +510,7 @@ signals, not objects). Module `orbit/geo_region.py`, command `python tools/orbit
    after any other gp query on the shared account, checked from GitHub's record of Orbit's update runs (and of
    Noisefloor's daily runs until `orbit-2.21`, 18 Nov 2026); a run inside the hour skips and says so. Plus one CelesTrak request for its GEO group, the
    list of active payloads that the "quiet" event uses (yesterday's list when CelesTrak is not read).
-   **When a GEO pull can be late (`orbit-2.60`, 3 Dec 2026):** the slots are 03:15 and 15:15 UTC (the hub's
+   **When a GEO pull can be late (`orbit-2.62`, 3 Dec 2026):** the slots are 03:15 and 15:15 UTC (the hub's
    dispatch; the cron at :17 is the fallback). A slot skips when an update run queried within the hour, which a push
    to `main` shortly before a slot causes, or when the run fails. Retry slots at 09:17 and 21:17 UTC
    (`geo --upload --retry`) then pull only if the newest GEO pull is 11 hours old or more, so a missed slot is made
