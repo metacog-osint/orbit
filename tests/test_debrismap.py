@@ -116,6 +116,12 @@ class DebrisMap(unittest.TestCase):
         self.assertIsNone(spacetrack.shared_gp_busy(at, jobs("skipped"), (spacetrack.CATALOG,)))
         self.assertIn("under an hour ago", spacetrack.shared_gp_busy(at, jobs("success"), (spacetrack.CATALOG,)))
 
+    def test_the_citation_is_the_disclaimers_wording(self):
+        text = (ROOT / "doctrine" / "spacetrack-disclaimer.md").read_text(encoding="utf-8")
+        section = text.split("## 5. Redistributed element sets")[1].split("## ")[0]
+        quoted = " ".join(line[2:] for line in section.splitlines() if line.startswith("> "))
+        self.assertEqual(quoted, debrismap.CITATION)
+
     def test_an_empty_reply_keeps_the_last_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(RuntimeError):

@@ -162,8 +162,9 @@ launches. No licence or terms stated (read 15 Nov 2026); asked of The Space Devs
 Source: Space-Track.org (USSPACECOM, 18th Space Defense Squadron) GP and GP_HISTORY element sets for a private
 watch list. Space-Track's documentation gives USSPACECOM's blanket approval to redistribute basic SSA data
 "conditioned on appropriate citation". The citation and disclaimer are in `spacetrack-disclaimer.md`, approved by
-on 14 Nov 2026, and appear on the card, in `snapshot.json` (`maneuvers.attribution`) and in the footer. Raw
-element sets are not republished. In the feed from 15 Nov 2026 (approved): one item per listed change (kind
+on 14 Nov 2026, and appear on the card, in `snapshot.json` (`maneuvers.attribution`) and in the footer. The watched
+objects' element sets are not republished (the GEO region's and the rocket-body and debris sets are:
+`spacetrack-disclaimer.md` section 5). In the feed from 15 Nov 2026 (approved): one item per listed change (kind
 `maneuver`, off the map), carrying the citation; COP's gate holds the kind from joins as military context.
 1. **Space-Track's limits kept:** at most four requests a run, 2.5 s apart; GP at most once an hour, never at
    :57-:03 or :27-:33; each object's history (60 days) read once and stored, never asked for again. **The account
@@ -846,8 +847,8 @@ Space-Track's COUNTRY_CODE read through the catalog's code table (`stcat.COUNTRY
 code, so the owner groups and the owner search treat these rows as they treat payloads (CIS is the Russia/USSR group,
 shown as SU); a code the table lacks is kept as written, group `other`. Space-Track's own LAUNCH_DATE. No
 constellation. Published as `sats-rd.json.gz` on the public release `catalog`, with a dated copy a day on release
-`sats-rd-archive-YYYY-MM`; the update run copies it to `/data/sats-rd.json`. Credit: the disclaimer's citation
-(`doctrine/spacetrack-disclaimer.md` section 3), carried in the file and shown on the page when the rows are loaded.
+`sats-rd-archive-YYYY-MM`; the update run copies it to `/data/sats-rd.json`. Credit: the citation in
+`doctrine/spacetrack-disclaimer.md` section 5, carried in the file and shown on the page when the rows are loaded.
 
 On the map, an **Object type** filter: Payloads (on), Rocket bodies and Debris (**off by default**). The second file is
 read only when Rocket bodies or Debris is on (link parameter `obj`, e.g. `?obj=p,r,d`); switching those on or off, or
@@ -856,7 +857,8 @@ not state reads "Not stated". Near-GEO rocket bodies and debris were already pub
 
 ## Retention (18 Nov 2026: no program loses data; views may filter, storage keeps all)
 Public releases, one per month and kind, unique asset names, never clobbered (`orbit/retention.py`, `tests/test_retention.py`);
-only what is already public or open-licensed goes there. Nothing from Space-Track element sets or case reads.
+only what is already public or open-licensed goes there. Space-Track basic SSA data goes there only with its
+citation; nothing from the watch list's element sets or case reads.
 - Launch ledger: the change log in `launch-ledger.json` is no longer cut at 200 entries.
 - Daily archive: no 800-day cap. `update.yml` uploads a dated copy a day as `archive-YYYY-MM-DD.json.gz` to release
   `archive-YYYY-MM` (after the deploy; a failed upload keeps the files as a workflow artifact).
