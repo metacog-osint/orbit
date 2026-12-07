@@ -16,8 +16,8 @@ name: update
 # not changed, and a failed lane keeps its last good copy. All three need the run before: data/snapshot.json and
 # data/state/catalog_index.json.gz (about 1.3 MB). They are kept in the Actions cache, which is private to this
 # repository. Each run saves a new cache entry and the next run restores the newest. GitHub drops an entry nobody
-# has read for 7 days; with no entry a run is a first reading, sets the baseline, reports no catalog change and
-# says so in a warning. State is saved after the feed check and before the deploy, so a failed deploy does not
+# has read for 7 days; with no entry the run restores both from the private archive (tools/restore_state.py).
+# If that fails, it is a first reading: new baseline, no catalog change. A warning says which happened. State is saved after the feed check and before the deploy, so a failed deploy does not
 # lose a change.
 #
 # Secrets: CLOUDFLARE_PAGES_TOKEN (Cloudflare Pages: Edit), and the account ID as repo variable
@@ -59,9 +59,11 @@ jobs:
             data/state
           key: orbit-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: orbit-state-
-      - name: Say so when there was no state
+      - name: No cache entry, so the state from the private archive
         if: steps.state.outputs.cache-matched-key == ''
-        run: echo "::warning::No state in the Actions cache, so this run is a first reading and can report no catalog change."
+        env:
+          GH_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
+        run: python tools/restore_state.py --tmp "$RUNNER_TEMP/restore"
       - name: Live collection (a failed lane keeps its last good copy and says so on the page)
         id: collect
         env:
@@ -188,7 +190,7 @@ jobs:
       # the stored case reads and the raw replies go to the PRIVATE repo metacog-osint/tic-archive as release assets
       # (tools/tic_archive.py: releases orbit-state-YYYY-MM and orbit-raw-YYYY-MM, a snapshot per run, only changed
       # files uploaded). Never to this public repo's releases, artifacts or logs. Left out: GCAT tables (CC BY,
-      # GCAT keeps them), TIC's own published files and the rebuildable catalog index. After the deploy, so a
+      # GCAT keeps them) and TIC's own published files. After the deploy, so a
       # failure turns the run red but never holds the live site. Token: TIC_ARCHIVE_TOKEN, contents:write on
       # tic-archive only.
       - name: Private archive (Space-Track state and raw replies, to tic-archive)
@@ -200,8 +202,7 @@ jobs:
             echo "::error::secret TIC_ARCHIVE_TOKEN is not set, so nothing went to the private archive"; exit 1
           fi
           rc=0
-          python tools/tic_archive.py put --program orbit --lane state --src data/state \
-            --exclude 'catalog_index.json.gz' || rc=1
+          python tools/tic_archive.py put --program orbit --lane state --src data/state || rc=1
           python tools/tic_archive.py put --program orbit --lane raw --src data/raw \
             --exclude 'gcat-*' --exclude 'tic-*' --exclude 'orbit-ledger/*' || rc=1
           exit $rc

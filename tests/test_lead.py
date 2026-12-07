@@ -59,10 +59,11 @@ def snap(**over):
                       "site": {"name": "Mahia"}, "outcome": "success"},
                      {"kind": "orbital", "time": "2026-11-14T05:30:00Z", "vehicle": "Electron", "mission": "QPS-SAR-19",
                       "site": {"name": "Mahia"}, "outcome": "success"}],
-        "baseline": {"reentries_all": [{"recent": 87, "prior_median": 143.5, "prior_min": 103, "prior_max": 272,
-                                        "position": "below"}],
-                     "launches_all": [{"recent": 23, "prior_median": 27.0, "prior_min": 18, "prior_max": 39,
-                                       "position": "within"}]},
+        "baseline": {"recent": ["2026-10-20", "2026-11-18"],
+                     "reentries_all": [{"recent": 87, "prior_median": 143.5, "prior_min": 103, "prior_max": 272,
+                                        "position": "filling"}],
+                     "launches_all": [{"recent": 15, "prior_median": 27.0, "prior_min": 18, "prior_max": 39,
+                                       "position": "below"}]},
     }
     s.update(over)
     return s
@@ -126,8 +127,21 @@ class Lines(unittest.TestCase):
 
     def test_baseline_only_outside_every_prior_window(self):
         t = text(self.by["baseline"])
-        self.assertIn("87 reentries, fewer than in any 30-day stretch of the two years before (103-272, median 143.5)", t)
-        self.assertNotIn("launches", t)
+        self.assertEqual("The 30 days to [2026-11-18]: 15 orbital launches, fewer than in any 30-day stretch of the "
+                         "two years before (18-39, median 27).", t)
+
+    def test_reentries_still_filling_make_no_line(self):
+        # GCAT dates reentries late (orbit-2.61): a low count reads 'filling' and is not a lead line
+        self.assertNotIn("reentries", text(self.by["baseline"]))
+        b = {"reentries_all": [{"recent": 87, "prior_median": 143.5, "prior_min": 103, "prior_max": 272,
+                                "position": "filling"}]}
+        self.assertIsNone(lead.baseline({"baseline": b}))
+
+    def test_high_reentries_still_a_line_and_no_window_falls_back(self):
+        b = {"reentries_all": [{"recent": 300, "prior_median": 143.5, "prior_min": 103, "prior_max": 272,
+                                "position": "above"}]}
+        self.assertEqual(text(lead.baseline({"baseline": b})), "The last 30 days: 300 reentries, more than in any "
+                         "30-day stretch of the two years before (103-272, median 143.5).")
 
     def test_parts_are_text_times_dates_or_countries(self):
         for x in self.doc["lines"]:

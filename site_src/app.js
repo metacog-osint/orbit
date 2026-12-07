@@ -221,6 +221,12 @@
     });
   }
 
+  /* A launch's own record (time, site, vehicle, closures and history) is on the suite's Launch program, under the
+     same GCAT tag; Orbit keeps what the launch put in orbit. */
+  function launchHref(tag) {
+    return "https://launch.theintelligence.company/#history?st=launched&q=" + encodeURIComponent(tag) +
+      "&sel=" + encodeURIComponent("gcat:" + tag);
+  }
   function launchTable() {
     var box = document.getElementById("launch-table");
     if (!box) return;
@@ -265,12 +271,15 @@
       cell(tr, who(st.country || st.state ? [mark(st.country, st.state)] : [], st.name || x.site_code));
       var out = el("span", x.outcome === "success" ? "badge" : "badge badge-warn", x.outcome);
       cell(tr, out);
-      cell(tr, x.launch_tag, "muted");
+      var rec = el("a", "", x.launch_tag);
+      rec.href = launchHref(x.launch_tag); rec.rel = "noopener";
+      rec.title = "This launch's record on Launch";
+      cell(tr, rec, "muted");
       return tr;
     });
     if (!rows.length) return empty(box, "No orbital launches in GCAT's list for the last 7 days.");
     box.textContent = "";
-    box.appendChild(table(["When", "Flight and payloads (by owner)", "Vehicle and launcher", "Site", "Outcome", "GCAT"], rows));
+    box.appendChild(table(["When", "Flight and payloads (by owner)", "Vehicle and launcher", "Site", "Outcome", "On Launch (GCAT tag)"], rows));
   }
 
   /* Anti-satellite tests in space: Secure World Foundation's sheet as it stands (CC BY-NC 4.0). History, not new
@@ -358,6 +367,13 @@
       "the orbit gives a change and its return)");
     if (c.geo_awaiting) parts.push(c.geo_awaiting + " at GEO waiting for the next element set to confirm " +
       (c.geo_awaiting === 1 ? "it" : "them"));
+    if (c.geo_episode_merged) parts.push(c.geo_episode_merged + " GEO plane changes listed inside a north-south " +
+      "episode instead, at the episode's net size");
+    if (c.geo_episode_below) parts.push(c.geo_episode_below + " GEO north-south " +
+      (c.geo_episode_below === 1 ? "episode" : "episodes") + " whose net change is under the listing floor");
+    if (c.geo_awaiting_settle) parts.push(c.geo_awaiting_settle + " GEO north-south " +
+      (c.geo_awaiting_settle === 1 ? "episode" : "episodes") + " waiting for three element sets after " +
+      (c.geo_awaiting_settle === 1 ? "it" : "them"));
     return parts.length ? "Counted, not listed: " + parts.join("; ") + ". " : "";
   }
 
@@ -376,6 +392,7 @@
     function where(r) {
       if (r.position === "above") return "above all " + r.prior_windows;
       if (r.position === "below") return "below all " + r.prior_windows;
+      if (r.position === "filling") return "under all " + r.prior_windows + " so far; GCAT is still listing this window";
       return r.windows_at_or_above + " of " + r.prior_windows + " as high or higher";
     }
     function spark(series) {  // the 24 windows then the last 30 days, as small bars; the text carries the numbers
@@ -792,8 +809,7 @@
     var t = el("a", "", "Show in table"); t.href = "#" + key; links.appendChild(t);
     links.appendChild(document.createTextNode(" · "));
     var lh = el("a", "", "Find it in Launch's history");
-    lh.href = "https://launch.theintelligence.company/#history?st=launched&q=" + encodeURIComponent(x.launch_tag) +
-      "&sel=" + encodeURIComponent("gcat:" + x.launch_tag);
+    lh.href = launchHref(x.launch_tag);
     lh.rel = "noopener"; links.appendChild(lh);
     box.appendChild(links);
     return box;
