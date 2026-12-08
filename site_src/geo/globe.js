@@ -781,6 +781,8 @@ function main() {
     else if (c.r === "C5" && c.dv_ms != null) n = ": about " + c.dv_ms.toFixed(2) + " m/s, mostly " + (c.dominant || "") + ", between element sets of " + (c.between || []).map((x) => x.slice(5, 16).replace("T", " ")).join(" and ") + " UTC" +
       (c.gap_h ? " (across " + (c.gap_h >= 72 ? Math.round(c.gap_h / 24) + " days" : Math.round(c.gap_h) + " hours") + " without a public set, so somewhere inside)" : "");
     else if (c.r === "C5") n = ": drift changed " + (c.drift_change || 0).toFixed(3) + "° a day, inclination " + (c.inc_change || 0).toFixed(3) + "°, longitude " + (c.lon_off_deg || 0).toFixed(2) + "° off";
+    else if (c.r === "C7" && (S.movers || []).some((m) => m.norad === (c.a || [])[0]))  // orbit-2.63: Luch (Olymp) 2, 1 Dec 2026
+      n = " (" + c.kind + "), but it is also listed as on the move: a relocation drift can take a satellite above the zone for days, and the sets alone do not tell that from a retirement";
     else if (c.kind) n = " (" + c.kind + ")";
     const d = (s) => { const x = new Date(s + "T00:00:00Z"); return x.getUTCDate() + " " + MON[x.getUTCMonth()]; };
     return d(c.d) + (c.end && c.end !== c.d ? "–" + d(c.end) : "") + " · " + c.r + " " + coRule(c.r).name + who + n + (c.role ? " · listed " + c.role + " role" : "");
@@ -1554,7 +1556,7 @@ function main() {
       codes.map((c) => "<strong>" + esc(c) + "</strong> " + esc(ownName(c) || "not in CelesTrak's list")).join("; ") + ".</p></details>";
   }
   function moverState(m) {
-    if (m.stale) return "No public set for over 3 days";
+    if (m.stale) return "No public set for over 3 days" + (BRAKE_SEEN[(m.brake || {}).in_sets] ? "; braking seen in its last sets" : "");
     const b = m.brake || {};
     if (b.state === "steady") return "Braking: stop projected near " + lonTxt(b.projected_lon);
     if (b.state === "braking seen") return "Braking seen";
@@ -1711,15 +1713,37 @@ function main() {
   }
   let moverResize = null;
   window.addEventListener("resize", () => { clearTimeout(moverResize); moverResize = setTimeout(drawMoverCharts, 200); });
+  const BRAKE_SEEN = { "braking seen": 1, steady: 1 };
+  // orbit-2.63: the set before the newest, and the object's own set cadence before it left its stop
+  function previousTxt(m) {
+    const p = m.previous;
+    if (!p) return "";
+    return " The set before, " + when(p.t) + ": " + lonTxt(p.lon) + ", drifting " + esc(rateTxt(p.drift)) + ", " + heightTxt(p.dh_km) + ".";
+  }
+  function cadenceTxt(m) {
+    const c = m.cadence;
+    if (!c) return "";
+    return '<p class="small"><strong>Public set cadence:</strong> ' + fmtN(c.sets) + " sets in the " + (m.departure ? "90 days to its last set at its stop" : "90 days to its newest set") +
+      " (" + when(c.from) + " to " + when(c.to) + "), a median of " + esc(hoursTxt(c.median_h)) + " apart, the longest gap " + esc(hoursTxt(c.longest_h)) +
+      ". The newest set is now " + esc(hoursTxt(m.newest.age_h)) + " old.</p>";
+  }
   function moverCard(m) {
     const n = m.newest, out = ['<h3 class="mv-h" id="movers-' + m.norad + '">' + pick([m.norad], m.name) + roleTag(m.role) + ownTag(m.owner) + "</h3>"];
     out.push("<p><strong>Newest element set:</strong> " + when(n.t) + ", " + hoursTxt(n.age_h) + " old: " + lonTxt(n.lon) + ", drifting " + esc(rateTxt(n.drift)) + ", " + heightTxt(n.dh_km) + "." + heightWhy(n.dh_km));
-    if (m.stale) {
-      out.push(" No public set for over 3 days, so Orbit shows no position now and no dates.</p>" + lastDayTxt(m));
-      return out.join("");
+    if (m.stale) {   // orbit-2.63: no position, dates or projection, but what the sets measured stays on the card
+      const b = m.brake || {};
+      out.push(previousTxt(m) + " No public set for over 3 days, so Orbit shows no position now, no dates and no stop projection.</p>" + lastDayTxt(m));
+      if (BRAKE_SEEN[b.in_sets]) out.push("<p><strong>Braking seen</strong> in its last sets (the drift fell, set of " + when(b.at) + "); with a set this old, Orbit projects no stop.</p>");
+      out.push(departureTxt(m) + cadenceTxt(m));
+      return out.join("") + stopsTable(m);
     }
     out.push(" <strong>Now:</strong> about " + lonTxt(m.now.lon) + " at " + when(m.now.at) + ", <em>extrapolated</em> at that rate.</p>" + lastDayTxt(m));
-    const d = m.departure;
+    out.push(departureTxt(m) + cadenceTxt(m));
+    out.push('<div class="mv-chartbox" data-norad="' + m.norad + '"></div>');
+    return moverRest(m, out);
+  }
+  function departureTxt(m) {
+    const out = [], d = m.departure;
     if (d) {
       const est = d.estimated_start || [], ts = est.map((e) => epochMs(e.t.replace("Z", ""))).sort((a, b) => a - b);
       out.push("<p><strong>Left " + lonTxt(d.lon) + ":</strong> its last set there was " + when(d.last_held_set) + ".");
@@ -1732,7 +1756,9 @@ function main() {
     } else {
       out.push("<p>Orbit’s element sets show no stop for it: it drifts in every set Orbit holds (" + fmtN(m.moving_sets) + ").</p>");
     }
-    out.push('<div class="mv-chartbox" data-norad="' + m.norad + '"></div>');
+    return out.join("");
+  }
+  function moverRest(m, out) {
     const b = m.brake || {};
     if (b.state === "steady") {
       out.push("<p><strong>Braking:</strong> the drift is falling. At a constant rate of braking it would stop at about <strong>" + lonTxt(b.projected_lon) + "</strong> (the set of " + when(b.at) +

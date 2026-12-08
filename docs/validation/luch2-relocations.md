@@ -87,3 +87,42 @@ braking from it, which folded the 2025 move's 10-day coast into "speeding up" (1
 6. **The start of the 2026 move:** at 1.62° a day on 21 Nov, 1.71° west of 62°E, uniform speeding up from rest puts
    the start about 2 days earlier (about 19 Nov). Past moves took 0.7-6.8 days to reach full speed, so this
    estimate rests on the assumption of uniform speeding up and should be shown with that caveat.
+
+## The 2026 move, as of 8 Dec 2026
+Orbit's own public GEO release (`geo-2026`, element files July-December 2026) and the stored history above. No new
+Space-Track request.
+
+**Sets.** After 15 Oct 15:56Z (61.99°E, held) the public sets are: 21 Nov 15:41Z, 60.29°E, 1.62°/day west, +127 km;
+22 Nov 15:37Z, 58.19°E, 2.47°/day, +193 km; 30 Nov 13:18Z, 23.46°E, 4.73°/day, +372 km; 1 Dec 16:39Z, 18.81°E,
+3.68°/day, +289 km. Nothing newer by the 15:15Z GEO run of 8 Dec. Each set's height agrees with its drift (about
+0.013°/day per km, item 4 above), so the fall on 1 Dec reads as a real slowdown, not a fitting artefact.
+
+**Cadence.** March 2023 to July 2025: 26-82 sets a month (most months over 55), a median of 0.4-0.6 days apart; during moves no gap over
+3.5 days. From August 2025: 23-31 sets a month, a median of about a day apart, with a 17.5-day gap in September 2025
+(at a stop). The 37-day gap from 15 Oct to 21 Nov 2026 is the longest in the history, and since then there are 4 sets
+in 17 days. The same gap, 15 Oct to 21 Nov, shows for four other objects in Orbit's release (SHIYAN 12 01 and 02,
+SJ-25, TJS-16), whose newest sets are also from 1 Dec, so it is a pattern in what is published for several objects,
+not something only this object shows.
+
+**Publication delay.** Space-Track's creation time less the epoch: median 6.5 h in 2023, 2.4 h in 2026 (90th
+percentile 9 h). Orbit first held the 21 and 22 Nov sets about 5 h after their epochs, the 30 Nov set 17 h after, and
+the 1 Dec set 49 h after (the GEO run published nothing from 1 Dec 05:52Z to 3 Dec).
+
+**What the tracker showed.** Coast case only (never 3 moving sets with rising rates); "braking seen" on the 1 Dec
+set (one fall, 0.92°/day per day against the set 1.1 days earlier, a stop at constant braking near 11.4°E about
+5 Dec); never a steady projection; stale from 4 Dec 16:39Z, after which the card showed no position.
+
+**Brake projection at sparse cadence.** The three long moves replayed with their sets thinned to one every N days
+(eight offsets each). One a day: a steady projection on every offset, 4.0-8.1 days before arrival, off 0.8-4.3°. One
+every 2 days: every offset, 0.9-4.8 days before arrival, off under 0.8°. One every 4 days: on 9 of 24 offsets, 1.4-2.7
+days before arrival. One every 6 days: on 1 of 24. At the 2026 cadence a steady projection gives a few days' notice
+at best, and often none.
+
+**First falls.** The first set showing a fall gave stops 21.9° short (2023), 1.3° long (2023) and 59.4° long
+(2025), with braking rates of 0.07-0.65°/day per day. The 1 Dec 2026 fall, 0.92, is near the fastest seen between
+any two sets on the long moves (0.52-1.08).
+
+**Distance left against speed.** On the long moves, from sets at 63-93% of the peak drift (the 1 Dec 2026 set was at 78%), the distance still to go
+was 0.85 to 1.62 times the square of the drift (degrees, degrees a day), and the stop came 7.7 to 10.8 days later.
+Used on each move with the other two as the reference, that range held the real stop at 22 of 44 braking sets
+(10 of 10, 9 of 21, 3 of 13). Three moves are too few for a range drawn from them to be relied on.
