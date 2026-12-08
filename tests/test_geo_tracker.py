@@ -198,5 +198,62 @@ class PageWiring(unittest.TestCase):
             self.assertNotIn(bad, part.lower())
 
 
+class Luch2December2026Stale(unittest.TestCase):
+    """orbit-2.63 on Orbit's own sets to 8 Dec 2026: Luch 2's newest set (1 Dec 16:39Z, 18.81 E, 3.68 deg a day west) is
+    over 3 days old, so no position, dates or projection, but the card keeps what the sets measured: the set before
+    (30 Nov, 4.73 deg a day), braking seen in those sets, the departure and its 37-day gap, and the object's own
+    cadence before it left (sets a median of about a day apart from July to 15 Oct 2026)."""
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(FIX, "geo_tracker_20261208.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        objs = [dict(zip(d["object_cols"], r)) for r in d["objects"]]
+        for o in objs:
+            o["class"] = geo_belt.classify(geo_belt.drift(o["n"]), o["i"])
+        elsets = {int(k): [dict(zip(d["elset_cols"], r)) for r in v] for k, v in d["elsets"].items()}
+        cls.doc = gt.build(objs, elsets, ROLES, datetime(2026, 12, 8, 19, 1, tzinfo=timezone.utc))
+        cls.m = next(m for m in cls.doc["movers"] if m["norad"] == 55841)
+
+    def test_stale_keeps_no_position(self):
+        m = self.m
+        self.assertTrue(m["stale"])
+        self.assertIsNone(m["now"])
+        self.assertEqual(m["passes"], [])
+        self.assertEqual(m["newest"]["t"], "2026-12-01T16:39:18Z")
+        self.assertAlmostEqual(m["newest"]["drift"], -3.681, delta=0.001)
+        self.assertAlmostEqual(m["newest"]["age_h"], 170.4, delta=0.1)
+        self.assertNotIn("projected_lon", m["brake"])
+        self.assertNotIn("track", m)
+
+    def test_measured_facts_kept(self):
+        m = self.m
+        self.assertEqual(m["brake"]["state"], "stale")
+        self.assertEqual(m["brake"]["in_sets"], "braking seen")
+        self.assertEqual(m["brake"]["at"], "2026-12-01T16:39:18Z")
+        self.assertEqual(m["previous"]["t"], "2026-11-30T13:18:33Z")
+        self.assertAlmostEqual(m["previous"]["drift"], -4.73, delta=0.01)
+        self.assertEqual(m["departure"]["last_held_set"], "2026-10-15T15:56:16Z")
+        self.assertAlmostEqual(m["departure"]["gap_to_first_moving_h"], 887.7, delta=0.1)
+        self.assertEqual(m["moving_sets"], 4)
+        self.assertEqual(m["speeding_up"]["why"], "the rates of the last 3 moving sets do not rise in turn")
+        self.assertAlmostEqual(m["stops"][-1]["lon"], 61.98, delta=0.03)
+        self.assertEqual(m["stops"][-1]["neighbours"][0]["norad"], 44476)      # Intelsat 39
+
+    def test_cadence_before_it_left(self):
+        c = self.m["cadence"]
+        self.assertEqual(c["to"], "2026-10-15T15:56Z")
+        self.assertEqual(c["sets"], 78)
+        self.assertTrue(20 <= c["median_h"] <= 30, c)
+        self.assertAlmostEqual(c["longest_h"], 91.1, delta=0.1)                # 3.8 days
+
+    def test_page_keeps_facts_on_a_stale_card(self):
+        js = open(os.path.join(ROOT, "site_src", "geo", "globe.js"), encoding="utf-8").read()
+        card = js[js.index("function moverCard"):js.index("function departureTxt")]
+        stale = card[card.index("if (m.stale)"):card.index("return out.join(\"\") + stopsTable(m);")]
+        for part in ("previousTxt(m)", "in its last sets", "departureTxt(m)", "cadenceTxt(m)", "no stop projection"):
+            self.assertIn(part, stale)
+        self.assertIn("also listed as on the move", js)                         # C7 beside a mover
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1416,3 +1416,28 @@ is Orbit's. Both name a launch by GCAT's tag (the COSPAR launch id, such as `202
 3. **Nothing read:** the links add no request to either program.
 4. **Page name:** the launches page is "New in orbit" in the page links, with its address unchanged, so older links
    and `launches.html?track=` from the reentries page still land.
+
+## GEO movers: what a stale card keeps, set cadence, C7 beside a mover (`orbit-2.63`, 8 Dec 2026; ideas#248)
+
+Luch (Olymp) 2's newest public set on 8 Dec 2026 was 1 Dec 16:39Z, over 3 days old. Its card said how old the set was
+and nothing more, so it dropped facts the sets had measured: that it left 62 E after a 37-day gap, that its drift
+fell from 4.73 to 3.68 deg a day between its last two sets, and its stops. Callout C7 ("Retired to the graveyard")
+also fired for it on 1 Dec, at +372 km during the move. Page and tracker fields only; the 3-day rule, the cases, the
+brake rule and the feed are unchanged.
+1. **A stale card keeps what the sets measured.** Still no position now, no pass-by dates and no stop projection. It
+   adds the set before the newest (`previous`: time, longitude, drift, height), the brake state those sets showed
+   (`brake.in_sets`, with the set it rests on; never a projected longitude), the departure with its gap and start
+   estimates, the cadence line (item 2) and the stops table. The summary row reads "No public set for over 3 days;
+   braking seen in its last sets" when they showed braking.
+2. **Set cadence.** Every mover's card says how often public sets came for it over the 90 days to its last set at its
+   stop (to its newest set when Orbit holds no stop): how many, the median gap and the longest, beside the newest
+   set's age (`cadence`). Luch 2: 78 sets from 17 Jul to 15 Oct 2026, a median of 25 hours apart, the longest gap
+   3.8 days; its newest set was then 7 days old. It is a measurement of publication, not a statement of why sets are
+   missing.
+3. **C7 beside a mover.** C7's rule and scores are unchanged (the v1 record). Where the object is also on the movers
+   list, its callout line adds that a relocation drift can take a satellite above the zone for days and that the
+   sets alone do not tell that from a retirement.
+4. **"Speeding up" not shown** now says why in both cases: fewer than 3 moving sets, or the rates of the last 3 do
+   not rise in turn.
+Tests: `tests/test_geo_tracker.py` (`Luch2December2026Stale`, fixture `geo_tracker_20261208.json` from Orbit's
+public GEO release).
