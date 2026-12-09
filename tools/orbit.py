@@ -544,7 +544,8 @@ def _archive_run(data_dir: Path, snap: dict, getter=None) -> dict:
     The archive lives in data/state/ (the Actions cache). When that copy is missing, the published copy is read
     back from Orbit's own site (one request) and merged, so a lost cache entry does not start the archive over.
     A failed read of the published copy starts from what is local and says so. From orbit-2.17 it also sets
-    snap['tip_check']: the archive's TIP messages against TIP's and GCAT's reentry times (tip.check). From
+    snap['tip_check']: the archive's TIP messages against TIP's and GCAT's reentry times (tip.check), and from
+    orbit-2.66 snap['tip_error'], how far those predictions were from TIP's time after the reentry (tip.errors). From
     orbit-2.18 it sets snap['lead'] (orbit/lead.py) and keeps the day's last lead in the archive."""
     path = data_dir / ARCHIVE
     local = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
@@ -560,6 +561,7 @@ def _archive_run(data_dir: Path, snap: dict, getter=None) -> dict:
     msgs = archive.tip_messages(doc)
     snap["tip_check"] = tip.check(msgs, snap.get("reentries") or [], at,
                                   (_read_index(data_dir) or {}).get("objects") or {}) if msgs else {}
+    snap["tip_error"] = tip.errors(msgs) if msgs else {}  # orbit-2.66: the predictions' misses, whole archive
     # the GEO element-set line comes later in the run (tools/geo_page.py, orbit-2.40); until then the lead says so
     snap["lead"] = lead.merge_geo(lead.build(snap, doc), dict(lead.GEO_PENDING))
     archive.keep_lead(doc, snap["lead"])
