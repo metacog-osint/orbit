@@ -35,7 +35,12 @@
   function objHref(key) { return "object.html?" + (/^\d+$/.test(String(key)) ? "n=" : "j=") + encodeURIComponent(key); }
   function table(head, rows) {
     var t = el("table"), th = el("thead"), tr = el("tr");
-    head.forEach(function (h) { tr.appendChild(el("th", "", h)); });
+    head.forEach(function (h) {
+      var c = el("th", "", Array.isArray(h) ? h[0] : h);
+      if (Array.isArray(h)) c.title = h[1];
+      tr.appendChild(c);
+    });
+    head = head.map(function (h) { return Array.isArray(h) ? h[0] : h; });
     th.appendChild(tr); t.appendChild(th);
     var tb = el("tbody");
     rows.forEach(function (r) {
@@ -53,9 +58,34 @@
     w.appendChild(t);
     return w;
   }
-  function sub(box, title, intro) {
+  /* A glossary link on the hub (theintelligence.company/glossary/), with the analyst term as hover text. */
+  function gl(text, id, hover) {
+    var a = link(text, "https://theintelligence.company/glossary/#" + id);
+    if (hover) a.title = hover;
+    return a;
+  }
+  /* How far a section's records are checked, in plain words, from the source the section reads. Orbit makes no
+     prediction of its own: a TIP prediction is USSPACECOM's. The scheme word stays as hover text. */
+  var CHECKED = {
+    tip: ["Forecast by USSPACECOM", "USSPACECOM's own reentry prediction (Tracking and Impact Prediction message), quoted, not checked by Orbit."],
+    gcat: ["Catalog record", "GCAT's record, as GCAT states it: a catalog compiled by its editor from many sources."],
+    change: ["Measured, not confirmed", "Orbit's own measurement from public element sets. Not a confirmed manoeuvre: no operator statement is held."],
+    mover: ["Measured, partly estimated", "Places from public element sets; today's place and any stopping point are extrapolated from the drift rate."],
+    swf: ["Reported by Secure World Foundation", "From SWF's public sheet; SWF's names matched to catalog numbers by Orbit."],
+    un: ["Official record", "Declared by a state to the UN Register of objects launched into outer space."],
+    itu: ["Linked by review", "The filing is the administration's own record; its link to this object is a reviewed judgment (see the Basis column)."]
+  };
+  function sub(box, title, intro, kind) {
     var s = el("div", "obj-sub");
-    s.appendChild(el("h3", "", title));
+    var h = el("h3");
+    (Array.isArray(title) ? title : [title]).forEach(function (x) { h.appendChild(x instanceof Node ? x : document.createTextNode(x)); });
+    if (kind && CHECKED[kind]) {
+      var b = el("span", "badge", CHECKED[kind][0]);
+      b.title = CHECKED[kind][1];
+      h.appendChild(document.createTextNode(" "));
+      h.appendChild(b);
+    }
+    s.appendChild(h);
     if (intro) s.appendChild(el("p", "small muted", intro));
     box.appendChild(s);
     return s;
@@ -189,7 +219,9 @@
     var r = orbitRecs();
     if (!obj) return box.appendChild(el("p", "muted small", "The TIC catalog's record is not on the site, so no orbit is shown."));
     if (!r.length) return box.appendChild(el("p", "muted small", "No source in the catalog gives an orbit for this object."));
-    box.appendChild(table(["Source", "Perigee × apogee", "Inclination", "Period", "Dated", "Reads as"], r.map(function (x) {
+    box.appendChild(table(["Source", ["Perigee × apogee", "Lowest and highest points above the Earth's surface"],
+      ["Inclination", "Angle between the orbit and the equator"], ["Period", "Time for one orbit"], "Dated",
+      ["Kind of orbit", "Reads as: the orbit class these numbers fall in"]], r.map(function (x) {
       var v = x.value, src = (shard.sources || {})[x.source] || {};
       var dated = x.source === "gcat-mcdowell" ? (v.elements_date ? "elements of " + day(v.elements_date) : "") :
         x.source === "celestrak-satcat" ? (src.file_time ? "file of " + src.file_time : "read " + day(x.read)) : day(x.read);
@@ -231,7 +263,8 @@
       var ep = s.el.epoch + (/Z$/.test(s.el.epoch) ? "" : "Z");
       box.appendChild(el("p", "small", (s.window ? "Its ground track over TIP's window, drag kept, with TIP's point at the predicted time. " :
         "Its path over one orbit centred on when you open the globe (a day at GEO), its place then, and its ground track (dashed). ") +
-        "Propagated with SGP4 from the " + s.src + ", epoch " + fmt(ep) + ". A drawing for orientation, not a tracking product; " +
+        "Worked forward in time with SGP4, the standard model for public orbital elements, from the " + s.src + " dated " + fmt(ep) +
+        ". A drawing for orientation, not a tracking product; " +
         "not for operational use."));
       var b = el("button", "linkish", "Show on the globe (about 6 MB, once)");
       b.type = "button";
@@ -249,7 +282,8 @@
       box.appendChild(b);
       return;
     }
-    box.appendChild(el("p", "small", "Orbit holds no element set for this object: it keeps sets only for new launches' payloads " +
+    box.appendChild(el("p", "small", "Orbit holds no element set (the published numbers that fix an orbit at one time) for this object: " +
+      "it keeps sets only for new launches' payloads " +
       "(CelesTrak's last-30-days group), objects with an open TIP window and satellites with a listed orbit change. " +
       "The drawing shows the orbit's size, shape and tilt from the stated numbers; where the orbit's plane points and " +
       "where the object is along it are not known from these."));
@@ -332,8 +366,10 @@
       var chk = ((snap.tip_check || {}).objects || []).filter(mine)[0];
       if (list.length || tip || chk) {
         any = true;
-        var s = sub(box, "Reentry predictions (TIP)", "United States Space Command's Tracking and Impact Prediction messages on Space-Track.org, " +
-          "quoted, not checked. Orbit keeps every message it has read since " + fmt((snap.tip_check || {}).kept_since) + ".");
+        var s = sub(box, ["When it is expected to come back down (", gl("TIP", "tip-message", "Tracking and Impact Prediction message"), ")"],
+          "United States Space Command's Tracking and Impact Prediction messages on Space-Track.org, " +
+          "quoted, not checked. Each gives a predicted time and a window: how far either side of it the reentry may fall. " +
+          "Orbit keeps every message it has read since " + fmt((snap.tip_check || {}).kept_since) + ".", "tip");
         if (tip) {
           s.appendChild(el("p", "small", (tip.passed ? "Window closed. " : "Window open. ") + "Newest message " + fmt(tip.msg_epoch) + ": predicted " +
             fmt(tip.decay_epoch) + " ±" + tip.window_min + " min" + (tip.lat != null ? ", at " + Math.abs(tip.lat).toFixed(1) + "°" + (tip.lat < 0 ? "S " : "N ") +
@@ -347,7 +383,7 @@
               (chk.gcat.time ? fmt(chk.gcat.time) : day(chk.gcat.date)) + (chk.gcat.uncertain ? " (marked uncertain)" : "") : "") + "."));
         }
         list.sort(function (a, b) { return a[1] < b[1] ? 1 : -1; });
-        if (list.length) s.appendChild(table(["Issued", "Predicted reentry", "Window"], list.map(function (m) {
+        if (list.length) s.appendChild(table(["Issued", "Predicted reentry", ["Give or take", "Window: the uncertainty either side of the predicted time"]], list.map(function (m) {
           return [fmt(m[1]), fmt(m[2]), m[3] >= 120 ? "±" + (m[3] / 60).toFixed(1).replace(/\.0$/, "") + " h" : "±" + m[3] + " min"];
         })));
       }
@@ -355,8 +391,8 @@
     var re = (snap.reentries || []).filter(mine)[0];
     if (re) {
       any = true;
-      sub(box, "Reentry in GCAT", "GCAT dates it " + (re.reentry_time ? fmt(re.reentry_time) : day(re.reentry_date)) +
-        (re.reentry_uncertain ? " (GCAT marks the time uncertain)" : "") + ".");
+      sub(box, [gl("Reentry", "reentry", "Falling back into the atmosphere"), " in ", gl("GCAT", "gcat", "General Catalog of Artificial Space Objects (J. McDowell)")], "GCAT dates it " + (re.reentry_time ? fmt(re.reentry_time) : day(re.reentry_date)) +
+        (re.reentry_uncertain ? " (GCAT marks the time uncertain)" : "") + ".", "gcat");
     }
     var mv = ((snap.maneuvers || {}).events || []).filter(mine);
     if (mv.length) {
@@ -365,12 +401,13 @@
       Object.keys((arc && arc.days) || {}).sort().forEach(function (d) {
         Object.keys(((arc.days[d].maneuver || {}).listed) || {}).forEach(function (k) { if (!first[k]) first[k] = d; });
       });
-      var sm = sub(box, "Orbit changes", "Space-Track.org (USSPACECOM) element sets; Intelligence Company analysis. A listed change means the " +
+      var sm = sub(box, [gl("Orbit changes", "manoeuvre", "A listed change may be a manoeuvre: a deliberate change of orbit. Orbit does not confirm one.")],
+        "Space-Track.org (USSPACECOM) element sets; Intelligence Company analysis. A listed change means the " +
         "published orbit moved by more than its element sets usually move: not a confirmed manoeuvre, a statement of intent or a warning. " +
-        "Not reviewed or endorsed by USSPACECOM; not for operational use.");
+        "Not reviewed or endorsed by USSPACECOM; not for operational use.", "change");
       sm.appendChild(table(["Between", "Change", "First listed"], mv.map(function (e) {
         return [fmt(e.from) + " and " + fmt(e.to), "about " + (e.dv_ms >= 10 ? Math.round(e.dv_ms) : e.dv_ms.toFixed(2)) + " m/s, mostly " + e.dominant +
-          "; semi-major axis " + (e.da_km > 0 ? "+" : "") + e.da_km.toFixed(1) + " km, inclination " + (e.di_deg > 0 ? "+" : "") + e.di_deg + "°",
+          "; orbit size (semi-major axis) " + (e.da_km > 0 ? "+" : "") + e.da_km.toFixed(1) + " km, tilt (inclination) " + (e.di_deg > 0 ? "+" : "") + e.di_deg + "°",
           day(first[e.norad + ":" + (e.from || "").slice(0, 10)])];
       })));
       var to = link("On Orbit's page", "./#mv-" + n);
@@ -382,7 +419,7 @@
       any = true;
       var nw = mover.newest, lonT = function (x) { return Math.abs(x).toFixed(2) + "°" + (x < 0 ? "W" : "E"); };
       var age = nw.age_h < 48 ? Math.round(nw.age_h) + " hours" : Math.round(nw.age_h / 24) + " days";
-      var sg = sub(box, "On the move along the GEO belt", mover.note);
+      var sg = sub(box, ["On the move along the ", gl("GEO belt", "geo-belt", "Geostationary belt: the ring about 35,786 km above the equator where a satellite keeps pace with the Earth and seems to hang still")], mover.note, "mover");
       var lines = ["Newest element set " + fmt(nw.t) + ", " + age + " old: " + lonT(nw.lon) + ", drifting " + Math.abs(nw.drift).toFixed(2) + "° a day " +
         mover.direction + "."];
       if (mover.stale) lines.push("No public set for over 3 days, so Orbit shows no position now and no dates.");
@@ -403,9 +440,10 @@
     });
     if (rpo.length) {
       any = true;
-      var sr = sub(box, "Rendezvous and proximity operations", "From Secure World Foundation's public RPO sheet (CC BY-NC 4.0), sheet updated " +
+      var sr = sub(box, "Rendezvous and proximity operations", "One spacecraft deliberately meeting or flying close to another. " +
+        "From Secure World Foundation's public RPO sheet (CC BY-NC 4.0), sheet updated " +
         day((snap.rpo || {}).updated) + ". SWF's names matched to catalog numbers by Orbit (" + ((snap.rpo || {}).matched_on === "catalog" ?
-        "the TIC catalog's names" : "GCAT's names") + " and the alias file).");
+        "the TIC catalog's names" : "GCAT's names") + " and the alias file).", "swf");
       sr.appendChild(table(["When", "Role", "Other object", "Type", "Orbit"], rpo.map(function (r) {
         var g = r.gcat || {}, isT = (g.target || []).some(mine), other = isT ? (g.chaser || []) : (g.target || []);
         var o = el("span");
@@ -422,7 +460,7 @@
     var un = registrations();
     if (un.length) {
       any = true;
-      var su = sub(box, "Registered with the United Nations", unreg.about);
+      var su = sub(box, "Registered with the United Nations", unreg.about, "un");
       su.appendChild(table(["Declared name", "Declared by", "Registration document", "GSO location registered", "Read"], un.map(function (x) {
         return [x.name, x.state + " to the UN Register", link(x.symbol, x.link, true), x.gso || "not given", day(x.read)];
       })));
@@ -431,7 +469,7 @@
     var il = ituLinks(n);
     if (il.length) {
       any = true;
-      var si = sub(box, "ITU filings linked by review", itu.about + " " + itu.link_note);
+      var si = sub(box, "ITU filings linked by review", itu.about + " " + itu.link_note, "itu");
       si.appendChild(table(["Filing (network name)", "Administration", "Filed for", "Served", "Basis", "Evidence"], il.map(function (x) {
         var ev = el("ul", "plain small");
         x.evidence.forEach(function (t) { ev.appendChild(el("li", "", t)); });
@@ -451,18 +489,18 @@
     (cc.newly_numbered_objects || []).forEach(function (o) { if (mine(o)) cat.push("Given a NORAD number."); });
     if (cat.length) {
       any = true;
-      var sc = sub(box, "Catalog changes", "Between Orbit's readings of GCAT of " + fmt(cc.previous_reading_at) + " and its latest.");
+      var sc = sub(box, "Catalog changes", "Between Orbit's readings of GCAT of " + fmt(cc.previous_reading_at) + " and its latest.", "gcat");
       var ul = el("ul", "plain small"); cat.forEach(function (t) { ul.appendChild(el("li", "", t)); }); sc.appendChild(ul);
     }
     var br = (snap.breakups || []).filter(mine)[0];
-    if (br) { any = true; sub(box, "Breakup", "GCAT marks it " + ({ E: "exploded", C: "collided" }[br.status] || br.status) + " on " + day(br.breakup_date) + "."); }
+    if (br) { any = true; sub(box, "Breakup", "GCAT marks it " + ({ E: "exploded", C: "collided" }[br.status] || br.status) + " on " + day(br.breakup_date) + ".", "gcat"); }
     var tag = obj ? (recs("launch_tag")[0] || {}).value : null;
     var la = tag && (snap.launches || []).filter(function (l) { return l.launch_tag === tag; })[0];
     if (la) {
       any = true;
       var st = la.site || {};
       sub(box, "Launch", [la.vehicle + (la.variant ? " " + la.variant : ""), la.flight || la.mission, st.name || la.site_code,
-        la.time ? fmt(la.time) : day(la.date), la.outcome].filter(Boolean).join(" · ") + ". From GCAT; Orbit lists launches of the last 30 days.");
+        la.time ? fmt(la.time) : day(la.date), la.outcome].filter(Boolean).join(" · ") + ". From GCAT; Orbit lists launches of the last 30 days.", "gcat");
     }
     box.appendChild(el("p", "small muted", (any ? "" : "Orbit holds nothing on this object beyond its catalog record. ") +
       "What Orbit keeps: TIP messages since " + fmt((snap.tip_check || {}).kept_since) + "; orbit changes in the satellites it watches over the last " +
