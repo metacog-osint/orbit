@@ -914,7 +914,28 @@
       fig.appendChild(how);
     }).catch(function () { fig.textContent = ""; });
   }
-  var ndTimer = null;
+  /* orbit-2.71: "Elsewhere today" (tic-related.js) in the countries the home page names that day: the owners marked
+     in the day's lines, in their order, the countries of the launch sites the launch line counts, then the owner of
+     the object in Next down. A Soviet object (SU) names no country today. */
+  function related() {
+    var box = document.getElementById("tic-related");
+    if (!box || !window.TicRelated || !snap) return;
+    var ccs = [], add = function (cc) { if (cc && /^[A-Z]{2}$/.test(cc) && cc !== "SU" && ccs.indexOf(cc) < 0) ccs.push(cc); };
+    var L = snap.lead || {}, since = Date.parse(L.at || snap.generated_at) - (L.hours || 24) * 3600e3;
+    (L.lines || []).forEach(function (x) {
+      (x.parts || []).forEach(function (p) { if (p && typeof p === "object") add(p.cc); });
+      if (x.kind === "launch") (snap.launches || []).forEach(function (r) {
+        if (r.kind === "orbital" && Date.parse(r.time) >= since) add(r.site && r.site.country);
+      });
+    });
+    add(ndCC);
+    if (!ccs.length) return;
+    var names = {};
+    ccs.forEach(function (cc) { names[cc] = countryName(cc); });
+    window.TicRelated.render(box, { countries: ccs, here: "orbit", names: names, level: 2 });
+  }
+
+  var ndTimer = null, ndCC = null;
   function nextDown() {
     var box = document.getElementById("next-down"), body = document.getElementById("nd-body");
     if (!box || !body) return;
@@ -937,6 +958,7 @@
     var ahead = open.filter(function (o) { return o.t > now; });
     var pick = ahead.length ? ahead.sort(function (a, b) { return a.t - b.t; })[0] : open.sort(function (a, b) { return a.end - b.end; })[0];
     var x = pick.x, key = "re-" + x.norad, name = x.name || ("NORAD " + x.norad);
+    ndCC = x.cc || null;
     var txt = el("div", "nd-txt");
     var what = el("p", "nd-what");
     if (x.cc || x.state) what.appendChild(mark(x.cc, x.state));
@@ -1435,7 +1457,7 @@
     var asof = document.getElementById("asof"), meth = document.getElementById("method");
     if (asof) asof.textContent = "Built " + fmt(snap.generated_at) + ".";
     if (meth) meth.textContent = snap.method_version || "";
-    tiles(); leadCard(); nextDown(); launchTable(); maneuverCard(); baselineCard(); archiveNote(); counterspaceCard(); rpoCard(); reentryTable(); breakupTable(); decayCard(); tipCheckCard(); tipErrorCard(); catalogBody(); lanes();
+    tiles(); leadCard(); nextDown(); related(); launchTable(); maneuverCard(); baselineCard(); archiveNote(); counterspaceCard(); rpoCard(); reentryTable(); breakupTable(); decayCard(); tipCheckCard(); tipErrorCard(); catalogBody(); lanes();
     if (document.getElementById("map-card")) {
       startMap();
       viewControls();

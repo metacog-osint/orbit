@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.70`, 9 Dec 2026)
+# Orbit method (`orbit-2.71`, 9 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1564,3 +1564,14 @@ No lane, threshold or feed item changes. Each link goes to an address the other 
 3. **The satellite map.** When the constellation picker is set to GPS, GLONASS, Galileo or BeiDou, a link to
    Noisefloor's map of where aircraft lost GPS (`noisefloor.theintelligence.company/map`) shows beside it.
 Tests: `tests/test_orbit.py` (`test_cross_links`).
+
+## "Elsewhere today" on the home page (`orbit-2.71`, 9 Dec 2026)
+No lane, threshold or feed item changes. The home page's rail carries the suite's "Elsewhere today" card under Next
+down: the other programs' items in COP's picture from the last 48 hours in the countries the page names that day,
+three at most, with a link to COP (`tic-related.js` v1.0.1 and `tic-related.css` v1.0, copied unchanged from the
+hub's `site/shared/`; the rules of what it shows are in the script's header). The countries, in this order: the
+owners marked in the day's lines ("The last 24 hours"), in the lines' order; the countries of the launch sites of
+the orbital launches the launch line counts; the owner of the object in Next down. A Soviet object (`SU`) names no
+country. With no country the card is left out; it reads COP's index only when it comes near the screen, and a failed
+read leaves it out. COP was already allowed in `connect-src` for the house bar.
+Tests: `tests/test_orbit.py` (`test_elsewhere_today`).
