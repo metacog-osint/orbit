@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.11`, 16 Nov 2026)
+# Orbit method (`orbit-2.68`, 9 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1531,3 +1531,10 @@ No lane, threshold or feed item changes; these are changes to where things sit o
    Space-Track source notice on the orbit-changes card. The map's own note is under "How this map is drawn", and the
    ground-track drawing's under "How to read this drawing"; the TIP attribution beside it stays in sight.
 Tests: `tests/test_orbit.py` (`test_reading_order_markup`).
+
+## The method stamp is the newest section (`orbit-2.68`, 9 Dec 2026)
+The method version on the feed, on each feed item that takes the general stamp, in the snapshot and in the page
+footer is the newest section of this file, and the head of this file names the same version. Items whose rule has its
+own section keep that section's version (`orbit-2.49` anomalies, `orbit-2.55` relocations, `orbit-2.58` imaging).
+Before this section the general stamp had stayed at `orbit-2.32`. No lane, threshold or item changes.
+Tests: `tests/test_orbit.py` (`test_method_stamp`).
