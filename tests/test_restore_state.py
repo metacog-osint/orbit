@@ -49,7 +49,7 @@ class Restore(unittest.TestCase):
         self.put("state")
         self.put("site")
         said = self.run_restore()
-        self.assertIn("state restored from tic-archive", said)
+        self.assertIn("State restored from tic-archive", said)
         want = {f"state/{k}": v for k, v in self.state.items()}
         want["snapshot.json"] = b'{"lanes": {}}\n'
         self.assertEqual(tree(self.td / "data"), want)
@@ -61,10 +61,26 @@ class Restore(unittest.TestCase):
         self.assertIn("first reading", said)
         self.assertFalse((self.td / "data").exists())
 
-    def test_the_workflow_archives_the_whole_state_and_restores_on_a_miss(self):
+    def test_required_stops_the_run_when_the_restore_fails(self):
+        self.put("state")   # no site lane: the restore fails
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = restore_state.main(["--data", str(self.td / "data"), "--tmp", str(self.td / "tmp"), "--required"],
+                                    store=self.store)
+        self.assertEqual(rc, 1)
+        self.assertIn("::error::The archive restore failed", out.getvalue())
+        self.assertFalse((self.td / "data").exists())
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(restore_state.main(["--data", str(self.td / "data"), "--tmp", str(self.td / "tmp2")],
+                                                store=self.store), 0)
+
+    def test_the_workflow_keeps_the_state_out_of_the_actions_cache(self):
         wf = (ROOT / ".github" / "workflows" / "update.yml").read_text(encoding="utf-8")
-        self.assertIn("python tools/restore_state.py", wf)
+        self.assertIn("python tools/restore_state.py --required", wf)
         self.assertNotIn("--exclude 'catalog_index.json.gz'", wf)
+        self.assertNotIn("actions/cache", wf)        # Space-Track material stays in the private archive only
+        self.assertNotIn("key: orbit-state-", wf)
+        self.assertIn("ORBIT_CASES_REQUIRED", wf)    # the known-case checks run where the case files are
 
 
 if __name__ == "__main__":

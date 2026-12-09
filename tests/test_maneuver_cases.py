@@ -5,6 +5,7 @@ where they are missing (CI included). Where they are present they pin what docs/
 reports, so a change to the detector that moves a calibration result fails here first."""
 import gzip
 import json
+import os
 import sys
 import unittest
 from datetime import datetime
@@ -58,6 +59,8 @@ class KnownCases(unittest.TestCase):
 
     def need(self, name):
         if not (ST / self.cases[name]["file"]).exists():
+            if os.environ.get("ORBIT_CASES_REQUIRED"):  # update.yml, after the state came back from the archive
+                self.fail(f"case file {self.cases[name]['file']} missing from the restored state")
             self.skipTest(f"case file {self.cases[name]['file']} not here (never committed)")
         return self.cases[name]
 
