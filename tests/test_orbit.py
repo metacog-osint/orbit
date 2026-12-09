@@ -651,6 +651,15 @@ class Registers(unittest.TestCase):
             self.assertIn(piece, js, piece)
         self.assertIn("showChanged(state);", (site / "satmap.js").read_text(encoding="utf-8"))
 
+    def test_method_stamp(self):
+        """orbit-2.68: the general stamp is the newest section of the method file, and the file's head says so."""
+        import re
+        text = (ROOT / "doctrine" / "method.md").read_text(encoding="utf-8")
+        sections = [int(n) for n in re.findall(r"^## .*\(`orbit-2\.(\d+)`", text, re.M)]
+        newest = f"orbit-2.{max(sections)}"
+        self.assertEqual(feed.METHOD, newest)
+        self.assertTrue(text.startswith(f"# Orbit method (`{newest}`,"), text.splitlines()[0])
+
     # Every id on the single page before the split (site_src/index.html at the parent of 4764758, orbit-2.22).
     OLD_PAGE_IDS = (
         "archive-body asat asat-body asat-h asof base-h baseline baseline-body breakup-table breakups bu-h cat-h "
