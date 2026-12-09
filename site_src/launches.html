@@ -58,8 +58,11 @@
   <section class="card" id="map-card" aria-labelledby="map-h">
     <div class="card-head">
       <h2 id="map-h">Where they were launched from, last 7 days</h2>
-      <p class="muted small">Launches of the last 7 days at their GCAT launch site. Select a launch dot for its
+      <details class="how small">
+        <summary>How to read this</summary>
+      <p class="muted">Launches of the last 7 days at their GCAT launch site. Select a launch dot for its
         payloads and their orbits; on the globe, their paths. Ctrl and scroll (or two fingers) to zoom.</p>
+      </details>
     </div>
     <p class="map-ctl small">
       <span class="view-pick" role="group" aria-label="Map view"><button type="button" id="view-flat" aria-pressed="true">Flat map</button><button
@@ -76,10 +79,13 @@
   <section class="card" id="launches" aria-labelledby="la-h">
     <div class="card-head">
       <h2 id="la-h">Payloads by launch, last 7 days</h2>
-      <p class="muted small">From GCAT's launch list. Payloads are those GCAT has cataloged so far; new ones are
+      <details class="how small">
+        <summary>How to read this</summary>
+      <p class="muted">From GCAT's launch list. Payloads are those GCAT has cataloged so far; new ones are
         often added a day or more after launch. GCAT often lists new payloads under a shared or provisional name
         until each is identified: a name several payloads share shows once with its count, and a name with question
         marks is GCAT's own entry, not a fault on this page.</p>
+      </details>
     </div>
     <div class="tbl-wrap" id="launch-table"></div>
   </section>

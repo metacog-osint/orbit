@@ -1517,3 +1517,17 @@ table counts every prediction, over the whole archive.
    every row more reentries came earlier than predicted than later (143 of 208). The last-prediction row agrees
    with the check: 36 objects, 30 inside the window.
 Tests: `tests/test_tip_check.py` (`Errors`, on Space-Track's reply of 17 Nov 2026 and by hand).
+
+## The home page opens on the map; long notes fold (`orbit-2.67`, 9 Dec 2026)
+No lane, threshold or feed item changes; these are changes to where things sit on the pages.
+1. **Home page order.** The title, the object search and the four counts take one band at the top. Under it the
+   satellite map is the main column. The lead ("The last 24 hours") and "Next down" sit in a rail beside the map on a
+   wide screen and above it under 900 px, so a phone still reads the day's lines before it loads the globe.
+2. **The lead's lines** each carry a short label saying what the line is about (orbit change, reentries, catalog,
+   source late and so on), taken from the line's `kind`. The words of each line are unchanged.
+3. **Notes under a card's heading.** A note longer than about thirty words is folded under "How to read this",
+   directly under the heading it explains, on the new-in-orbit, reentries, catalog, orbit-changes and imaging pages.
+   The words are unchanged. A note that carries a reading time or a source's state stays in sight, and so does the
+   Space-Track source notice on the orbit-changes card. The map's own note is under "How this map is drawn", and the
+   ground-track drawing's under "How to read this drawing"; the TIP attribution beside it stays in sight.
+Tests: `tests/test_orbit.py` (`test_reading_order_markup`).

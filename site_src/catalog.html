@@ -57,10 +57,13 @@
   <section class="card" id="breakups" aria-labelledby="bu-h">
     <div class="card-head">
       <h2 id="bu-h">Breakups and collisions, last 30 days</h2>
-      <p class="muted small">Objects GCAT marks exploded (E, broken up in orbit) or collided (C), with a date in the
+      <details class="how small">
+        <summary>How to read this</summary>
+      <p class="muted">Objects GCAT marks exploded (E, broken up in orbit) or collided (C), with a date in the
         last 30 days. They left the catalog as one object without reentering, so they are kept apart from reentries.
         Pieces from them can later show as new catalog entries from an old launch (under Catalog changes). Dates are
         often approximate (marked ~). Orbit reports what GCAT records and does not say why an object broke up.</p>
+      </details>
     </div>
     <div class="tbl-wrap" id="breakup-table"></div>
   </section>
@@ -68,7 +71,9 @@
   <section class="card" id="baseline" aria-labelledby="base-h">
     <div class="card-head">
       <h2 id="base-h">The last 30 days against the two years before</h2>
-      <p class="muted small">Counts from GCAT's own history: orbital launches by launching country and agency, payloads
+      <details class="how small">
+        <summary>How to read this</summary>
+      <p class="muted">Counts from GCAT's own history: orbital launches by launching country and agency, payloads
         launched by owner, and reentries by owner, in the last 30 days and in each of the 24 windows of 30 days before
         them. "Above" or "below" means outside every one of those 24 windows. A count, not a warning. GCAT adds
         payloads and dates reentries as it learns of them, so the newest window for those two can still grow: it was
@@ -77,6 +82,7 @@
         Launch counts outside every window, and payload and reentry counts above every window, also go in Orbit's feed
         as anomalies (unusual against this history), unless the same rule fired on that row in more than 1 of the 24
         windows before, or the count is under 3.</p>
+      </details>
     </div>
     <div id="baseline-body"></div>
     <div id="archive-body"></div>
