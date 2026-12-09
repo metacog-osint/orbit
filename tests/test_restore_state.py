@@ -81,6 +81,7 @@ class Restore(unittest.TestCase):
         self.assertNotIn("actions/cache", wf)        # Space-Track material stays in the private archive only
         self.assertNotIn("key: orbit-state-", wf)
         self.assertIn("ORBIT_CASES_REQUIRED", wf)    # the known-case checks run where the case files are
+        self.assertIn("--lane cases --dest data/state/spacetrack", wf)
 
 
 if __name__ == "__main__":

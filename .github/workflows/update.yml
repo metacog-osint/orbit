@@ -190,10 +190,18 @@ jobs:
           python tools/tic_archive.py put --program orbit --lane raw --src data/raw \
             --exclude 'gcat-*' --exclude 'tic-*' --exclude 'orbit-ledger/*' || rc=1
           exit $rc
-      # The known-case checks (ISS reboosts, SJ-21, Luch 2) read the stored case files, which came back with the
-      # state above; they fail here instead of skipping. After the deploy, so a failure never holds the live site.
+      # The known-case checks (ISS reboosts, SJ-21, Luch 2) read the stored case files from the private archive's
+      # lane `cases` (put there from a local copy: tools/tic_archive.py put --program orbit --lane cases
+      # --src data/state/spacetrack --include 'case_*'). With the lane there, a missing case file fails instead of
+      # skipping; without it the step warns and runs nothing. After the deploy, so a failure never holds the site.
       - name: Known-case calibration (case reads from the private archive)
         if: ${{ !cancelled() && steps.collect.conclusion == 'success' }}
         env:
-          ORBIT_CASES_REQUIRED: "1"
-        run: python -m unittest tests.test_maneuver_cases
+          GH_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
+        run: |
+          if out=$(python tools/tic_archive.py restore --program orbit --lane cases --dest data/state/spacetrack 2>&1); then
+            echo "$out"
+            ORBIT_CASES_REQUIRED=1 python -m unittest tests.test_maneuver_cases
+          else
+            echo "::warning::the known-case checks did not run: $(echo "$out" | tail -1 | sed 's/^::error:://')"
+          fi
