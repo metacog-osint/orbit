@@ -88,7 +88,17 @@ function readState() {
   };
 }
 
+// How many of the folded filters differ from their defaults, beside the fold's name (orbit-2.65).
+function showChanged(s) {
+  const out = document.getElementById("sm-more-n");
+  if (!out) return;
+  const n = [s.own.size !== OWNERS.length, s.cls.size !== CLASSES.length, !(s.obj.size === 1 && s.obj.has("p")), !!s.cc,
+    !!(s.from || s.to), s.nostar, s.recent, s.marked, s.lines !== "sel", !s.track, !s.labels].filter(Boolean).length;
+  out.textContent = n ? `(${n} changed)` : "";
+}
+
 function writeState(s) {
+  showChanged(s);
   const q = new URLSearchParams(location.search);
   const put = (k, v) => { if (v == null) q.delete(k); else q.set(k, v); };
   put("own", s.own.size === OWNERS.length ? null : [...s.own].join(","));
@@ -133,6 +143,7 @@ async function start() {
   }
   const f = Object.fromEntries(doc.fields.map((k, i) => [k, i]));
   const state = readState();
+  showChanged(state);
   // Rocket bodies and debris: a second file in the same row format, read only when the Object type filter asks.
   const wantRd = state.obj.has("r") || state.obj.has("d");
   let rd = null;

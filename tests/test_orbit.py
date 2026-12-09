@@ -610,6 +610,33 @@ class Registers(unittest.TestCase):
         for card in re.findall(r'"href": "#([a-z-]+)"', lead_src):
             self.assertIn(card, table, card)
 
+    def test_reading_order_markup(self):
+        """orbit-2.65: every page loads the page row's script; the map keeps two controls in sight and folds the
+        rest; the home page has the Next down card; closed predictions fold under the open ones."""
+        site = ROOT / "site_src"
+        for f in sorted(site.glob("*.html")):
+            html = f.read_text(encoding="utf-8")
+            if 'class="page-nav' in html:
+                self.assertIn('<script src="page-nav.js" defer></script>', html, f.name)
+        self.assertTrue((site / "page-nav.js").is_file())
+        html = (site / "index.html").read_text(encoding="utf-8")
+        ctl = html[html.index('<div class="sm-ctl">'):html.index('id="sm-count"')]
+        seen, fold = ctl.split('<details class="sm-more"')
+        self.assertIn('id="sm-view-3d"', seen)
+        self.assertIn('id="sm-con"', seen)
+        self.assertEqual(seen.count("<input"), 0)
+        for control in ('data-sm="own"', 'data-sm="obj"', 'data-sm="cls"', 'id="sm-cc"', 'id="sm-nostar"', 'id="sm-from"',
+                        'id="sm-marked"', 'id="sm-reset"', 'id="sm-lines"', 'id="sm-track"', 'id="sm-shift"'):
+            self.assertIn(control, fold, control)
+        self.assertIn('id="sm-more-n"', fold)
+        self.assertLess(html.index('id="lead"'), html.index('id="next-down"'))
+        self.assertLess(html.index('id="next-down"'), html.index('id="tiles"'))
+        js = (site / "app.js").read_text(encoding="utf-8")
+        for piece in ("function nextDown()", "dc.attribution", "TRACK_NOTE", '"details", "closed-fold"',
+                      "var open = ahead.slice().sort(byTime).map(row);"):
+            self.assertIn(piece, js, piece)
+        self.assertIn("showChanged(state);", (site / "satmap.js").read_text(encoding="utf-8"))
+
     # Every id on the single page before the split (site_src/index.html at the parent of 4764758, orbit-2.22).
     OLD_PAGE_IDS = (
         "archive-body asat asat-body asat-h asof base-h baseline baseline-body breakup-table breakups bu-h cat-h "

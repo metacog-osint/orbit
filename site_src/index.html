@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="tic-fold.css">
 <script src="tic-time.js"></script>
 <script src="tic-fold.js" defer></script>
+<script src="page-nav.js" defer></script>
 <script src="tic-nav.js" defer data-current="orbit" data-health="on"></script>
 </head>
 <body>
@@ -96,6 +97,10 @@
       <p class="small muted caveat">Observations from public catalogues and element sets: not warnings, and nothing here
         says why a satellite moved. <a href="https://github.com/metacog-osint/orbit/blob/main/doctrine/method.md">How Orbit reads them</a>.</p>
     </div>
+    <div class="next-down" id="next-down" aria-labelledby="nd-h" hidden>
+      <h2 id="nd-h">Next down</h2>
+      <div class="nd-body" id="nd-body"></div>
+    </div>
     <div class="tiles tic-tiles" id="tiles" aria-live="polite"></div>
     <p class="legend small muted" aria-label="Country colours">
       <span><span class="sw g-us"></span>United States</span>
@@ -118,6 +123,16 @@
         <span class="view-pick" role="group" aria-label="Map view"><button type="button" id="sm-view-3d" aria-pressed="true">Globe</button><button
           type="button" id="sm-view-2d" aria-pressed="false">Flat map</button></span>
       </fieldset>
+      <fieldset class="sm-group"><legend>Constellation</legend>
+        <select id="sm-con" aria-label="Constellation"><option value="">All</option><option value="starlink">Starlink</option>
+          <option value="oneweb">OneWeb</option><option value="kuiper">Kuiper</option><option value="iridium">Iridium</option>
+          <option value="qianfan">Qianfan</option><option value="guowang">Guowang</option>
+          <option value="gps">GPS</option><option value="glonass">GLONASS</option><option value="galileo">Galileo</option>
+          <option value="beidou">BeiDou</option><option value="none">None of these</option></select>
+      </fieldset>
+      <details class="sm-more" id="sm-more">
+      <summary>Filters <span class="muted" id="sm-more-n"></span></summary>
+      <div class="sm-more-in">
       <fieldset class="sm-group"><legend>Owner</legend>
         <label><input type="checkbox" data-sm="own" value="us" checked><span class="sw g-us"></span>United States</label>
         <label><input type="checkbox" data-sm="own" value="cn" checked><span class="sw g-cn"></span>China</label>
@@ -138,12 +153,7 @@
         <label><input type="checkbox" data-sm="cls" value="geo" checked>GEO</label>
         <label><input type="checkbox" data-sm="cls" value="heo" checked>HEO</label>
       </fieldset>
-      <fieldset class="sm-group"><legend>Filter</legend>
-        <label>Constellation <select id="sm-con"><option value="">All</option><option value="starlink">Starlink</option>
-          <option value="oneweb">OneWeb</option><option value="kuiper">Kuiper</option><option value="iridium">Iridium</option>
-          <option value="qianfan">Qianfan</option><option value="guowang">Guowang</option>
-          <option value="gps">GPS</option><option value="glonass">GLONASS</option><option value="galileo">Galileo</option>
-          <option value="beidou">BeiDou</option><option value="none">None of these</option></select></label>
+      <fieldset class="sm-group"><legend>Launch and findings</legend>
         <label><input type="checkbox" id="sm-nostar">Hide Starlink</label>
         <label><input type="checkbox" id="sm-recent">Launched in 30 days</label>
         <span class="sm-range" role="group" aria-label="Launch date"><label>Launched from <input type="date" id="sm-from"></label>
@@ -164,6 +174,8 @@
           aria-describedby="sm-time-out"></label>
         <output id="sm-time-out" for="sm-shift" aria-live="off"></output>
       </fieldset>
+      </div>
+      </details>
     </div>
     <p class="small" id="sm-count" aria-live="polite"></p>
     <p class="small muted" id="sm-lines-note"></p>
