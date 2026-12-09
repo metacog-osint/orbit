@@ -41,6 +41,13 @@ class Csp(unittest.TestCase):
         self.assertNotIn("blob:", script)  # globe.js unsets CESIUM_WORKERS so workers load from Workers/ instead
         self.assertIn("'wasm-unsafe-eval'", script)
 
+    def test_no_base_or_form_targets(self):
+        """No <base> element and no form posts anywhere: the search forms are handled in script."""
+        c = self.csp()
+        self.assertEqual(c.get("base-uri"), "base-uri 'none'")
+        self.assertEqual(c.get("form-action"), "form-action 'none'")
+        self.assertEqual(c.get("frame-ancestors"), "frame-ancestors 'none'")
+
     def test_globe_hosts(self):
         c = self.csp()
         for host in ("https://api.cesium.com", "https://assets.ion.cesium.com", "https://*.virtualearth.net"):

@@ -183,19 +183,21 @@ def _sources(o):
 
 
 def region_events(release, last_day, days=EVENT_DAYS):
-    """Every day file's events from the `days` days up to `last_day`, newest first."""
+    """Every day file's events from the `days` days up to `last_day`, newest first. A day file that cannot be read is
+    named in `unread` (and the log), so the page says its events are missing instead of counting as if complete."""
     first = (datetime.strptime(last_day, "%Y-%m-%d") - timedelta(days=days - 1)).strftime("%Y-%m-%d")
-    out = []
+    out, unread = [], []
     for p in sorted(glob.glob(os.path.join(release, "*.geo-region.json"))):
         day = os.path.basename(p)[:10]
         if first <= day <= last_day:
             try:
                 with open(p, encoding="utf-8") as f:
                     out += json.load(f).get("events", [])
-            except (OSError, ValueError):
-                continue
+            except (OSError, ValueError) as e:
+                unread.append(os.path.basename(p))
+                print(f"geo page: day file {os.path.basename(p)} unread, its events left out: {e!r}")
     out.sort(key=lambda e: (e.get("day", ""), e.get("norad", 0)), reverse=True)
-    return {"from": first, "to": last_day, "events": out}
+    return {"from": first, "to": last_day, "events": out, **({"unread": unread} if unread else {})}
 
 
 def rpo_pairs(snapshot, objs):
@@ -259,18 +261,24 @@ def set_gaps(release, region, elsets, now):
         paths = sorted(glob.glob(os.path.join(release, "*.geo-region.json")))
         paths = [p for p in paths if os.path.basename(p)[:10] <= region["day"]][-geo_gaps.READ_DAYS:]
 
+        unread = []
+
         def docs():
             for p in paths:
                 try:
                     with open(p, encoding="utf-8") as f:
                         yield json.load(f)
-                except (OSError, ValueError):
-                    continue
+                except (OSError, ValueError) as e:
+                    unread.append(os.path.basename(p))
+                    print(f"geo page: element-set gaps: day file {os.path.basename(p)} unread: {e!r}")
         rmap = {k: v["role"] for k, v in roles().items()}
         cols = region["object_cols"]
         objs = {o["norad"]: o for o in (dict(zip(cols, row)) for row in region["objects"])}
-        return geo_gaps.build(rmap, elsets, geo_gaps.first_reads(docs(), rmap), objs, now.replace(tzinfo=timezone.utc),
-                              region.get("fetched_utc"), region["day"])
+        out = geo_gaps.build(rmap, elsets, geo_gaps.first_reads(docs(), rmap), objs, now.replace(tzinfo=timezone.utc),
+                             region.get("fetched_utc"), region["day"])
+        if unread and isinstance(out, dict):
+            out["unread"] = unread
+        return out
     except Exception as e:  # noqa: BLE001: reported on the page, in the lead and in the log
         print(f"geo page: element-set gaps skipped: {e!r}")
         return {"error": f"{type(e).__name__}: {e}"}

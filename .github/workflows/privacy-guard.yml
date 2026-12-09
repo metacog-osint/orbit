@@ -4,4 +4,4 @@ permissions:
   contents: read
 jobs:
   guard:
-    uses: metacog-osint/tic-doctrine/.github/workflows/privacy-guard.yml@main
+    uses: metacog-osint/tic-doctrine/.github/workflows/privacy-guard.yml@914757c72def0df9f8758ff10d7716846231a02b  # main on 9 Dec 2026

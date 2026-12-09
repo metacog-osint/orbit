@@ -1441,3 +1441,21 @@ brake rule and the feed are unchanged.
    not rise in turn.
 Tests: `tests/test_geo_tracker.py` (`Luch2December2026Stale`, fixture `geo_tracker_20261208.json` from Orbit's
 public GEO release).
+
+## One id per feed item; no digest of the watch-list reply; unread GEO day files named (`orbit-2.64`, 9 Dec 2026)
+1. **Orbit-change ids.** An object's first listed change starting on a UTC day keeps `orbit:maneuver:<norad>:<day>`
+   (the day of `from`); a later change of the same object starting that same day adds `:2`, `:3`, in order of
+   `from` (`maneuver.event_ids`). Two changes under a day apart that disagree stay separate (the dominant term or
+   the sign of the semi-major-axis change differs), and before 2.64 they shared one id. Every id published before
+   2.64 is unchanged, since none was shared. `/data/notable.json` uses the same ids. An id still moves when a
+   method change moves a change's first day; such a change says so in its section.
+2. **Duplicate check.** `python tools/orbit.py check` fails when two feed items share an id: COP joins an item's
+   history on it.
+3. **The watch-list reply.** The snapshot's record of a watch-list query keeps only its redacted URL; its sha256 and
+   byte count are left out, because they would let a Space-Track user confirm a guessed list. Other lanes' fetch
+   records keep both.
+4. **GEO day files.** A GEO region day file that cannot be read is named in the region events block (`unread`) and in
+   the build log; the page's event list says how many day files are missing and which days. The element-set gaps
+   block records the same (`unread`).
+Tests: `tests/test_orbit.py` (`test_two_changes_of_one_object_on_one_day_get_their_own_ids`,
+`test_published_snapshot_never_names_the_watch_list_in_urls`), `tests/test_geo_page.py` (`test_events_and_elements`).

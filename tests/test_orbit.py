@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from orbit import celestrak, counterspace, feed, fetch, gcat, maneuver, rpo, spacetrack  # noqa: E402
+from orbit import celestrak, counterspace, feed, fetch, gcat, maneuver, notable, rpo, spacetrack  # noqa: E402
 from tic_doctrine import contract, registers  # noqa: E402
 import importlib.util  # noqa: E402
 
@@ -669,6 +669,29 @@ class Registers(unittest.TestCase):
         self.assertEqual([m for _, sev, m in contract.check(f, regs) if sev == "error"], [])
         self.assertNotIn("Space-Track", feed.build_feed({**snap, "maneuvers": {}})["attribution"])
 
+    def test_two_changes_of_one_object_on_one_day_get_their_own_ids(self):
+        """orbit-2.64: the first change of an object on a UTC day keeps `orbit:maneuver:<norad>:<day>`; a later one
+        that day adds `:2`. Before, both carried the same id and COP's history join merged them."""
+        base = {"name": "USA 270", "object_id": "2016-052A", "country": "US", "regime": "GEO", "dv_ms": 0.9,
+                "dominant": "in-track", "da_km": -1.0, "di_deg": 0.0, "z": 30.0, "pairs": 1, "longest_gap_h": 12.0,
+                "gcat_name": "USA 270", "state": "US", "cc": "US"}
+        later = {**base, "norad": 41744, "from": "2026-10-12T18:06:12Z", "to": "2026-10-13T06:00:00Z",
+                 "dominant": "radial", "notable": {"kind": "kept", "role": "x"}}
+        first = {**base, "norad": 41744, "from": "2026-10-12T02:00:00Z", "to": "2026-10-12T14:00:00Z",
+                 "notable": {"kind": "kept", "role": "x"}}
+        other = {**base, "norad": 41745, "from": "2026-10-12T05:00:00Z", "to": "2026-10-12T17:00:00Z"}
+        snap = {"generated_at": "2026-10-14T00:56:02Z", "lanes": {},
+                "maneuvers": {"attribution": maneuver.ATTRIBUTION, "read_at": "2026-10-14T00:56:26Z",
+                              "events": [later, other, first]}}
+        ids = [f["properties"]["id"] for f in feed.build_feed(snap)["features"]]
+        self.assertEqual(ids, ["orbit:maneuver:41744:2026-10-12:2", "orbit:maneuver:41745:2026-10-12",
+                               "orbit:maneuver:41744:2026-10-12"])
+        self.assertEqual([i["id"] for i in notable.public(snap)["items"]],
+                         ["orbit:maneuver:41744:2026-10-12:2", "orbit:maneuver:41744:2026-10-12"])
+        dup = {"features": [{"properties": {"id": "a"}}, {"properties": {"id": "a"}}, {"properties": {"id": "b"}}]}
+        self.assertEqual(cli.feed_id_errors(dup), ["a: id used by 2 feed items"])
+        self.assertEqual(cli.feed_id_errors(feed.build_feed(snap)), [])
+
 
 NOW_M = datetime(2026, 11, 14, 6, 0, tzinfo=timezone.utc)
 SIDEREAL = maneuver.SIDEREAL_REV_DAY
@@ -1173,6 +1196,7 @@ class ManeuverLane(unittest.TestCase):
         lane = snap["lanes"]["maneuver"]
         self.assertEqual(lane["status"], "ok")
         self.assertTrue(all("withheld" in f["url"] and "49330" not in f["url"] for f in lane["fetches"]))
+        self.assertTrue(all("sha256" not in f and "bytes" not in f for f in lane["fetches"]))  # no digest of the list
         self.assertEqual(snap["maneuvers"]["watched"], 2)
         self.assertIn("USSPACECOM", snap["maneuvers"]["attribution"])
         self.assertEqual(len(snap["maneuvers"]["events"]), 1)

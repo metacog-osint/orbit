@@ -56,6 +56,12 @@ class Files(unittest.TestCase):
             reg = G.region_events(d, "2026-11-18")
             self.assertEqual([e["norad"] for e in reg["events"]], [6])     # 1 Oct is outside the 30 days
             self.assertEqual(reg["from"], "2026-10-20")
+            self.assertNotIn("unread", reg)
+            (p / "2026-11-16.geo-region.json").write_text('{"day": "2026-11-16", "ev', encoding="utf-8")  # cut short
+            reg = G.region_events(d, "2026-11-18")
+            self.assertEqual([e["norad"] for e in reg["events"]], [6])
+            self.assertEqual(reg["unread"], ["2026-11-16.geo-region.json"])   # named, not skipped silently
+            (p / "2026-11-16.geo-region.json").unlink()
             cols = ["norad", "epoch", "n", "e", "i", "raan", "argp", "M", "bstar", "ndot", "nddot", "elset", "rev"]
             rows = [[7, "2026-11-02T00:00:00", 1.0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
                     [7, "2026-11-01T00:00:00", 1.0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],

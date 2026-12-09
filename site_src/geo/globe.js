@@ -1368,6 +1368,9 @@ function main() {
                     "left down": "Lowered below the zone", left: "Left the zone", gone: "Dropped out of the list", quiet: "No new elements for over 7 days" };
   const pick = (ids, label) => '<button type="button" class="linkish" data-pick="' + ids.join(",") + '">' + esc(label) + "</button>";
   const dayTxt = (s) => { const x = new Date(s + "T00:00:00Z"); return x.getUTCDate() + " " + MON[x.getUTCMonth()] + " " + x.getUTCFullYear(); };
+  // orbit-2.64: day files the build could not read are named, and their events are missing from the list
+  const unreadTxt = (reg) => (reg.unread || []).length ? " " + fmtN(reg.unread.length) + (reg.unread.length === 1 ? " day file" : " day files") +
+    " could not be read (" + esc(reg.unread.map((f) => f.slice(0, 10)).join(", ") + "), so " + (reg.unread.length === 1 ? "its" : "their") + " events are missing." : "";
   // A listed role's status in words: "active as of Feb 2026" or "retired as of 14 Aug 2023", then who says so.
   function roleStatus(r) {
     const d = String(r.status_date || ""), m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(d);
@@ -1397,7 +1400,8 @@ function main() {
     if ($("geo-region")) $("geo-region").innerHTML = evs.length ? table(["Day", "Object", "Owner", "Type", "What happened", "Region"], evs.map((e) =>
       "<tr><td>" + esc(dayTxt(e.day)) + "</td><td>" + pick([e.norad], e.name || String(e.norad)) + "</td><td>" + esc(e.owner || "") + "</td><td>" + esc(TYPE_WORD[e.type] || e.type || "") +
       "</td><td>" + esc(EV_WORD[e.kind] || e.kind) + "</td><td>" + esc(e.region || "") + "</td></tr>")) +
-      '<p class="small">' + fmtN(evs.length) + " from " + esc(dayTxt(reg.from)) + " to " + esc(dayTxt(reg.to)) + ".</p>" : "<p>None from " + esc(dayTxt(reg.from || g.region_day)) + ".</p>";
+      '<p class="small">' + fmtN(evs.length) + " from " + esc(dayTxt(reg.from)) + " to " + esc(dayTxt(reg.to)) + "." + unreadTxt(reg) + "</p>" :
+      "<p>None from " + esc(dayTxt(reg.from || g.region_day)) + "." + unreadTxt(reg) + "</p>";
     const roles = g.roles || {}, ids = Object.keys(roles);
     if ($("geo-roles")) $("geo-roles").innerHTML = ids.length ? table(["Object", "Role", "Basis", "Status", "Sources"], ids.map((k) => {
       const r = roles[k], o = S.byId.get(+k);

@@ -56,6 +56,21 @@ import math
 from datetime import datetime, timedelta, timezone
 from statistics import median
 
+
+def event_ids(events: list[dict]) -> list[str]:
+    """Each listed change's public id, in the order of `events` (orbit-2.64): `orbit:maneuver:<norad>:<from day>`,
+    the form used before, for an object's first change starting that UTC day; a later change of the same
+    object starting the same day adds `:2`, `:3` in order of `from`. Two changes under a day apart that disagree
+    stay separate (`_agrees`), and before 2.64 they shared one id."""
+    order = sorted(range(len(events)), key=lambda i: (events[i]["norad"], events[i]["from"]))
+    seen: dict[str, int] = {}
+    ids = [""] * len(events)
+    for i in order:
+        base = f"orbit:maneuver:{events[i]['norad']}:{events[i]['from'][:10]}"
+        seen[base] = seen.get(base, 0) + 1
+        ids[i] = base if seen[base] == 1 else f"{base}:{seen[base]}"
+    return ids
+
 PUBLISH = True  # disclaimer approved 14 Nov 2026 (doctrine/spacetrack-disclaimer.md); False holds the lane
 ATTRIBUTION = ("Element sets: Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense Squadron, "
                "redistributed under USSPACECOM's blanket approval for basic SSA data. Orbit-change analysis: The "
