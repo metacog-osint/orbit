@@ -196,13 +196,12 @@ class UpdateLanes(unittest.TestCase):
         self.assertIn("ls data/archive_out/catalog-changes-*.jsonl.gz", step_block("update.yml", self.STEP))
         self.assertEqual(self.store.tags("orbit-catalog-changes-"), [])
 
-    def test_the_cache_paths_are_in_the_archive(self):
-        """The Actions cache (evicted after 7 days unused) holds data/snapshot.json and data/state: data/state goes to
-        lane state, and the snapshot as site/data/snapshot.json, the same bytes as collect writes."""
+    def test_the_restored_state_is_in_the_archive(self):
+        """Every run restores data/state and data/snapshot.json from the archive (no Actions cache): data/state goes
+        to lane state, and the snapshot as site/data/snapshot.json, the same bytes as collect writes."""
         text = (WF / "update.yml").read_text(encoding="utf-8")
-        cache = text[text.index("- name: Keep this run's state for the next run"):][:300]
-        self.assertIn("data/snapshot.json", cache)
-        self.assertIn("data/state", cache)
+        self.assertIn("python tools/restore_state.py --required", text)
+        self.assertNotIn("actions/cache", text)
         self.assertIn("--lane state --src data/state", text)
         self.build("2026-11-27T00:55:00Z")
         self.assertEqual((self.run_dir / "site" / "data" / "snapshot.json").read_bytes(),
