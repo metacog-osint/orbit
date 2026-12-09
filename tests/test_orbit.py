@@ -577,7 +577,8 @@ class Registers(unittest.TestCase):
         import re
         site = ROOT / "site_src"
         pages = {f: (site / f).read_text(encoding="utf-8") for f in
-                 ["index.html", "launches.html", "reentries.html", "catalog.html", "changes.html", "sources.html"]}
+                 ["index.html", "launches.html", "reentries.html", "catalog.html", "changes.html", "rpo-asat.html",
+                  "sources.html"]}
         for f, html in pages.items():
             self.assertNotIn("data-tic-tabs", html, f)
             self.assertIn('class="page-nav', html, f)
@@ -587,7 +588,7 @@ class Registers(unittest.TestCase):
             self.assertIn('id="method"', html, f)
             self.assertNotRegex(html, r"<script>|style=", f)
         js = (site / "app.js").read_text(encoding="utf-8")
-        table = dict(re.findall(r'"?([a-z-]+)"?: "(index|launches|reentries|catalog|changes|sources)"',
+        table = dict(re.findall(r'"?([a-z-]+)"?: "(index|launches|reentries|catalog|changes|rpo-asat|sources)"',
                                 js[js.index("var PAGE_OF"):js.index("function pageOf")]))
         for card, pg in table.items():
             if not card.endswith("-"):
@@ -732,6 +733,46 @@ class Registers(unittest.TestCase):
             self.assertIn(piece, app, piece)
         headers = (site / "_headers").read_text(encoding="utf-8")
         self.assertIn("https://cop.theintelligence.company", headers.split("connect-src", 1)[1].split(";", 1)[0])
+
+    def test_six_tabs(self):
+        """orbit-2.72: six tabs on every page; a tab that holds two pages shows them in a row under it; Sources sits in
+        the top bar; every old page still exists; the SWF cards' old address is followed to their page."""
+        import re
+        site = ROOT / "site_src"
+        tabs = ["./|Map", "reentries.html|Reentries", "changes.html|Orbit changes", "geo.html|GEO belt",
+                "catalog.html|Catalog", "footprints.html|Coverage"]
+        sub = {"changes": ["changes", "rpo-asat"], "rpo-asat": ["changes", "rpo-asat"], "catalog": ["catalog", "launches"],
+               "launches": ["catalog", "launches"], "footprints": ["footprints", "imaging"], "imaging": ["footprints", "imaging"]}
+        tab_of = {"index": "./", "reentries": "reentries.html", "geo": "geo.html", "changes": "changes.html",
+                  "rpo-asat": "changes.html", "catalog": "catalog.html", "launches": "catalog.html",
+                  "footprints": "footprints.html", "imaging": "footprints.html"}
+        for f in ["index", "reentries", "changes", "rpo-asat", "geo", "catalog", "launches", "footprints", "imaging",
+                  "sources", "object"]:
+            html = (site / f"{f}.html").read_text(encoding="utf-8")
+            row = html[html.index('<nav class="page-nav'):]
+            row = row[:row.index("</nav>")]
+            links = re.findall(r'<a href="([^"]+)"( aria-current="(?:page|true)")?>([^<]+)</a>', row)
+            self.assertEqual(["%s|%s" % (h, n) for h, _, n in links], tabs, f)
+            self.assertEqual([h for h, c, _ in links if c], [tab_of[f]] if f in tab_of else [], f)
+            subs = re.findall(r'<nav class="sub-nav wrap" aria-label="Pages under [^"]+">(.*?)</nav>', html, re.S)
+            if f in sub:
+                self.assertEqual(re.findall(r'href="([a-z-]+)\.html"', subs[0]), sub[f], f)
+                self.assertIn('href="%s.html" aria-current="page"' % f, subs[0])
+            else:
+                self.assertEqual(subs, [], f)
+            top = html[html.index('<nav class="top-nav">'):]
+            self.assertTrue(top.split("</nav>")[0].strip().endswith('<span id="time-settings"></span>'), f)
+            self.assertIn('<a href="sources.html"%s>Sources</a>' % (' aria-current="page"' if f == "sources" else ""), top)
+        changes = (site / "changes.html").read_text(encoding="utf-8")
+        self.assertNotIn('id="rpo"', changes)
+        self.assertNotIn('id="asat"', changes)
+        ra = (site / "rpo-asat.html").read_text(encoding="utf-8")
+        for card in ('id="rpo"', 'id="asat"', 'data-page="rpo-asat"', '<script src="app.js"></script>'):
+            self.assertIn(card, ra)
+        js = (site / "app.js").read_text(encoding="utf-8")
+        self.assertIn('else if (pg && pg !== PAGE && !document.getElementById(id)) location.replace(', js)
+        self.assertIn('rpo: "rpo-asat.html#rpo"', (site / "satmap.js").read_text(encoding="utf-8"))
+        self.assertIn('querySelector("[aria-current]")', (site / "page-nav.js").read_text(encoding="utf-8"))
 
     # Every id on the single page before the split (site_src/index.html at the parent of 4764758, orbit-2.22).
     OLD_PAGE_IDS = (

@@ -65,7 +65,14 @@ a { color: var(--link); }
 .page-nav { display: flex; gap: 4px 18px; flex-wrap: wrap; padding-top: 10px; }
 .page-nav a { color: var(--muted); text-decoration: none; font-size: 0.92rem; padding: 4px 0; border-bottom: 2px solid transparent; }
 .page-nav a:hover { color: var(--text); }
-.page-nav a[aria-current="page"] { color: var(--text); border-bottom-color: currentColor; font-weight: 600; }
+.page-nav a[aria-current] { color: var(--text); border-bottom-color: currentColor; font-weight: 600; }
+/* orbit-2.72: a tab that holds two pages shows them in a row under it */
+.sub-nav { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 8px; }
+.sub-nav a { color: var(--muted); text-decoration: none; font-size: 0.85rem; padding: 3px 10px; border: 1px solid transparent;
+  border-radius: 999px; }
+.sub-nav a:hover { color: var(--text); }
+.sub-nav a[aria-current="page"] { color: var(--text); border-color: var(--border); font-weight: 600; }
+.top-nav a[aria-current="page"] { color: var(--text); font-weight: 600; }
 .hero-sub { padding-bottom: 6px; }
 .hero h1 { margin: 0 0 8px; font-size: 1.55rem; }
 .lede { color: var(--muted); max-width: 780px; margin: 0 0 16px; }

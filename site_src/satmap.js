@@ -32,7 +32,7 @@ const CON_NAME = { starlink: "Starlink", oneweb: "OneWeb", kuiper: "Kuiper", iri
   galileo: "Galileo", beidou: "BeiDou", glonass: "GLONASS", guowang: "Guowang", qianfan: "Qianfan" };
 const DAY_RX = /^\d{4}-\d{2}-\d{2}$/;
 const MARK_NAME = { change: "Orbit change", rpo: "RPO history", breakup: "Breakup", new: "New in 30 days", tip: "TIP in window" };
-const MARK_LINK = { change: "changes.html#maneuvers", rpo: "changes.html#rpo", breakup: "catalog.html#breakups",
+const MARK_LINK = { change: "changes.html#maneuvers", rpo: "rpo-asat.html#rpo", breakup: "catalog.html#breakups",
   new: "catalog.html#catalog", tip: "reentries.html#decay" };
 
 const $ = (id) => document.getElementById(id);

@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.71`, 9 Dec 2026)
+# Orbit method (`orbit-2.72`, 9 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1575,3 +1575,16 @@ the orbital launches the launch line counts; the owner of the object in Next dow
 country. With no country the card is left out; it reads COP's index only when it comes near the screen, and a failed
 read leaves it out. COP was already allowed in `connect-src` for the house bar.
 Tests: `tests/test_orbit.py` (`test_elsewhere_today`).
+
+## Six tabs (`orbit-2.72`, 9 Dec 2026)
+No lane, threshold or feed item changes; the pages and their cards are the same, and every page keeps its address.
+1. **The tab row** has six tabs: Map, Reentries, Orbit changes, GEO belt, Catalog, Coverage. A tab that holds two
+   pages shows them in a row under it: Orbit changes (orbit changes in watched satellites; RPO and ASAT history),
+   Catalog (the catalog; new in orbit, `launches.html`), Coverage (Footprints; Imaging). Sources is a link in the top
+   bar beside the time settings.
+2. **RPO and ASAT history** (`rpo-asat.html`) holds Secure World Foundation's two reference tables, rendezvous and
+   proximity operations (`#rpo`) and anti-satellite tests (`#asat`), which were on `changes.html`. A link to
+   `changes.html#rpo` or `#asat`, or to any card that has moved to another page, is followed to the page that holds
+   it (`app.js`, `PAGE_OF`); the map's RPO mark links to the new page.
+3. Feed, lead and COP links are unchanged: none named the two reference cards.
+Tests: `tests/test_orbit.py` (`test_six_tabs`, `test_each_tab_is_its_own_page_and_every_feed_link_lands_on_its_card`).

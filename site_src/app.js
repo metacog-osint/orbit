@@ -77,7 +77,7 @@
     globe: "launches", "launch-": "launches",
     reentries: "reentries", decay: "reentries", "decay-h": "reentries", "tipcheck-h": "reentries", "tiperror-h": "reentries", "re-": "reentries",
     catalog: "catalog", breakups: "catalog", baseline: "catalog", "breakup-": "catalog",
-    maneuvers: "changes", rpo: "changes", asat: "changes", "mv-": "changes",
+    maneuvers: "changes", rpo: "rpo-asat", asat: "rpo-asat", "mv-": "changes",
     sources: "sources", "data-files": "sources",
     // the other ids of the single page before the split (orbit-2.22) that are still on a page, so an old /#id link
     // lands (tests/test_orbit.py holds the old page's list)
@@ -86,8 +86,8 @@
     "reentry-table": "reentries", "decay-body": "reentries", "tipcheck-body": "reentries", "tiperror-body": "reentries",
     "cat-h": "catalog", "catalog-body": "catalog", "bu-h": "catalog", "base-h": "catalog", "baseline-body": "catalog",
     "archive-body": "catalog",
-    "mn-h": "changes", "maneuver-body": "changes", "rpo-h": "changes", "rpo-body": "changes", "asat-h": "changes",
-    "asat-body": "changes",
+    "mn-h": "changes", "maneuver-body": "changes", "rpo-h": "rpo-asat", "rpo-body": "rpo-asat", "asat-h": "rpo-asat",
+    "asat-body": "rpo-asat",
     "src-h": "sources", lanes: "sources"
   };
   function pageOf(id) {
@@ -106,6 +106,8 @@
     var id = location.hash ? decodeURIComponent(location.hash.slice(1)) : "";
     var pg = pageOf(id);
     if (PAGE === "index" && pg && pg !== "index") location.replace(pageUrl(pg) + "#" + (MOVED[id] || id));
+    // orbit-2.72: a card that moved to another page (changes.html#rpo, now on rpo-asat.html) is followed there
+    else if (pg && pg !== PAGE && !document.getElementById(id)) location.replace(pageUrl(pg) + "#" + id);
   })();
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest('a[href^="#"]');
