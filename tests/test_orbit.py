@@ -691,6 +691,28 @@ class Registers(unittest.TestCase):
         css = (site / "footprints.css").read_text(encoding="utf-8")
         self.assertIn(".fp-cases { flex-wrap: nowrap; overflow-x: auto;", css)
 
+    def test_cross_links(self):
+        """orbit-2.70: imaging sites link to Launch's corridors for them, predicted reentries to Launch's live tab, and
+        a navigation constellation on the map to Noisefloor's map."""
+        import re
+        site = ROOT / "site_src"
+        js = (site / "imaging.js").read_text(encoding="utf-8")
+        listed = re.search(r"var LAUNCH_SITES = \[(.*?)\];", js, re.S).group(1)
+        ids = re.findall(r'"([a-z]+)"', listed)
+        places = json.loads((ROOT / "orbit" / "data" / "imaging-places.json").read_text(encoding="utf-8"))["places"]
+        self.assertEqual(len(ids), 15)
+        self.assertLessEqual(set(ids), {p["id"] for p in places})
+        self.assertIn('"https://launch.theintelligence.company/#patterns?site="', js)
+        self.assertIn("a.href = PATTERNS + encodeURIComponent(p.id);", js)
+        re_html = (site / "reentries.html").read_text(encoding="utf-8")
+        tail = re_html[re_html.index('id="decay-body"'):re_html.index('id="tipcheck-h"')]
+        self.assertIn('href="https://launch.theintelligence.company/#live"', tail)
+        home = (site / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<a id="sm-gnss" class="small" href="https://noisefloor.theintelligence.company/map" hidden>', home)
+        sm = (site / "satmap.js").read_text(encoding="utf-8")
+        self.assertIn('new Set(["gps", "glonass", "galileo", "beidou"])', sm)
+        self.assertEqual(sm.count("gnss();"), 3)
+
     # Every id on the single page before the split (site_src/index.html at the parent of 4764758, orbit-2.22).
     OLD_PAGE_IDS = (
         "archive-body asat asat-body asat-h asof base-h baseline baseline-body breakup-table breakups bu-h cat-h "
