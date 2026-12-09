@@ -713,6 +713,26 @@ class Registers(unittest.TestCase):
         self.assertIn('new Set(["gps", "glonass", "galileo", "beidou"])', sm)
         self.assertEqual(sm.count("gnss();"), 3)
 
+    def test_elsewhere_today(self):
+        """orbit-2.71: the hub's "Elsewhere today" card sits in the home rail under Next down, with countries from the
+        day's lines, the launch line's sites and Next down; COP is allowed in connect-src."""
+        site = ROOT / "site_src"
+        js = (site / "tic-related.js").read_text(encoding="utf-8")
+        self.assertTrue(js.startswith("/*! tic-related.js v1.0.1 "))
+        self.assertTrue((site / "tic-related.css").read_text(encoding="utf-8").startswith("/*! tic-related.css v1.0 "))
+        home = (site / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<link rel="stylesheet" href="tic-related.css">', home)
+        self.assertIn('<script src="tic-related.js"></script>', home)
+        rail = home[home.index('class="home-rail"'):home.index('id="sat-map"')]
+        self.assertLess(rail.index('id="next-down"'), rail.index('<section class="related" id="tic-related" hidden></section>'))
+        app = (site / "app.js").read_text(encoding="utf-8")
+        self.assertIn("nextDown(); related();", app)
+        for piece in ('add(p.cc)', 'add(r.site && r.site.country)', "add(ndCC);", 'cc !== "SU"',
+                      'here: "orbit"'):
+            self.assertIn(piece, app, piece)
+        headers = (site / "_headers").read_text(encoding="utf-8")
+        self.assertIn("https://cop.theintelligence.company", headers.split("connect-src", 1)[1].split(";", 1)[0])
+
     # Every id on the single page before the split (site_src/index.html at the parent of 4764758, orbit-2.22).
     OLD_PAGE_IDS = (
         "archive-body asat asat-body asat-h asof base-h baseline baseline-body breakup-table breakups bu-h cat-h "
