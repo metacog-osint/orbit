@@ -1370,7 +1370,7 @@ function main() {
   const dayTxt = (s) => { const x = new Date(s + "T00:00:00Z"); return x.getUTCDate() + " " + MON[x.getUTCMonth()] + " " + x.getUTCFullYear(); };
   // orbit-2.64: day files the build could not read are named, and their events are missing from the list
   const unreadTxt = (reg) => (reg.unread || []).length ? " " + fmtN(reg.unread.length) + (reg.unread.length === 1 ? " day file" : " day files") +
-    " could not be read (" + esc(reg.unread.map((f) => f.slice(0, 10)).join(", ") + "), so " + (reg.unread.length === 1 ? "its" : "their") + " events are missing." : "";
+    " could not be read (" + esc(reg.unread.map((f) => f.slice(0, 10)).join(", ")) + "), so " + (reg.unread.length === 1 ? "its" : "their") + " events are missing." : "";
   // A listed role's status in words: "active as of Feb 2026" or "retired as of 14 Aug 2023", then who says so.
   function roleStatus(r) {
     const d = String(r.status_date || ""), m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(d);
