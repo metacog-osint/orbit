@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.68`, 9 Dec 2026)
+# Orbit method (`orbit-2.69`, 9 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1538,3 +1538,18 @@ footer is the newest section of this file, and the head of this file names the s
 own section keep that section's version (`orbit-2.49` anomalies, `orbit-2.55` relocations, `orbit-2.58` imaging).
 Before this section the general stamp had stayed at `orbit-2.32`. No lane, threshold or item changes.
 Tests: `tests/test_orbit.py` (`test_method_stamp`).
+
+## The GEO page's notes and the Footprints cases fold (`orbit-2.69`, 9 Dec 2026)
+No lane, threshold or feed item changes; these are changes to where things sit on the pages. The words are unchanged.
+1. **GEO page, "How to read this page".** "Read this first" stays in sight. Under "Method", each topic (data,
+   region, globe, globe tools, RPO pairs and arrivals, belt board, listed satellites on the move, listed satellites
+   with no recent public set, callouts, names, owners) is its own fold, closed, named by the topic's label, with an id
+   (`howto-data` and so on). The credit line stays in sight. `#howto` and `#method` land where they did.
+2. **Any page.** A link to an id inside a closed fold, or to the fold itself, opens it and lands on it, on load and
+   when the address changes (`page-nav.js`).
+3. **Footprints, "Cases".** A case's notes fold under "How to read this", directly under the case's summary; the fold
+   is left out for a case with no notes. The note on how far off the estimates are, and any table note over thirty
+   words, fold under "How to read this" directly under their heading. Under 600 px the row of cases is one line that
+   scrolls sideways and keeps the chosen case in view, and the tables are at least 48 rem wide,
+   scrolling sideways in their box.
+Tests: `tests/test_orbit.py` (`test_folds_by_topic`).
