@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orbit changes · Orbit · The Intelligence Company</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23142235'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' fill='none' stroke='%23e3a83b' stroke-width='2.5' transform='rotate(-25 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e3a83b'/%3E%3C/svg%3E">
-<meta name="description" content="Orbit changes in watched satellites from Space-Track.org element sets, and Secure World Foundation's histories of rendezvous and proximity operations and anti-satellite tests.">
+<meta name="description" content="Orbit changes in watched satellites from Space-Track.org element sets.">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tic-time.css">
 <link rel="stylesheet" href="tic-nav.css">
@@ -22,19 +22,21 @@
   <div class="wrap top-row">
     <div class="brand"><a href="./"><strong>Orbit</strong></a><a class="tic-layer" href="https://theintelligence.company/#layers">Space layer</a><span class="muted">The Intelligence Company</span></div>
     <nav class="top-nav">
+      <a href="sources.html">Sources</a>
       <span id="time-settings"></span>
     </nav>
   </div>
   <nav class="page-nav wrap" aria-label="Orbit's pages">
     <a href="./">Map</a>
-    <a href="launches.html">New in orbit</a>
     <a href="reentries.html">Reentries</a>
-    <a href="catalog.html">Catalog</a>
-    <a href="changes.html" aria-current="page">Orbit changes</a>
+    <a href="changes.html" aria-current="true">Orbit changes</a>
     <a href="geo.html">GEO belt</a>
-    <a href="footprints.html">Footprints</a>
-    <a href="imaging.html">Imaging</a>
-    <a href="sources.html">Sources</a>
+    <a href="catalog.html">Catalog</a>
+    <a href="footprints.html">Coverage</a>
+  </nav>
+  <nav class="sub-nav wrap" aria-label="Pages under Orbit changes">
+    <a href="changes.html" aria-current="page">Orbit changes</a>
+    <a href="rpo-asat.html">RPO and ASAT history</a>
   </nav>
 </header>
 
@@ -42,7 +44,7 @@
   <noscript><p class="noscript">This page needs JavaScript to draw its tables and maps.</p></noscript>
   <section class="hero hero-sub">
     <h1>Orbit changes</h1>
-    <p class="lede">Changes in watched satellites' orbits, and the reference histories of rendezvous and proximity operations and anti-satellite tests. <span id="asof"></span></p>
+    <p class="lede">Changes in watched satellites' orbits. <span id="asof"></span></p>
   </section>
 
   <section class="card" id="maneuvers" aria-labelledby="mn-h">
@@ -85,35 +87,6 @@
       </details>
     </div>
     <div class="tbl-wrap" id="maneuver-body"></div>
-  </section>
-
-  <section class="card" id="rpo" aria-labelledby="rpo-h">
-    <div class="card-head">
-      <h2 id="rpo-h"><span class="ref">Reference · </span>Rendezvous and proximity operations in space</h2>
-      <details class="how small">
-        <summary>How to read this</summary>
-      <p class="muted">Every robotic rendezvous and proximity operation in Secure World Foundation's history
-        sheet, in SWF's three tabs and SWF's own words: who, when, which satellite approached which, and what for.
-        Orbit reads SWF's dates into a span and names the rows whose dates it cannot read; satellites are matched
-        to GCAT only where exactly one GCAT payload fits. A record of past and planned operations, not new events
-        and not Orbit's judgment of intent.</p>
-      </details>
-    </div>
-    <div id="rpo-body"></div>
-  </section>
-
-  <section class="card" id="asat" aria-labelledby="asat-h">
-    <div class="card-head">
-      <h2 id="asat-h"><span class="ref">Reference · </span>Anti-satellite tests in space, 1959 to date</h2>
-      <details class="how small">
-        <summary>How to read this</summary>
-      <p class="muted">Every anti-satellite test in Secure World Foundation's history sheet, as SWF compiled it:
-        who tested, when, with which interceptor, against which target, and the cataloged debris created, since
-        re-entered and still on orbit. A record of past tests, not new events; tests SWF adds are listed at the top
-        after Orbit's next reading.</p>
-      </details>
-    </div>
-    <div id="asat-body"></div>
   </section>
 </main>
 
