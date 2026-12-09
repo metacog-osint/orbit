@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.69`, 9 Dec 2026)
+# Orbit method (`orbit-2.70`, 9 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1553,3 +1553,14 @@ No lane, threshold or feed item changes; these are changes to where things sit o
    scrolls sideways and keeps the chosen case in view, and the tables are at least 48 rem wide,
    scrolling sideways in their box.
 Tests: `tests/test_orbit.py` (`test_folds_by_topic`).
+
+## Links to Launch and Noisefloor (`orbit-2.70`, 9 Dec 2026)
+No lane, threshold or feed item changes. Each link goes to an address the other site serves today.
+1. **Imaging.** Each launch site in the imaging tables links to Launch's closure corridors for the pads near it
+   (`launch.theintelligence.company/#patterns?site=<id>`, Orbit's place id). The link shows only for the fifteen
+   place ids Launch's Patterns tab answers for; a place added later gets it once Launch knows its id.
+2. **Predicted reentries.** Under the table, a link to Launch's live tab (`#live`), whose closure areas include those
+   whose text names a reentry. Launch has no view of reentry areas alone; the link goes to the whole tab.
+3. **The satellite map.** When the constellation picker is set to GPS, GLONASS, Galileo or BeiDou, a link to
+   Noisefloor's map of where aircraft lost GPS (`noisefloor.theintelligence.company/map`) shows beside it.
+Tests: `tests/test_orbit.py` (`test_cross_links`).

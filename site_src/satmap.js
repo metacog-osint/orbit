@@ -236,9 +236,13 @@ async function start() {
   flag("sm-track", "track", () => { writeState(state); drawSelected(); });
   flag("sm-labels", "labels", () => { writeState(state); applyVisible(); });
   const conSel = $("sm-con");
+  // orbit-2.70: a navigation constellation links to Noisefloor's map of where aircraft lost GPS
+  const GNSS = new Set(["gps", "glonass", "galileo", "beidou"]), gnss = () => { $("sm-gnss").hidden = !GNSS.has(state.con); };
   conSel.value = state.con;
+  gnss();
   conSel.addEventListener("change", () => {
     state.con = conSel.value;
+    gnss();
     if (state.con === "starlink") { state.nostar = false; $("sm-nostar").checked = false; }
     changed();
   });
@@ -323,7 +327,7 @@ async function start() {
   $("sm-reset").addEventListener("click", () => {
     state.obj = new Set(["p"]);
     document.querySelectorAll('input[data-sm="obj"]').forEach((b) => { b.checked = b.value === "p"; });
-    state.own = new Set(OWNERS); state.cls = new Set(CLASSES); state.con = ""; conSel.value = "";
+    state.own = new Set(OWNERS); state.cls = new Set(CLASSES); state.con = ""; conSel.value = ""; gnss();
     state.cc = state.from = state.to = ""; ccIn.value = fromIn.value = toIn.value = "";
     state.nostar = state.recent = state.marked = false;
     document.querySelectorAll('input[data-sm="own"],input[data-sm="cls"]').forEach((b) => { b.checked = true; });
