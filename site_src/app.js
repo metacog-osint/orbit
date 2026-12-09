@@ -75,7 +75,7 @@
     "sat-map": "index",
     "map-card": "launches", launches: "launches", upcoming: "launches", hazards: "launches", ledger: "launches",
     globe: "launches", "launch-": "launches",
-    reentries: "reentries", decay: "reentries", "decay-h": "reentries", "tipcheck-h": "reentries", "re-": "reentries",
+    reentries: "reentries", decay: "reentries", "decay-h": "reentries", "tipcheck-h": "reentries", "tiperror-h": "reentries", "re-": "reentries",
     catalog: "catalog", breakups: "catalog", baseline: "catalog", "breakup-": "catalog",
     maneuvers: "changes", rpo: "changes", asat: "changes", "mv-": "changes",
     sources: "sources", "data-files": "sources",
@@ -83,7 +83,7 @@
     // lands (tests/test_orbit.py holds the old page's list)
     "la-h": "launches", map: "launches", "map-h": "launches", "map-info": "launches", "view-flat": "launches",
     "view-globe": "launches", "globe-note": "launches", "up-h": "launches",
-    "reentry-table": "reentries", "decay-body": "reentries", "tipcheck-body": "reentries",
+    "reentry-table": "reentries", "decay-body": "reentries", "tipcheck-body": "reentries", "tiperror-body": "reentries",
     "cat-h": "catalog", "catalog-body": "catalog", "bu-h": "catalog", "base-h": "catalog", "baseline-body": "catalog",
     "archive-body": "catalog",
     "mn-h": "changes", "maneuver-body": "changes", "rpo-h": "changes", "rpo-body": "changes", "asat-h": "changes",
@@ -1231,6 +1231,48 @@
     fold(rows);
   }
 
+  function tipErrorCard() {  // tip.errors over every TIP message the archive keeps (orbit-2.66)
+    var box = document.getElementById("tiperror-body");
+    if (!box) return;
+    var e = (snap && snap.tip_error) || {};
+    if (!e.predictions) {
+      return empty(box, e.kept_since ? "No object with a kept prediction has a TIP message after its reentry yet." :
+        "Not built yet: the count starts with the first run that keeps TIP messages in Orbit's archive.");
+    }
+    box.textContent = "";
+    var span = function (b) {
+      if (b.to_h == null) return "Over " + b.from_h / 24 + " days";
+      if (!b.from_h) return "Under " + b.to_h + " hours";
+      return b.to_h > 24 ? b.from_h / 24 + " to " + b.to_h / 24 + " days" : b.from_h + " to " + b.to_h + " hours";
+    };
+    var row = function (label, s) {
+      var tr = el("tr");
+      cell(tr, label);
+      if (!s || !s.predictions) {
+        cell(tr, "0", "num");
+        cell(tr, el("span", "muted", "none kept")).colSpan = 5;
+        return tr;
+      }
+      cell(tr, s.predictions + " (" + s.objects + (s.objects === 1 ? " object)" : " objects)"), "num");
+      cell(tr, mins(s.median_miss_min).slice(1), "num");
+      cell(tr, s.p90_miss_min == null ? el("span", "muted", "too few") : mins(s.p90_miss_min).slice(1), "num");
+      cell(tr, Math.round(s.median_share_pct) + "%", "num");
+      cell(tr, s.inside + " of " + s.predictions, "num");
+      cell(tr, s.earlier + " earlier, " + s.later + " later");
+      return tr;
+    };
+    box.appendChild(el("p", "small", e.predictions + " predictions for " + e.objects + (e.objects === 1 ? " object" : " objects") +
+      " that came down between " + fmt(e.first_reentry) + " and " + fmt(e.last_reentry) + ", by TIP's message after the reentry" +
+      (e.no_after ? "; " + e.no_after + " more with no such message are not counted" : "") +
+      ". TIP messages kept since " + fmt(e.kept_since) + "."));
+    var rows = (e.bins || []).map(function (b) { return row(span(b), b); });
+    if (e.last) rows.push(row("Each object's last prediction", e.last));
+    box.appendChild(table(["Issued ahead by", { label: "Predictions", num: true }, { label: "Median miss", num: true },
+      { label: "9 in 10 within", num: true }, { label: "Share of time left", num: true },
+      { label: "Inside the window", num: true }, "Earlier or later"], rows));
+    fold(rows, "7 7");
+  }
+
   function catalogBody() {
     var box = document.getElementById("catalog-body");
     if (!box) return;
@@ -1384,7 +1426,7 @@
     var asof = document.getElementById("asof"), meth = document.getElementById("method");
     if (asof) asof.textContent = "Built " + fmt(snap.generated_at) + ".";
     if (meth) meth.textContent = snap.method_version || "";
-    tiles(); leadCard(); nextDown(); launchTable(); maneuverCard(); baselineCard(); archiveNote(); counterspaceCard(); rpoCard(); reentryTable(); breakupTable(); decayCard(); tipCheckCard(); catalogBody(); lanes();
+    tiles(); leadCard(); nextDown(); launchTable(); maneuverCard(); baselineCard(); archiveNote(); counterspaceCard(); rpoCard(); reentryTable(); breakupTable(); decayCard(); tipCheckCard(); tipErrorCard(); catalogBody(); lanes();
     if (document.getElementById("map-card")) {
       startMap();
       viewControls();

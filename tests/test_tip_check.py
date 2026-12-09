@@ -136,6 +136,50 @@ class Archive(unittest.TestCase):
         self.assertEqual(archive.merge(None, doc)["tip_attribution"], tip.ATTRIBUTION)
 
 
+class Errors(unittest.TestCase):
+    """tip.errors (orbit-2.66): every kept prediction against TIP's time after the reentry, by hours before it."""
+
+    def test_fixture_counts_agree_with_the_check(self):
+        e = tip.errors(tip.compact(tip_rows()))
+        self.assertEqual((e["objects"], e["predictions"], e["no_after"]), (20, 106, 14))
+        self.assertEqual(sum(b["predictions"] for b in e["bins"]), 106)
+        self.assertEqual([(b["from_h"], b["to_h"]) for b in e["bins"]], [tuple(b) for b in tip.ERROR_BINS])
+        c = tip.check(tip.compact(tip_rows()), gcat_rows(), NOW)
+        self.assertEqual((e["last"]["predictions"], e["last"]["inside"]), (c["with_after"], c["inside"]))  # 20, 17
+        self.assertEqual((e["first_reentry"], e["last_reentry"]), ("2026-11-03T11:02:00Z", "2026-11-16T03:23:00Z"))
+        self.assertIsNone(e["bins"][-1]["p90_miss_min"])  # 6 predictions issued over 3 days ahead: too few
+        self.assertEqual(e["attribution"], tip.ERROR_ATTRIBUTION)
+
+    def test_arithmetic_by_hand(self):
+        msgs = [
+            [1, "2026-01-01T00:00:00Z", "2026-01-02T06:00:00Z", 300, 10],  # 24 h before: 360 min early, outside 300
+            [1, "2026-01-01T23:00:00Z", "2026-01-02T00:10:00Z", 12, 11],   # 1 h before: 10 min early, inside 12
+            [1, "2026-01-02T01:00:00Z", "2026-01-02T00:05:00Z", 30, 12],   # issued after the reentry, wide window: neither
+            [1, "2026-01-02T03:00:00Z", "2026-01-02T00:00:00Z", 1, 13],    # TIP's message after the reentry
+            [1, "2026-01-01T23:00:00Z", "2026-01-02T00:10:00Z", 12, 11],   # the same message twice counts once
+            [2, "2026-01-01T00:00:00Z", "2026-01-01T09:00:00Z", 100, 20],  # no message after the reentry
+        ]
+        e = tip.errors(msgs)
+        self.assertEqual((e["objects"], e["predictions"], e["no_after"]), (1, 2, 1))
+        short, day = e["bins"][0], e["bins"][4]
+        self.assertEqual((short["predictions"], short["median_miss_min"], short["median_share_pct"], short["inside"],
+                          short["earlier"], short["later"]), (1, 10, 16.7, 1, 1, 0))
+        self.assertEqual((day["predictions"], day["median_miss_min"], day["median_share_pct"], day["inside"]),
+                         (1, 360, 25.0, 0))
+        self.assertEqual(e["bins"][1], {"from_h": 2, "to_h": 6, "predictions": 0, "objects": 0})
+        self.assertEqual((e["last"]["predictions"], e["last"]["median_miss_min"]), (1, 10))
+
+    def test_nine_in_ten_is_nearest_rank(self):
+        after = [[n, "2026-01-02T03:00:00Z", "2026-01-02T00:00:00Z", 1, 100 + n] for n in range(1, 11)]
+        pred = [[n, "2026-01-01T23:00:00Z", f"2026-01-02T00:{n:02d}:00Z", 60, n] for n in range(1, 11)]  # 1..10 min
+        b = tip.errors(pred + after)["bins"][0]
+        self.assertEqual((b["predictions"], b["objects"], b["p90_miss_min"], b["median_miss_min"]), (10, 10, 9, 6))
+
+    def test_no_messages(self):
+        e = tip.errors([])
+        self.assertEqual((e["objects"], e["predictions"], e["last"]), (0, 0, None))
+
+
 class Collect(unittest.TestCase):
     def test_archive_run_sets_tip_check(self):
         tmp = Path(tempfile.mkdtemp())
@@ -146,6 +190,7 @@ class Collect(unittest.TestCase):
             self.assertEqual(out["tip_messages"], 191)
             self.assertEqual(s["tip_check"]["with_after"], 20)
             self.assertEqual(s["tip_check"]["attribution"], tip.CHECK_ATTRIBUTION)
+            self.assertEqual((s["tip_error"]["objects"], s["tip_error"]["predictions"]), (20, 106))
         finally:
             shutil.rmtree(tmp)
 
@@ -155,6 +200,7 @@ class Collect(unittest.TestCase):
             s = {"generated_at": "2026-11-18T15:00:00Z", "lanes": {}}
             cli._archive_run(tmp, s, getter=lambda *_: (_ for _ in ()).throw(OSError("offline")))
             self.assertEqual(s["tip_check"], {})
+            self.assertEqual(s["tip_error"], {})
         finally:
             shutil.rmtree(tmp)
 

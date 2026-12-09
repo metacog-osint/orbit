@@ -205,7 +205,7 @@ a.tile:hover, a.tile:focus-visible { border-color: var(--accent); }
 a.tile .k::after { content: " \2193"; color: var(--muted); }
 
 /* Long tables fold with the hub's tic-fold.js / tic-fold.css. */
-#tipcheck-h { font-size: 1rem; margin: 1.2rem 0 0.3rem; }
+#tipcheck-h, #tiperror-h { font-size: 1rem; margin: 1.2rem 0 0.3rem; }
 
 /* The anti-satellite card is a record, not news. */
 h2 .ref { color: var(--muted); font-weight: 400; }

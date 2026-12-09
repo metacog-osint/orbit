@@ -1489,3 +1489,31 @@ No lane, threshold or feed item changes; these are changes to what the pages sho
    and is left out when TIP has not been read. It is a view of the predicted-reentries card, not a new lane, and it
    is not for operational use.
 Tests: `tests/test_geo_gaps.py` (`test_lead_line`), `tests/test_orbit.py` (`test_reading_order_markup`).
+
+## How far off TIP's predictions were (`orbit-2.66`, 9 Dec 2026)
+The reentries page carries a second table under "TIP against the reentry": every TIP message Orbit's archive keeps
+for an object that has since come down, set against the time TIP itself gives after the reentry (`tip.errors`,
+snapshot block `tip_error`). The check above it (`orbit-2.17`) shows each object's last prediction for 30 days; this
+table counts every prediction, over the whole archive.
+1. **The measure.** TIP's message after the reentry, as item 7 of "Predicted reentries" defines it (issued after the
+   time it gives, with a 1-minute window). A prediction's miss is that time minus the predicted time: negative when
+   the object came down earlier than predicted. An object with no such message is counted (`no_after`) and left
+   out. GCAT's time is not the measure, because GCAT often takes it from the same message; where GCAT differs, the
+   check above shows both.
+2. **The rows.** Predictions are grouped by the hours from their issue to the reentry: under 2, 2 to 6, 6 to 12, 12
+   to 24, 24 to 72, and over 72. Each row gives the predictions and the objects they belong to; the median miss; the
+   miss nine predictions in ten stayed within (nearest rank, left out under 10 predictions); the median miss as a
+   share of the time then left; how many reentries fell inside the prediction's window (plus or minus `WINDOW`
+   minutes, Orbit's reading); and how many came earlier or later than predicted. A last row counts each object's
+   last prediction only, the one the check shows.
+3. **What it is not.** A count of USSPACECOM's messages as issued, not a rating of them and not a forecast of the
+   next one. One object can have several predictions in a row, so the rows are not independent samples, and with a
+   few dozen objects one unusual reentry moves a row a long way. Orbit's archive holds TIP messages from 13 Nov 2026.
+4. Checked on the live archive of 9 Dec 2026 19:19 UTC: 208 predictions for 38 objects that came down between
+   13 Nov and 9 Dec 2026, 36 more objects without a message after the reentry. Median miss 26 minutes for the 20
+   predictions issued under 2 hours ahead (19 inside the window), 29 minutes at 2 to 6 hours (34 of 39 inside), 49
+   minutes at 6 to 12 hours (24 of 31), 3.1 hours at 12 to 24 hours (20 of 37), 7.6 hours at 1 to 3 days (38 of
+   54) and 10.7 hours beyond 3 days (21 of 27). The median miss ran at 11 to 25 percent of the time left, and in
+   every row more reentries came earlier than predicted than later (143 of 208). The last-prediction row agrees
+   with the check: 36 objects, 30 inside the window.
+Tests: `tests/test_tip_check.py` (`Errors`, on Space-Track's reply of 17 Nov 2026 and by hand).
