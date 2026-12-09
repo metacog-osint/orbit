@@ -292,6 +292,15 @@ GEO_PENDING = {"kind": "gap", "geo": True, "href": GEO_HREF, "source": "Orbit's 
                          "(the GEO page's data was not built)."]}
 
 
+# The GEO files carry CelesTrak's owner codes; the three that need words get them (orbit-2.65).
+OWNER_WORDS = {"US": "United States", "PRC": "China", "CIS": "CIS (Russia and the former Soviet states)"}
+
+
+def _owner(code) -> list:
+    """', owner <name>' for a lead line, from CelesTrak's owner code; nothing when the file has no owner."""
+    return [", owner " + OWNER_WORDS.get(code, code)] if code else []
+
+
 def _lon(x: float) -> str:
     return f"{abs(x):.2f}° {'W' if x < 0 else 'E'}"
 
@@ -344,8 +353,10 @@ def geo_line(block: dict | None, at: str) -> dict:
         return None
     parts = []
     if quiet:
-        parts.append("Listed GEO satellites now 7 days without a public element set:")
-        parts += _list(quiet, lambda o: [_obj(o["name"], o["norad"]), " (newest set ", {"t": o["newest"]["t"]}, ")"])
+        parts.append("No public orbit update for a week (7 days without a new public element set) for these listed "
+                     "GEO satellites:")
+        parts += _list(quiet, lambda o: [_obj(o["name"], o["norad"])] + _owner(o.get("owner")) +
+                       [", newest set ", {"t": o["newest"]["t"]}])
         parts.append(".")
     if back:
         parts.append((" A public set again" if quiet else "Listed GEO satellites with a public element set again")

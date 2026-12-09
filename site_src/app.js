@@ -249,11 +249,27 @@
         var o = byOwner[k], line = el("div", "pl");
         line.appendChild(mark(o.country, o.state));
         var sp = el("span");
-        o.names.slice(0, 6).forEach(function (p, i) {
-          if (i) sp.appendChild(document.createTextNode(", "));
-          sp.appendChild(objA(p.name, p.norad, p.jcat));
+        // GCAT lists new payloads under a shared or provisional name until each is identified: a name appears
+        // once, with its count, and a name with a question mark is marked as GCAT's own (orbit-2.65).
+        var groups = [], at = {};
+        o.names.forEach(function (p) {
+          var k = "n:" + p.name;
+          if (at[k] == null) { at[k] = groups.length; groups.push({ name: p.name, items: [] }); }
+          groups[at[k]].items.push(p);
         });
-        if (o.names.length > 6) sp.appendChild(document.createTextNode(", +" + (o.names.length - 6) + " more"));
+        var left = 0;
+        groups.forEach(function (g, i) {
+          if (i >= 6) { left += g.items.length; return; }
+          if (i) sp.appendChild(document.createTextNode(", "));
+          var n = g.items.length, unsure = /\?/.test(g.name || "");
+          sp.appendChild(n === 1 ? objA(g.name, g.items[0].norad, g.items[0].jcat) : document.createTextNode(g.name));
+          if (n > 1 || unsure) {
+            sp.appendChild(document.createTextNode(" "));
+            sp.appendChild(el("span", "ph", n > 1 ? "\u00d7 " + n + (unsure ? ", GCAT's provisional name" : ", one name in GCAT so far") :
+              "GCAT's provisional name"));
+          }
+        });
+        if (left) sp.appendChild(document.createTextNode(", +" + left + " more"));
         line.appendChild(sp);
         what.appendChild(line);
       });
@@ -830,16 +846,135 @@
     globeApi.showReentry(k);
     onPick(k);
   }
+  var TRACK_NOTE = "The line is the ground track the object would follow through the whole window, " +
+    "propagated with SGP4 from the newest Space-Track element set, drag kept; it comes down somewhere along it, not " +
+    "at the dot. The dot is where TIP puts it at the predicted time. USSPACECOM's prediction (Space-Track.org TIP), " +
+    "quoted, not checked; Orbit's drawing. Not for operational use.";
+
+  /* "Next down" on the home page (orbit-2.65): the TIP prediction with the soonest predicted time still ahead, or,
+     when every predicted time has passed, the open window that closes first. The countdown runs on the viewer's
+     clock; the drawing is the same track the globe draws for a reentry row, on a flat outline of the land. */
+  function howLong(ms) {
+    var m = Math.max(0, Math.round(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mi = m % 60;
+    return d ? d + " d " + h + " h" : h ? h + " h " + mi + " min" : mi + " min";
+  }
+  var landD = null;  // a promise of the land outline as one SVG path, 1 unit a degree
+  function landPath() {
+    if (!landD) landD = fetch("data/world.geojson").then(function (r) { return r.json(); }).then(function (g) {
+      var d = [];
+      (g.features || []).forEach(function (f) {
+        var geo = f.geometry || {};
+        var polys = geo.type === "Polygon" ? [geo.coordinates] : geo.type === "MultiPolygon" ? geo.coordinates : [];
+        polys.forEach(function (poly) {
+          poly.forEach(function (ring) {  // to half a degree, which is under a pixel at the card's width
+            var pts = [], last = "";
+            ring.forEach(function (c) {
+              var p = Math.round((c[0] + 180) * 2) / 2 + " " + Math.round((90 - c[1]) * 2) / 2;
+              if (p !== last) { pts.push(p); last = p; }
+            });
+            if (pts.length > 3) d.push("M" + pts.join("L") + "Z");
+          });
+        });
+      });
+      return d.join("");
+    });
+    return landD;
+  }
+  function svgEl(tag, cls, attrs) {
+    var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    if (cls) n.setAttribute("class", cls);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    return n;
+  }
+  function drawTrack(fig, tr, name) {
+    Promise.all([landPath(), import("./globe.js")]).then(function (r) {
+      var pts = r[1].span(tr.elements, Date.parse(tr.from), Date.parse(tr.to));
+      if (!pts) return;  // SGP4 cannot use the set: no drawing
+      var svg = svgEl("svg", "nd-svg", { viewBox: "0 0 360 180", role: "img",
+        "aria-label": "Flat map of the world with the ground track of " + name + " through its prediction window" });
+      svg.appendChild(svgEl("rect", "nd-sea", { x: 0, y: 0, width: 360, height: 180 }));
+      svg.appendChild(svgEl("path", "nd-land", { d: r[0] }));
+      var d = "";
+      pts.forEach(function (p, i) {  // a new stroke where the track crosses the 180th meridian
+        d += (i && Math.abs(p[0] - pts[i - 1][0]) < 180 ? "L" : "M") + (p[0] + 180).toFixed(1) + " " + (90 - p[1]).toFixed(1);
+      });
+      svg.appendChild(svgEl("path", "nd-track", { d: d }));
+      if (tr.lat != null && tr.lon != null) svg.appendChild(svgEl("circle", "nd-dot", { cx: tr.lon + 180, cy: 90 - tr.lat, r: 3 }));
+      fig.textContent = "";
+      fig.appendChild(svg);
+      fig.appendChild(el("p", "small muted", TRACK_NOTE));
+    }).catch(function () { fig.textContent = ""; });
+  }
+  var ndTimer = null;
+  function nextDown() {
+    var box = document.getElementById("next-down"), body = document.getElementById("nd-body");
+    if (!box || !body) return;
+    if (ndTimer) { clearInterval(ndTimer); ndTimer = null; }
+    var dc = (snap && snap.decay) || {}, now = Date.now();
+    if (!dc.read_at) { box.hidden = true; return; }
+    var open = (dc.objects || []).map(function (x) {
+      var t = Date.parse(x.decay_epoch);
+      return { x: x, t: t, end: t + (x.window_min || 0) * 60000 };
+    }).filter(function (o) { return !isNaN(o.t) && o.end > now; });
+    box.hidden = false;
+    body.textContent = "";
+    var all = el("a", "", "All predictions"); all.href = hrefTo("decay");
+    if (!open.length) {
+      var none = el("p", "small", "No reentry prediction has a window open now. TIP messages read " + fmt(dc.read_at) + ". ");
+      none.appendChild(all);
+      body.appendChild(none);
+      return;
+    }
+    var ahead = open.filter(function (o) { return o.t > now; });
+    var pick = ahead.length ? ahead.sort(function (a, b) { return a.t - b.t; })[0] : open.sort(function (a, b) { return a.end - b.end; })[0];
+    var x = pick.x, key = "re-" + x.norad, name = x.name || ("NORAD " + x.norad);
+    var txt = el("div", "nd-txt");
+    var what = el("p", "nd-what");
+    if (x.cc || x.state) what.appendChild(mark(x.cc, x.state));
+    what.appendChild(objA(name, x.norad));
+    var kind = x.type && KIND[x.type.charAt(0)];
+    if (kind) what.appendChild(el("span", "muted small", " " + kind));
+    txt.appendChild(what);
+    var count = el("p", "nd-count");
+    function tick() {
+      var n = Date.now();
+      count.textContent = pick.end <= n ? "Its prediction window has closed." : pick.t > n ? "in " + howLong(pick.t - n) :
+        "predicted time passed " + howLong(n - pick.t) + " ago; window open for another " + howLong(pick.end - n);
+    }
+    tick();
+    ndTimer = setInterval(tick, 30000);
+    txt.appendChild(count);
+    txt.appendChild(el("p", "small", "Predicted reentry " + fmt(x.decay_epoch) + ", " + windowText(x) +
+      (x.high_interest ? "; flagged high interest by USSPACECOM" : "") + ". Message issued " + fmt(x.msg_epoch) + "."));
+    var more = el("p", "small");
+    if (open.length > 1) more.appendChild(document.createTextNode(open.length - 1 === 1 ? "1 more prediction has a window open. " :
+      (open.length - 1) + " more predictions have a window open. "));
+    more.appendChild(all);
+    var tr = reentryTracks()[key];
+    if (tr) {
+      more.appendChild(document.createTextNode(" \u00b7 "));
+      var g = el("a", "", "Track on the globe"); g.href = "launches.html?track=" + encodeURIComponent(key) + "#map-card";
+      more.appendChild(g);
+    }
+    txt.appendChild(more);
+    if (dc.attribution) txt.appendChild(el("p", "small muted", dc.attribution));
+    body.appendChild(txt);
+    if (tr) {
+      var fig = el("div", "nd-map");
+      body.appendChild(fig);
+      // The land outline is about 1 MB before compression: fetch it once the page itself has loaded.
+      if (document.readyState === "complete") drawTrack(fig, tr, name);
+      else window.addEventListener("load", function () { if (fig.isConnected) drawTrack(fig, tr, name); }, { once: true });
+    }
+  }
+
   function reentryInfo(key) {
     var x = (((snap.decay || {}).objects) || []).filter(function (o) { return "re-" + o.norad === key; })[0];
     if (!x) return null;
     var d = el("div");
     d.appendChild(el("strong", "", (x.name || ("NORAD " + x.norad)) + ": predicted reentry " + fmt(x.decay_epoch) +
       (x.window_min != null ? ", window \u00b1" + x.window_min + " min" : "")));
-    d.appendChild(el("p", "small", "The line is the ground track the object would follow through the whole window, " +
-      "propagated with SGP4 from the newest Space-Track element set, drag kept; it comes down somewhere along it, not " +
-      "at the dot. The dot is where TIP puts it at the predicted time. USSPACECOM's prediction (Space-Track.org TIP), " +
-      "quoted, not checked; Orbit's drawing. Not for operational use."));
+    d.appendChild(el("p", "small", TRACK_NOTE));
     var link = el("a", "small", "Show in table"); link.href = "#" + key;
     d.appendChild(link);
     return d;
@@ -967,6 +1102,10 @@
   }
 
   var KIND = { P: "payload", R: "rocket stage", C: "component", D: "debris", S: "suborbital" };
+  function windowText(x) {  // a TIP window, read as plus or minus that many minutes
+    return x.window_min != null ? "window \u00b1" + (x.window_min >= 120 ?
+      (x.window_min / 60).toFixed(x.window_min % 60 ? 1 : 0) + " h" : x.window_min + " min") : "no window given";
+  }
   function decayCard() {  // Space-Track TIP messages (orbit/tip.py, orbit-2.13)
     var box = document.getElementById("decay-body");
     if (!box) return;
@@ -985,14 +1124,12 @@
       ". " + dc.messages + " TIP messages in the last " + dc.window_days + " days. Read " + fmt(dc.read_at) + "."));
     if (!objs.length) return;
     var sets = ((snap.reentry_sets || {}).sets) || {};
-    var rows = objs.map(function (x) {
+    var row = function (x) {
       var tr = el("tr");
       tr.id = "re-" + x.norad;  // the globe's reentry tracks open this row
       if (x.passed) tr.className = "muted";
       var when = el("div", "", fmt(x.decay_epoch));
-      when.appendChild(el("div", "pl", (x.window_min != null ? "window ±" + (x.window_min >= 120 ?
-        (x.window_min / 60).toFixed(x.window_min % 60 ? 1 : 0) + " h" : x.window_min + " min") : "no window given") +
-        (x.passed ? ", closed" : "")));
+      when.appendChild(el("div", "pl", windowText(x) + (x.passed ? ", closed" : "")));
       cell(tr, when);
       var who = el("div");
       if (x.cc || x.state) who.appendChild(mark(x.cc, x.state));
@@ -1018,9 +1155,20 @@
       }
       cell(tr, msg);
       return tr;
-    });
-    box.appendChild(table(["Predicted time", "Object", "Place at that time", "Message"], rows));
-    fold(rows);
+    };
+    // Open windows first, the soonest predicted time at the top; closed ones folded below, newest first (orbit-2.65).
+    var byTime = function (a, b) { return a.decay_epoch < b.decay_epoch ? -1 : a.decay_epoch > b.decay_epoch ? 1 : 0; };
+    var head = ["Predicted time", "Object", "Place at that time", "Message"];
+    var open = ahead.slice().sort(byTime).map(row);
+    if (open.length) { box.appendChild(table(head, open)); fold(open); }
+    var closed = objs.filter(function (x) { return x.passed; }).sort(function (a, b) { return byTime(b, a); }).map(row);
+    if (closed.length) {
+      var det = el("details", "closed-fold");
+      det.appendChild(el("summary", "", closed.length === 1 ? "1 prediction whose window has closed (kept for a day)" :
+        closed.length + " predictions whose windows have closed (kept for a day)"));
+      det.appendChild(table(head, closed));
+      box.appendChild(det);
+    }
   }
 
   function mins(m) {  // a signed difference in minutes, in the largest unit that reads well
@@ -1236,7 +1384,7 @@
     var asof = document.getElementById("asof"), meth = document.getElementById("method");
     if (asof) asof.textContent = "Built " + fmt(snap.generated_at) + ".";
     if (meth) meth.textContent = snap.method_version || "";
-    tiles(); leadCard(); launchTable(); maneuverCard(); baselineCard(); archiveNote(); counterspaceCard(); rpoCard(); reentryTable(); breakupTable(); decayCard(); tipCheckCard(); catalogBody(); lanes();
+    tiles(); leadCard(); nextDown(); launchTable(); maneuverCard(); baselineCard(); archiveNote(); counterspaceCard(); rpoCard(); reentryTable(); breakupTable(); decayCard(); tipCheckCard(); catalogBody(); lanes();
     if (document.getElementById("map-card")) {
       startMap();
       viewControls();
@@ -1245,6 +1393,8 @@
     }
     // A link to a card or row: scroll to it again once tic-fold.js has folded the tables drawn above it.
     var t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var shut = t && t.closest("details:not([open])");  // a row among the closed predictions: open its fold
+    if (shut) shut.open = true;
     if (t) requestAnimationFrame(function () { requestAnimationFrame(function () { t.scrollIntoView(); }); });
   }
 

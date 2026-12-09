@@ -1459,3 +1459,33 @@ public GEO release).
    block records the same (`unread`).
 Tests: `tests/test_orbit.py` (`test_two_changes_of_one_object_on_one_day_get_their_own_ids`,
 `test_published_snapshot_never_names_the_watch_list_in_urls`), `tests/test_geo_page.py` (`test_events_and_elements`).
+
+## Reading order and plain words on the pages (`orbit-2.65`, 9 Dec 2026)
+No lane, threshold or feed item changes; these are changes to what the pages show first and how they say it.
+1. **Predicted reentries.** The table lists predictions with a window still open first, the soonest predicted time
+   at the top. Predictions whose whole window has closed (kept for a day, as before) sit in a fold below, newest
+   first. A link to a closed row opens the fold.
+2. **Shared and provisional names.** GCAT often lists a launch's new payloads under one shared name, or a name with
+   question marks, until each is identified. In the payloads-by-launch table a name several payloads share shows once
+   with its count ("one name in GCAT so far"), and a name with a question mark is marked "GCAT's provisional name".
+   The names are GCAT's as they stand; Orbit changes none. A shared name carries no object link, since it does not
+   say which object is meant; each payload is still on its own object page.
+3. **The lead's line on GEO element sets.** It opens "No public orbit update for a week (7 days without a new public
+   element set)" and gives each satellite's owner from CelesTrak's owner code in the GEO files: `US` as United
+   States, `PRC` as China, `CIS` as "CIS (Russia and the former Soviet states)", any other code as it stands. The
+   rule for the line is unchanged ("Gaps in public element sets", `orbit-2.40`).
+4. **The satellite map's controls.** The view and the constellation stay in sight; owner, object type, orbit, launch
+   dates, findings, drawing and time controls sit under "Filters", which says how many of them differ from their
+   defaults. Links that carry filters in the query still apply them.
+5. **The page row on a phone.** Under 600 px the row of Orbit's pages is one line that scrolls sideways and brings
+   the current page into view (`page-nav.js`).
+6. **Next down.** The home page shows one TIP prediction: of those whose window is still open on the viewer's clock,
+   the one with the soonest predicted time still ahead; when every predicted time has passed, the one whose window
+   closes first. It gives the object, its owner and kind, the predicted time and window as USSPACECOM issued them,
+   and the time left, counted on the viewer's clock. The drawing is the ground track through the whole window, the
+   same one the globe draws for a reentry row (`orbit-2.15`: SGP4 from the newest Space-Track element set, drag
+   kept), on a flat outline of the land rounded to half a degree, with TIP's place at the predicted time as a dot.
+   The object comes down somewhere along the line, not at the dot. The card carries the snapshot's TIP attribution
+   and is left out when TIP has not been read. It is a view of the predicted-reentries card, not a new lane, and it
+   is not for operational use.
+Tests: `tests/test_geo_gaps.py` (`test_lead_line`), `tests/test_orbit.py` (`test_reading_order_markup`).

@@ -309,3 +309,40 @@ a.obj-link:hover { text-decoration-color: currentColor; }
 .skip { position: absolute; left: -9999px; top: 8px; z-index: 100; background: var(--panel); color: var(--link); padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; }
 .skip:focus { left: 8px; }
 .noscript { margin: 16px 0 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); }
+
+/* orbit-2.65: the reentry fold, shared names in the launch table, "Next down", the map's folded filters, and one
+   scrolling page row on a phone. */
+.closed-fold { margin-top: 10px; }
+.closed-fold > summary, .sm-more > summary { cursor: pointer; color: var(--link); font-size: 0.875rem; }
+.closed-fold > table { margin-top: 8px; }
+.ph { color: var(--muted); font-size: 0.82rem; }
+.next-down { background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+  border-radius: 4px; padding: 12px 14px; margin: 12px 0; }
+.next-down h2 { margin: 0 0 6px; font-size: 1.05rem; }
+.nd-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 8px 20px; align-items: start; }
+.nd-body > :only-child { grid-column: 1 / -1; }
+.nd-txt p { margin: 0 0 6px; }
+.nd-what { font-weight: 600; }
+.nd-what .cc { margin-right: 6px; }
+.nd-what .muted { font-weight: 400; }
+.nd-count { font-size: 1.5rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.nd-map p { margin: 6px 0 0; }
+.nd-svg { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 4px; }
+.nd-sea { fill: var(--bg); }
+.nd-land { fill: var(--border); }
+.nd-track { fill: none; stroke: var(--accent); stroke-width: 1.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.nd-dot { fill: var(--text); stroke: var(--panel); stroke-width: 1; vector-effect: non-scaling-stroke; }
+@media (max-width: 760px) { .nd-body { grid-template-columns: 1fr; } .nd-count { font-size: 1.25rem; } }
+.sm-more { flex-basis: 100%; }
+.sm-more-in { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; }
+@media (max-width: 600px) {
+  .top { padding: 8px 0; }
+  .top-row { gap: 4px 12px; flex-wrap: nowrap; }
+  .brand > .muted { display: none; }  /* the suite bar above already names the company */
+  .page-nav { flex-wrap: nowrap; overflow-x: auto; gap: 0 18px; padding-top: 6px; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+  .page-nav::-webkit-scrollbar { display: none; }
+  .page-nav a { flex: none; white-space: nowrap; padding: 8px 0; }
+  .page-nav a:last-child { margin-right: 28px; }
+}
