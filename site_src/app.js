@@ -197,6 +197,11 @@
     return node;
   }
 
+  // What each line of the lead is about, shown above it (orbit-2.67).
+  var LEAD_KIND = { notable: "Orbit change", orbit_change: "Orbit changes", reentry_ahead: "Reentry predictions",
+    reentry_done: "Reentries", catalog: "Catalog", breakup: "Breakups", launch: "Launches",
+    baseline: "Against the last two years", stale: "Source late", gap: "Not read on this run",
+    geo_sets: "GEO element sets" };
   function leadCard() {  // orbit/lead.py (orbit-2.18): what changed in the last 24 hours, each line to its card
     var ul = document.getElementById("lead-list");
     if (!ul) return;
@@ -211,6 +216,7 @@
     if (L.nothing_new) ul.appendChild(el("li", "", "Nothing new in the last 24 hours from the sources read on this run."));
     (L.lines || []).forEach(function (x) {
       var li = el("li", x.kind === "notable" ? "lead-notable" : "");
+      if (LEAD_KIND[x.kind]) li.appendChild(el("span", "lead-kind", LEAD_KIND[x.kind]));
       partsInto(li, x.parts);
       li.appendChild(document.createTextNode(" "));
       var a = el("a", "", "Details");
@@ -902,7 +908,10 @@
       if (tr.lat != null && tr.lon != null) svg.appendChild(svgEl("circle", "nd-dot", { cx: tr.lon + 180, cy: 90 - tr.lat, r: 3 }));
       fig.textContent = "";
       fig.appendChild(svg);
-      fig.appendChild(el("p", "small muted", TRACK_NOTE));
+      var how = el("details", "how small");
+      how.appendChild(el("summary", "", "How to read this drawing"));
+      how.appendChild(el("p", "muted", TRACK_NOTE));
+      fig.appendChild(how);
     }).catch(function () { fig.textContent = ""; });
   }
   var ndTimer = null;
@@ -1446,7 +1455,7 @@
   });
 
   // On a phone, a long card note shows three lines; selecting it shows the rest.
-  var notes = [].slice.call(document.querySelectorAll(".card-head p"));
+  var notes = [].slice.call(document.querySelectorAll(".card-head > p"));
   function clampNotes() {
     var phone = window.matchMedia("(max-width: 600px)").matches;
     notes.forEach(function (p) {

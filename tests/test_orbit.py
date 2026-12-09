@@ -629,10 +629,24 @@ class Registers(unittest.TestCase):
                         'id="sm-marked"', 'id="sm-reset"', 'id="sm-lines"', 'id="sm-track"', 'id="sm-shift"'):
             self.assertIn(control, fold, control)
         self.assertIn('id="sm-more-n"', fold)
-        self.assertLess(html.index('id="lead"'), html.index('id="next-down"'))
-        self.assertLess(html.index('id="next-down"'), html.index('id="tiles"'))
+        # orbit-2.67: the counts, then the day's lines and the next reentry in the rail, then the map beside them
+        order = [html.index(x) for x in ('id="obj-search"', 'id="tiles"', 'class="home-rail"', 'id="lead"',
+                                         'id="next-down"', 'id="sat-map"', 'How this map is drawn')]
+        self.assertEqual(order, sorted(order))
+        self.assertLess(html.index('class="home-grid"'), html.index('class="home-rail"'))
+        css = (site / "style.css").read_text(encoding="utf-8")
+        self.assertIn('grid-template-areas: "map rail"', css)
+        self.assertIn('grid-template-areas: "rail" "map"', css)
+        for f in ("launches.html", "reentries.html", "catalog.html", "changes.html", "imaging.html"):
+            page = (site / f).read_text(encoding="utf-8")
+            self.assertIn('<details class="how small">', page, f)
+            for head in page.split('<div class="card-head">')[1:]:
+                note = head.split("<details", 1)[0].split("</div>", 1)[0]
+                if "<p " in note and "<span id=" not in note:   # a note left in sight is a short one
+                    self.assertLess(len(note.split()), 60, f)
         js = (site / "app.js").read_text(encoding="utf-8")
-        for piece in ("function nextDown()", "dc.attribution", "TRACK_NOTE", '"details", "closed-fold"',
+        for piece in ("function nextDown()", "dc.attribution", "TRACK_NOTE", '"details", "closed-fold"', "LEAD_KIND[x.kind]",
+                      '"How to read this drawing"',
                       "var open = ahead.slice().sort(byTime).map(row);"):
             self.assertIn(piece, js, piece)
         self.assertIn("showChanged(state);", (site / "satmap.js").read_text(encoding="utf-8"))

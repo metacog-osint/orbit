@@ -41,16 +41,25 @@
 
 <main id="main" class="wrap" data-page="index">
   <noscript><p class="noscript">This page needs JavaScript to draw its tables and maps.</p></noscript>
-  <section class="hero">
-    <h1>What changed in Earth orbit.</h1>
-    <p class="lede">The working satellites in Earth orbit, reentries, and changes to the public satellite catalog
-      between Orbit's own readings. Everything here is measured or reported by the sources named
-      on it; Orbit adds no judgment. <span id="asof"></span></p>
+  <section class="hero home-head">
+    <div class="home-top">
+      <div class="home-title">
+        <h1>What changed in Earth orbit.</h1>
+        <p class="lede small">The working satellites in Earth orbit, reentries and changes to the public satellite
+          catalog, as measured or reported by the sources named on each card; Orbit adds no judgment.
+          <span id="asof"></span></p>
+      </div>
     <form class="obj-search" id="obj-search" role="search" autocomplete="off">
-      <label for="obj-q" class="small muted">Find an object: name from any source, NORAD number, COSPAR ID</label>
+      <label for="obj-q" class="small muted">Find an object by name, NORAD number or COSPAR ID</label>
       <input id="obj-q" type="search" placeholder="ISS, Hornet 1, 25544, 1998-067A" spellcheck="false">
       <ul class="search-results" hidden></ul>
     </form>
+    </div>
+    <div class="tiles tic-tiles" id="tiles" aria-live="polite"></div>
+  </section>
+
+  <div class="home-grid">
+  <div class="home-rail">
     <div class="lead" id="lead" aria-labelledby="lead-h">
       <h2 id="lead-h">The last 24 hours</h2>
       <ul class="lead-list" id="lead-list" aria-live="polite"></ul>
@@ -101,22 +110,13 @@
       <h2 id="nd-h">Next down</h2>
       <div class="nd-body" id="nd-body"></div>
     </div>
-    <div class="tiles tic-tiles" id="tiles" aria-live="polite"></div>
-    <p class="legend small muted" aria-label="Country colours">
-      <span><span class="sw g-us"></span>United States</span>
-      <span><span class="sw g-cn"></span>China</span>
-      <span><span class="sw g-ru"></span>Russia and the Soviet Union</span>
-      <span><span class="sw g-other"></span>Everyone else, by flag and code</span>
-    </p>
-  </section>
+  </div>
 
   <section class="card" id="sat-map" aria-labelledby="sm-h">
     <div class="card-head">
       <h2 id="sm-h">Satellites in orbit now</h2>
-      <p class="muted small">Every object in CelesTrak's "active" group, placed with SGP4 from its newest public element
-        set, drag left out, and refreshed every two seconds. A drawing for orientation, not a tracking product; places
-        shifted away from now drift further from the real ones. Larger, ringed points are objects Orbit has a finding
-        on. Select a point or a row for its details. <span id="sm-read"></span></p>
+      <p class="muted small">The working satellites, drawn for orientation; not a tracking product. Select a point
+        or a row for its details. <span id="sm-read"></span></p>
     </div>
     <div class="sm-ctl">
       <fieldset class="sm-group"><legend>View</legend>
@@ -181,10 +181,24 @@
     <p class="small muted" id="sm-lines-note"></p>
     <p class="small muted" id="sm-note" aria-live="polite" hidden></p>
     <div class="map-stage sm-stage"><div id="sm-globe" data-sitecheck="#sm-preview, #sm-globe .cesium-widget canvas" class="map globe sm-globe"><div class="sm-preview" id="sm-preview"><p class="small muted">The globe and the satellite file (about 4 MB together) load when you scroll here or press the button. The filters and the list start with them.</p><button type="button" id="sm-load">Load the globe</button></div></div><aside id="sm-card" class="sm-card small" aria-live="polite" hidden></aside></div>
+    <p class="legend small muted" aria-label="Country colours">
+      <span><span class="sw g-us"></span>United States</span>
+      <span><span class="sw g-cn"></span>China</span>
+      <span><span class="sw g-ru"></span>Russia and the Soviet Union</span>
+      <span><span class="sw g-other"></span>Everyone else, by flag and code</span>
+    </p>
+    <details class="how small">
+      <summary>How this map is drawn</summary>
+      <p class="muted">Every object in CelesTrak's "active" group, placed with SGP4 from its newest public element
+        set, drag left out, and refreshed every two seconds. A drawing for orientation, not a tracking product;
+        places shifted away from now drift further from the real ones. Larger, ringed points are objects Orbit has
+        a finding on.</p>
+    </details>
     <h3 class="sm-list-h">The objects shown</h3>
     <p class="small muted" id="sm-list-note"></p>
     <div class="tbl-wrap"><table id="sm-list" data-tic-fold data-tic-fold-find><thead><tr><th>Name</th><th>NORAD</th><th>Owner</th><th>Orbit</th><th>Launched</th><th>Finding</th></tr></thead><tbody id="sm-rows"></tbody></table></div>
   </section>
+  </div>
 </main>
 
 <footer class="wrap foot small muted">

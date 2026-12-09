@@ -223,8 +223,8 @@ h2 .ref { color: var(--muted); font-weight: 400; }
     color: var(--muted); font-size: 0.76rem; line-height: 1.35; }
   .tbl-wrap td:first-child { font-weight: 600; }
   .tbl-wrap .cd { white-space: normal; }
-  .card-head p:not(.open) { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .card-head p[role="button"] { cursor: pointer; }
+  .card-head > p:not(.open) { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-head > p[role="button"] { cursor: pointer; }
 }
 
 /* Baseline card (orbit-2.8): 24 windows then the last 30 days as small bars; the table carries the numbers. */
@@ -346,3 +346,39 @@ a.obj-link:hover { text-decoration-color: currentColor; }
   .page-nav a { flex: none; white-space: nowrap; padding: 8px 0; }
   .page-nav a:last-child { margin-right: 28px; }
 }
+
+/* orbit-2.67: the home page opens on the map. The title, the search and the four counts take one band; the map is
+   the main column and the day's lines and the next reentry sit in a rail beside it (above it under 900 px). A long
+   note under a card's heading is folded under "How to read this" on every page. */
+.home-head { padding: 18px 0 12px; }
+.home-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px;
+  margin-bottom: 12px; }
+.home-title { flex: 1 1 420px; min-width: 0; }
+.home-title h1 { margin-bottom: 4px; }
+.home-title .lede { margin: 0; max-width: 64ch; }
+.hero .home-top .obj-search { flex: 0 1 340px; margin: 0; max-width: none; }
+.home-head .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.home-head .tile { padding: 8px 12px; }
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: "map rail"; gap: 16px;
+  align-items: start; }
+.home-grid > #sat-map { grid-area: map; min-width: 0; }
+.home-rail { grid-area: rail; min-width: 0; }
+.home-rail .lead, .home-rail .next-down { margin: 0 0 16px; max-width: none; }
+.home-rail .lead-list { list-style: none; padding: 0; font-size: 0.9rem; }
+.home-rail .lead-list li { margin: 0; padding: 8px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.home-rail .lead-list li:first-child { border-top: 0; padding-top: 2px; }
+.home-rail .lead-list .lead-notable { font-weight: 400; }
+.lead-kind { display: block; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted); }
+.lead-notable .lead-kind { color: var(--accent); }
+@media (min-width: 901px) {
+  .home-rail .nd-body { grid-template-columns: 1fr; }
+  .home-rail .terms dl { grid-template-columns: 1fr; }
+  .home-rail .terms dd { margin-bottom: 6px; }
+}
+@media (max-width: 900px) { .home-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "rail" "map"; } }
+@media (max-width: 600px) { .home-head .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.how > summary { cursor: pointer; color: var(--link); }
+.how > p { margin: 6px 0 0; }
+.card-head .how { margin: 0 0 10px; }
+.sm-stage + .legend { margin: 8px 0; }
