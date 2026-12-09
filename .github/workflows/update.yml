@@ -97,7 +97,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          pip install --quiet -r tools/requirements-callouts.txt || { echo "::warning::GEO page skipped: pip install failed"; exit 0; }
+          pip install --quiet --require-hashes -r tools/requirements-callouts.txt || { echo "::warning::GEO page skipped: pip install failed"; exit 0; }
           dir="$RUNNER_TEMP/geo"; mkdir -p "$dir"; year=$(date -u +%Y)
           for tag in "geo-$((year - 1))" "geo-$year"; do
             gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "*.geo-region.json" -p "geo-elements-*.json.gz" -D "$dir" --clobber 2>/dev/null || echo "no release $tag"

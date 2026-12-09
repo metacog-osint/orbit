@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 
-from orbit import names, notable  # noqa: E402
+from orbit import maneuver, names, notable  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
 METHOD = "orbit-2.32"
@@ -420,7 +420,7 @@ def _lon(x: float) -> str:
     return f"{abs(x):.2f} {'E' if x >= 0 else 'W'}"
 
 
-def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str) -> dict:
+def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str, eid: str = "") -> dict:
     """Off the map (geometry null): where to draw a satellite on COP's map is an open decision (ground tracks)."""
     name = e.get("gcat_name") or e["name"]
     also = e.get("names") or []          # the other names the object goes by (orbit/names.py, orbit-2.26)
@@ -459,8 +459,8 @@ def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str) -> d
                   f": {g['kind']}, {g['drift_before']:+.2f} to {g['drift_after']:+.2f} deg/day;" if moved else ",")
     props = {
         **_base(generated),
-        "id": f"orbit:maneuver:{e['norad']}:{e['from'][:10]}",
-        "subject_id": f"orbit:maneuver:{e['norad']}:{e['from'][:10]}",   # one change of one object; its date is its identity
+        "id": eid or maneuver.event_ids([e])[0],
+        "subject_id": eid or maneuver.event_ids([e])[0],   # one change of one object; its date (and order) is its identity
         "event_start": e["from"],
         "event_end": e["to"],
         **_change("new", e["to"], generated),
@@ -774,8 +774,9 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
             features.append(_owner_item(changes["owner_changes"], generated, cat_at, changes["previous_reading_at"]))
 
     man = snap.get("maneuvers") or {}
-    for e in man.get("events") or []:  # the card's own list: 30 days, above the reporting floor
-        features.append(_maneuver_item(e, generated, man.get("read_at") or generated, man["attribution"]))
+    events = man.get("events") or []
+    for e, eid in zip(events, maneuver.event_ids(events)):  # the card's own list: 30 days, above the reporting floor
+        features.append(_maneuver_item(e, generated, man.get("read_at") or generated, man["attribution"], eid))
     credit = (". Satellite element sets from Space-Track.org, United States Space Command (USSPACECOM), 18th Space "
               "Defense Squadron; orbit-change analysis is Orbit's own" if man.get("events") else "")  # disclaimer section 4
     imaged = imaging_features(imaging_doc, generated)

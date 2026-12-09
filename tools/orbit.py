@@ -38,6 +38,7 @@ import json
 import os
 import shutil
 import subprocess
+from collections import Counter
 import sys
 import tempfile
 import urllib.error
@@ -497,6 +498,7 @@ def collect(root: Path = ROOT, getter=None, header=None, only: list[str] | None 
         if prev.get("maneuvers") or (prev.get("lanes") or {}).get("maneuver"):
             held["note"] = "dropped from a snapshot written while PUBLISH was on"
         _st_write(data_dir, "held_lane.json", held)
+    _withhold_fetch_digests(snap)
     _describe_changes(root, data_dir, snap)
     data_dir.mkdir(parents=True, exist_ok=True)
     snap["archive"] = _archive_run(data_dir, snap, getter)
@@ -508,6 +510,17 @@ def _roles(root: Path) -> dict[int, dict]:
     """The GEO page's role list (site_src/geo_roles.json: each entry cites published reporting), by catalog number."""
     path = root / "site_src" / "geo_roles.json"
     return notable.roles_index(json.loads(path.read_text(encoding="utf-8"))) if path.exists() else {}
+
+
+def _withhold_fetch_digests(snap: dict) -> None:
+    """A watch-list query's reply keeps only its redacted URL in the snapshot: its sha256 and byte count would let a
+    Space-Track user confirm a guessed list. Runs over every lane, so a record carried from an older snapshot loses
+    them too."""
+    for lane in (snap.get("lanes") or {}).values():
+        for f in (lane or {}).get("fetches") or []:
+            if "(watch list withheld)" in f.get("url", ""):
+                f.pop("sha256", None)
+                f.pop("bytes", None)
 
 
 def _describe_changes(root: Path, data_dir: Path, snap: dict) -> None:
@@ -914,6 +927,12 @@ def object_data(site_dir: Path, getter=None) -> int:
     return 0
 
 
+def feed_id_errors(feed_doc: dict) -> list[str]:
+    """Every feed item's id is its own: COP joins an item's history on it (orbit-2.64)."""
+    ids = Counter((f.get("properties") or {}).get("id") for f in feed_doc.get("features", []))
+    return [f"{fid}: id used by {n} feed items" for fid, n in sorted(ids.items(), key=lambda kv: str(kv[0])) if n > 1]
+
+
 def check_all(root: Path = ROOT) -> list[str]:
     errs = registers.check(root / "doctrine")
     regs = registers.ids(root / "doctrine")
@@ -924,6 +943,7 @@ def check_all(root: Path = ROOT) -> list[str]:
     if not feed_path.exists():
         return errs + ["site/data/feed.geojson is missing: run collect and build first"]
     feed_doc = json.loads(feed_path.read_text(encoding="utf-8"))
+    errs += feed_id_errors(feed_doc)
     for feat in feed_doc.get("features", []):
         fid = (feat.get("properties") or {}).get("id", "?")
         for std, sev, msg in contract.check(feat, regs):

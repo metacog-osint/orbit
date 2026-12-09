@@ -266,13 +266,14 @@ def public(snap: dict, roles: dict[int, dict] | None = None, site: str = "") -> 
     """/data/notable.json: the notable changes in the snapshot, each readable alone."""
     m = snap.get("maneuvers") or {}
     items = []
-    for e in m.get("events") or []:
+    events = m.get("events") or []
+    for e, eid in zip(events, maneuver.event_ids(events)):  # the feed item's id
         if not e.get("notable"):
             continue
         r = (roles or {}).get(e["norad"]) or {}
         name = e.get("gcat_name") or e.get("name")
         items.append({
-            "id": f"orbit:maneuver:{e['norad']}:{e['from'][:10]}", "norad": e["norad"], "object_id": e.get("object_id"),
+            "id": eid, "norad": e["norad"], "object_id": e.get("object_id"),
             "name": name, "names": e.get("names") or [], "country": e.get("cc") or e.get("country"),
             "kind": e["notable"]["kind"], "role": e["notable"]["role"],
             "role_text": e["notable"].get("role_text"), "role_basis": e["notable"].get("basis"),
