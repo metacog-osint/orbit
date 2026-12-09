@@ -100,7 +100,15 @@ function table(c) {
   extra.replaceChildren();
   (c.tables || []).forEach((t) => {
     extra.append(el("h3", {}, t.title));
-    if (t.note) extra.append(el("p", { class: "small muted" }, t.note));
+    if (t.note) {
+      // orbit-2.69: a note over thirty words folds under "How to read this", as on Orbit's other pages
+      const p = el("p", { class: "small muted" }, t.note);
+      if (t.note.split(/\s+/).length > 30) {
+        const d = el("details", { class: "how small" });
+        d.append(el("summary", {}, "How to read this"), p);
+        extra.append(d);
+      } else extra.append(p);
+    }
     const wrap = el("div", { class: "table-wrap" }), tb = el("table", { class: "fp-table", "data-tic-fold": "", "data-tic-fold-find": "" }), head = el("tr");
     const text = new Set(t.text_cols || []);
     t.columns.forEach((h) => head.append(el("th", { scope: "col" }, h)));
@@ -112,6 +120,13 @@ function table(c) {
   const notes = $("fp-notes");
   notes.replaceChildren();
   (c.notes || []).forEach((n) => notes.append(el("li", {}, n)));
+  $("fp-how").hidden = !(c.notes || []).length;
+}
+
+// On a phone the case row is one line that scrolls sideways (footprints.css): keep the chosen case in view.
+function inView() {
+  const box = $("fp-cases"), b = box.querySelector('[aria-selected="true"]');
+  if (b && box.scrollWidth > box.clientWidth) box.scrollLeft = Math.max(0, b.offsetLeft - box.offsetLeft - (box.clientWidth - b.offsetWidth) / 2);
 }
 
 function tabs() {
@@ -122,6 +137,7 @@ function tabs() {
       box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-selected", x === b ? "true" : "false"));
       select(c);
       history.replaceState(null, "", "#" + c.id);
+      inView();
     });
     b.dataset.case = c.id;
     box.append(b);
@@ -152,6 +168,7 @@ async function main() {
   const first = doc.cases.find((c) => c.id === want) || doc.cases[0];
   document.querySelectorAll("#fp-cases button").forEach((x) => x.setAttribute("aria-selected", x.dataset.case === first.id ? "true" : "false"));
   select(first);
+  inView();
   map.on("load", () => {
     loaded = true;
     drawCase(current);

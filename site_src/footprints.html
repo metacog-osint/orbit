@@ -61,6 +61,7 @@
     <h2 id="fp-case-h">Cases</h2>
     <div id="fp-cases" class="fp-cases" role="tablist" aria-label="Footprint cases"></div>
     <p id="fp-summary" class="small"></p>
+    <details class="how small" id="fp-how" hidden><summary>How to read this</summary><ul id="fp-notes"></ul></details>
     <div class="fp-stage">
       <div id="fp-map" class="fp-map" role="region" aria-label="Map of the selected case's outlines. Every outline is also listed below the map."></div>
     </div>
@@ -72,14 +73,13 @@
     </table></div>
     <div id="fp-scores-box" hidden>
       <h3>How far off the estimates are</h3>
-      <p class="small muted">Each estimate against a published contour of the same beam. Shared area is the area inside both outlines over the area inside either. Edge distance is how far apart the two outlines run.</p>
+      <details class="how small"><summary>How to read this</summary><p class="muted">Each estimate against a published contour of the same beam. Shared area is the area inside both outlines over the area inside either. Edge distance is how far apart the two outlines run.</p></details>
       <div class="table-wrap"><table id="fp-scores" class="fp-table" data-tic-fold>
         <thead><tr><th scope="col">Estimate</th><th scope="col">Checked against</th><th scope="col">Shared area</th><th scope="col">Published area covered</th><th scope="col">Estimate outside it</th><th scope="col">Edge distance, median</th><th scope="col">Edge distance, 95th percentile</th></tr></thead>
         <tbody></tbody>
       </table></div>
     </div>
     <div id="fp-extra"></div>
-    <ul id="fp-notes" class="small"></ul>
   </section>
 </main>
 

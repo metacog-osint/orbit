@@ -660,6 +660,37 @@ class Registers(unittest.TestCase):
         self.assertEqual(feed.METHOD, newest)
         self.assertTrue(text.startswith(f"# Orbit method (`{newest}`,"), text.splitlines()[0])
 
+    def test_folds_by_topic(self):
+        """orbit-2.69: the GEO page's method topics fold, closed, each with an id; a link into a fold opens it;
+        Footprints' case notes and long table notes fold under "How to read this"; the case row scrolls on a phone."""
+        import re
+        site = ROOT / "site_src"
+        geo = (site / "geo.html").read_text(encoding="utf-8")
+        how = geo[geo.index('<section id="howto"'):geo.index("</section>", geo.index('<section id="howto"'))]
+        for anchor in ('id="howto"', 'id="method"'):
+            self.assertIn(anchor, geo)
+        self.assertNotIn("<li>", how)
+        topics = re.findall(r'<details class="how-topic" id="howto-([a-z]+)"><summary>', how)
+        self.assertEqual(topics, ["data", "region", "globe", "tools", "rpo", "belt", "movers", "gaps", "callouts",
+                                  "names", "owners"])
+        self.assertNotIn(" open", how.split("<details", 1)[1].split(">", 1)[0])
+        self.assertLess(how.index("Read this first"), how.index("<details"))       # the caveat stays in sight
+        self.assertIn("Orbital data: USSPACECOM", how.rsplit("</details>", 1)[1])   # and so does the credit
+        nav = (site / "page-nav.js").read_text(encoding="utf-8")
+        self.assertIn('closest("details:not([open])")', nav)
+        self.assertIn('addEventListener("hashchange", land)', nav)
+        fp = (site / "footprints.html").read_text(encoding="utf-8")
+        fold = fp[fp.index('id="fp-how"'):]
+        self.assertLess(fp.index('id="fp-summary"'), fp.index('id="fp-how"'))
+        self.assertLess(fold.index('id="fp-notes"'), fold.index("</details>"))
+        scores = fp[fp.index("How far off the estimates are"):]
+        self.assertLess(scores.index('<details class="how small">'), scores.index("Each estimate against"))
+        js = (site / "footprints.js").read_text(encoding="utf-8")
+        for piece in ('$("fp-how").hidden = !(c.notes || []).length;', "t.note.split(/\s+/).length > 30", "inView();"):
+            self.assertIn(piece, js, piece)
+        css = (site / "footprints.css").read_text(encoding="utf-8")
+        self.assertIn(".fp-cases { flex-wrap: nowrap; overflow-x: auto;", css)
+
     # Every id on the single page before the split (site_src/index.html at the parent of 4764758, orbit-2.22).
     OLD_PAGE_IDS = (
         "archive-body asat asat-body asat-h asof base-h baseline baseline-body breakup-table breakups bu-h cat-h "

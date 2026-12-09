@@ -13,6 +13,10 @@
 .howto { margin-top: 3rem; padding-top: 1.75rem; border-top: 1px solid var(--line); scroll-margin-top: 1rem; }
 .howto > h2 { margin-top: 0; }
 .howto > p, .howto > ul { max-width: 50rem; }
+.howto > details { max-width: 50rem; border-top: 1px solid var(--line); }
+.howto > details:last-of-type { border-bottom: 1px solid var(--line); }
+.howto > details > summary { cursor: pointer; padding: .55rem 0; color: var(--acc); }
+.howto > details > p { margin: 0 0 .9rem; }
 button.linkish { font: inherit; font-size: var(--fs-sm); color: var(--acc); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .geo-strip { width: 100%; height: auto; display: block; margin: .3rem 0; }
 .geo-strip line { stroke-width: 1.2; }
