@@ -4,7 +4,7 @@ name: update
 #
 # Four times a day (meant to be started by the hub's tic-dispatch Worker, because GitHub fires schedules 4-9 h
 # late; its own cron is the fallback), on every push to main, and by hand: the tests, the last run's state from
-# this repository's Actions cache, a live collection, the site build and feed check, then a deploy of site/ to
+# the private archive, a live collection, the site build and feed check, then a deploy of site/ to
 # Cloudflare Pages.
 #
 # Load on sources: GCAT republishes about once a day, at no fixed time, from Jonathan McDowell's own server. The catalog
@@ -14,11 +14,10 @@ name: update
 #
 # State: Orbit reports catalog changes as the difference between two of its own readings, skips GCAT when it has
 # not changed, and a failed lane keeps its last good copy. All three need the run before: data/snapshot.json and
-# data/state/catalog_index.json.gz (about 1.3 MB). They are kept in the Actions cache, which is private to this
-# repository. Each run saves a new cache entry and the next run restores the newest. GitHub drops an entry nobody
-# has read for 7 days; with no entry the run restores both from the private archive (tools/restore_state.py).
-# If that fails, it is a first reading: new baseline, no catalog change. A warning says which happened. State is saved after the feed check and before the deploy, so a failed deploy does not
-# lose a change.
+# data/state/catalog_index.json.gz (about 1.3 MB). data/state also holds Space-Track element sets and the watch
+# list's replies, so both are kept only in the private archive (lanes `state` and `site`, written by the steps after
+# the deploy) and restored from it at the start of every run (tools/restore_state.py --required). This public
+# repository's Actions cache is not used for them. A failed restore stops the run before it collects.
 #
 # Secrets: CLOUDFLARE_PAGES_TOKEN (Cloudflare Pages: Edit), and the account ID as repo variable
 # CLOUDFLARE_ACCOUNT_ID. Without them everything runs except the deploy. Collected data is not committed.
@@ -50,20 +49,12 @@ jobs:
         with: { node-version: "22" }
       - name: Tests
         run: python -m unittest discover -s tests
-      - name: Last run's state from the Actions cache (none on the first run)
-        id: state
-        uses: actions/cache/restore@v6
-        with:
-          path: |
-            data/snapshot.json
-            data/state
-          key: orbit-state-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: orbit-state-
-      - name: No cache entry, so the state from the private archive
-        if: steps.state.outputs.cache-matched-key == ''
+      # The state (Space-Track element sets, the watch list's replies, case reads) is kept only in the private
+      # archive, never in this public repo's Actions cache. A failed restore stops the run before it collects.
+      - name: Last run's state from the private archive
         env:
           GH_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
-        run: python tools/restore_state.py --tmp "$RUNNER_TEMP/restore"
+        run: python tools/restore_state.py --required --tmp "$RUNNER_TEMP/restore"
       - name: Live collection (a failed lane keeps its last good copy and says so on the page)
         id: collect
         env:
@@ -107,13 +98,6 @@ jobs:
       - name: Feed check
         id: check
         run: python tools/orbit.py check
-      - name: Keep this run's state for the next run
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            data/snapshot.json
-            data/state
-          key: orbit-state-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Deploy site/ to Cloudflare Pages
         id: deploy
         timeout-minutes: 5
@@ -171,7 +155,7 @@ jobs:
       # Retention (18 Nov 2026): after the deploy, so a failed upload never blocks the live site. GCAT's whole catalog diff
       # (one file per reading, uncut) goes to release catalog-changes-YYYY-MM, and the daily archive (also public at
       # /data/archive.json) to archive-YYYY-MM, one dated copy a day. Unique names, no clobber (orbit/retention.py).
-      # The state cache above already moved on, so if the upload fails the files are kept as a workflow artifact.
+      # If the upload fails the files are kept as a workflow artifact.
       - name: Archive to monthly releases (GCAT catalog changes, daily archive)
         id: archive
         if: ${{ !cancelled() && steps.collect.conclusion == 'success' }}
@@ -206,3 +190,10 @@ jobs:
           python tools/tic_archive.py put --program orbit --lane raw --src data/raw \
             --exclude 'gcat-*' --exclude 'tic-*' --exclude 'orbit-ledger/*' || rc=1
           exit $rc
+      # The known-case checks (ISS reboosts, SJ-21, Luch 2) read the stored case files, which came back with the
+      # state above; they fail here instead of skipping. After the deploy, so a failure never holds the live site.
+      - name: Known-case calibration (case reads from the private archive)
+        if: ${{ !cancelled() && steps.collect.conclusion == 'success' }}
+        env:
+          ORBIT_CASES_REQUIRED: "1"
+        run: python -m unittest tests.test_maneuver_cases
