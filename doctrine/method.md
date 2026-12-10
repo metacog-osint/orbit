@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.76`, 10 Dec 2026)
+# Orbit method (`orbit-2.77`, 10 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1669,3 +1669,17 @@ A new lane, `pmsets`, collects ground truth for the GEO manoeuvre detector. Noth
    the scoring rule are set then, from the kept sets, before any score is published.
 Source: `celestrak-intelsat` (A2: the operator's own sets for its own satellites; a planned manoeuvre may slip or be
 revised, hence credibility 2). Tests: `tests/test_intelsat.py`.
+
+## Feeds a reader can subscribe to (`orbit-2.77`, 10 Dec 2026)
+Each build writes Atom 1.0 and JSON Feed 1.1 files under `/feeds/`, from the same items as `data/feed.geojson`,
+with the doctrine kit's feed builder (kit 0.6.36, `tic.py feeds`).
+1. **Files.** `feeds/feed.xml` and `feeds/feed.json`: every item. `feeds/changes.xml` and `.json`: relocations in the
+   GEO belt, notable orbit changes and breakups. `feeds/kind/<kind>.xml` and `.json`: one pair per kind of item
+   (launch, late-object, reentries, breakup, relocation, maneuver, owner-change, baseline, imaging), written even
+   when no item of that kind is in the feed, so a subscription keeps working. `feeds/index.json` lists them all.
+2. **Entries.** One entry per item and tier: a new item is a new entry, and so is a move of its tier; an edit to an
+   item (a new count, a longer summary) updates its entry. The entry's time is the item's `last_change_at`. Titles,
+   summaries and sources are the item's own.
+3. **On the page.** The home page names the feeds in its head (`<link rel="alternate">`) and links them in its
+   footer. Nothing is stored between builds and no new request is made.
+Tests: `tests/test_feeds.py`.

@@ -8,6 +8,9 @@
 <meta name="description" content="A map of the working satellites in Earth orbit with owner, orbit and constellation filters, plus reentries, catalog changes, orbit changes in watched satellites and the GEO belt, from CelesTrak, GCAT, Secure World Foundation and Space-Track.org.">
 <link rel="stylesheet" href="style.css">
 <link rel="alternate" type="application/geo+json" title="Orbit feed (GeoJSON)" href="data/feed.geojson">
+<link rel="alternate" type="application/atom+xml" title="Orbit: new items and level changes" href="feeds/feed.xml">
+<link rel="alternate" type="application/feed+json" title="Orbit: new items and level changes" href="feeds/feed.json">
+<link rel="alternate" type="application/atom+xml" title="Orbit: relocations, orbit changes and breakups" href="feeds/changes.xml">
 <link rel="stylesheet" href="tic-time.css">
 <link rel="stylesheet" href="tic-nav.css">
 <link rel="stylesheet" href="tic-shell.css">
@@ -205,6 +208,11 @@
 </main>
 
 <footer class="wrap foot small muted">
+  <p class="subscribe">Subscribe: <a href="feeds/feed.xml">every new item and level change</a> (Atom;
+    <a href="feeds/feed.json">JSON Feed</a>), <a href="feeds/changes.xml">relocations, orbit changes and
+    breakups</a>, or one kind of item: <a href="feeds/kind/launch.xml">launches</a>,
+    <a href="feeds/kind/reentries.xml">reentries</a>, <a href="feeds/kind/baseline.xml">catalog against its
+    history</a>, <a href="feeds/kind/imaging.xml">launch-site imaging</a>.</p>
   <p>Orbit (<span id="method"></span>), The Intelligence Company. Data from GCAT (J. McDowell,
     <a href="https://planet4589.org/space/gcat">planet4589.org/space/gcat</a>), CC BY 4.0. Scheduled launches, launch
     closures and the launch ledger are the suite's <a href="https://launch.theintelligence.company">Launch</a> program's. Anti-satellite test history from Secure World Foundation, Global

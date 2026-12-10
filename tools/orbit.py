@@ -705,7 +705,20 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
         data = src.read_bytes()
         if not dest.exists() or dest.read_bytes() != data:
             dest.write_bytes(data)
+    # Subscribable feeds (kit 0.6.36, method orbit-2.77): Atom and JSON Feed of every item, one pair for orbit
+    # changes (relocations, notable orbit changes and breakups) and one per kind of item, under site/feeds/.
+    from tic_doctrine import feeds as tic_feeds
+    index = tic_feeds.build(feed_doc, out_dir / "feeds", site=feed.SITE, title="Orbit", by=[("kind", "id:2")],
+                            views=[("changes", "id:2", list(FEED_CHANGE_KINDS))], known={"kind": list(FEED_KINDS)})
+    files["feeds/index.json"] = (out_dir / "feeds" / "index.json").read_text(encoding="utf-8")
     return files
+
+
+# The kinds of feed item (the second part of an item id) that get a feed of their own even when none is in the feed
+# this run, so a subscription never breaks; and the kinds in the "changes" feed.
+FEED_KINDS = ("launch", "late-object", "reentries", "breakup", "relocation", "maneuver", "owner-change", "baseline",
+              "imaging")
+FEED_CHANGE_KINDS = ("relocation", "maneuver", "breakup")
 
 
 SHARDS_URL = f"https://github.com/{geo_region.REPO}/releases/download/{stcat.RELEASE}/{objpage.ASSET}"
