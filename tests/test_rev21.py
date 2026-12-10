@@ -17,7 +17,9 @@ PREV = "2026-11-22T12:00:00Z"
 def launch(**over):
     x = {"launch_tag": "2026-262", "time": "2026-11-22T12:23:56Z", "date": "2026-11-22", "time_uncertain": False,
          "flight": "F1", "mission": "M1", "vehicle": "Rocket", "site": {}, "site_code": "X", "pad": "", "kind": "orbital",
-         "outcome": "success", "agency": "A", "category": "C", "payloads": [], "payloads_cataloged": 0, "launchers": []}
+         "outcome": "success", "agency": "A", "category": "C", "payloads_cataloged": 1, "launchers": [],
+         "payloads": [{"jcat": "S1", "norad": None, "name": "Sat 1", "state": "US", "country": "US", "owner": "O",
+                       "op_orbit": "LEO", "inc": 53.0, "perigee": 540.0, "apogee": 560.0, "orbit_date": "2026-11-22"}]}
     x.update(over)
     return x
 
@@ -31,6 +33,9 @@ class Items(unittest.TestCase):
         self.assertEqual((p["subject_id"], p["event_start"], p["last_change"], p["last_change_at"]),
                          (p["id"], "2026-11-22T12:23:56Z", "new", "2026-11-22T12:23:56Z"))
         self.assertNotIn("event_time_precision", p)
+
+    def test_launch_without_payloads_has_no_item(self):
+        self.assertIsNone(feed._launch_item(launch(payloads=[], payloads_cataloged=0), NOW, NOW))
 
     def test_uncertain_launch_is_a_day(self):
         p = self.props(feed._launch_item(launch(time_uncertain=True), NOW, NOW))
@@ -68,7 +73,8 @@ class Header(unittest.TestCase):
         self.assertEqual((doc["contract_rev"], doc["kit"]), ("2.2", KIT))
         self.assertEqual(contract.check_health(doc["health"], strict=True), [])
         self.assertEqual(doc["health"]["space-track"]["failures"], 2)
-        self.assertEqual(doc["health"]["gcat-mcdowell"]["data_as_of"], "2026-11-22T12:23:56Z")
+        # orbit-2.74: a launch item is as of GCAT's reading (what it has cataloged), not the launch time
+        self.assertEqual(doc["health"]["gcat-mcdowell"]["data_as_of"], NOW)
 
 
 if __name__ == "__main__":

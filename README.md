@@ -1,8 +1,8 @@
 # Orbit
 
-The Intelligence Company's space layer: what changed in Earth orbit. Orbital launches, reentries, and changes to
+The Intelligence Company's space layer: what changed in Earth orbit. What orbital launches put in orbit, reentries, and changes to
 the public satellite catalog between Orbit's own readings, orbit changes in a watch list of satellites, and the
-history of anti-satellite tests in space, with a satellite map and the GEO belt. Scheduled launches, launch closures
+history of anti-satellite tests in space, with a satellite map and the GEO belt. Launches themselves (time, pad, vehicle), scheduled launches, launch closures
 and the launch ledger are the suite's Launch program's (launch.theintelligence.company). Measured or reported, never judged. Live at https://orbit.theintelligence.company.
 
 Sources: GCAT (data from J. McDowell, planet4589.org/space/gcat, CC BY 4.0), the Secure World Foundation (ASAT test history, CC BY-NC 4.0), and satellite

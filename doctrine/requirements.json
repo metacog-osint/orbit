@@ -24,7 +24,8 @@
       "id": "OR-PIR-2",
       "type": "pir",
       "parent": "OR-REQ-1",
-      "question": "Which orbital launches has GCAT recorded in the last 7 days, from which sites, with which payloads and owner states?",
+      "question": "What has GCAT cataloged from the orbital launches of the last 7 days: which payloads, for which owner states, in which orbits?",
+      "note": "From orbit-2.74 (10 Dec 2026) the launch itself (time, pad, vehicle, closures) is answered by Launch (launch:flown:* items); Orbit answers what each launch put in orbit.",
       "series": [
         "gcat_launch",
         "gcat_satcat"
