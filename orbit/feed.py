@@ -37,7 +37,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from orbit import maneuver, names, notable  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.77"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.78"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -532,7 +532,7 @@ def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str, eid:
     return {"type": "Feature", "geometry": None, "properties": props}
 
 
-RELOCATION_METHOD = "orbit-2.55"                 # 2.30, departure as the move left it from 2.55
+RELOCATION_METHOD = "orbit-2.78"                 # 2.30, departure as the move left it from 2.55, unconfirmed stop 2.78
 RELOCATION_PREFIX = "orbit:relocation:"
 RELOCATION_NOTE = ("Arithmetic on the last public element sets, at the last measured rate: not a forecast, and no "
                    "statement of why the satellite moves or where it is going.")
@@ -563,13 +563,24 @@ def _relocation_item(m: dict, generated: str, read_at: str, attribution: str, st
              f"{start['basis']}, assuming it sped up evenly from rest); its last held set is dated "
              f"{t(dep['last_held_set'])} UTC and its first moving set {t(start['sets'][0])} UTC."]
     brake = m.get("brake") or {}
-    if stopped:
+    confirmed = not stopped or m["stop"].get("confirmed", True)
+    if stopped and confirmed:
         stop = m["stop"]
         steps["stopped"] = {"at": stop["arrival"], "sets": stop["sets"]}
         change = ("ended", stop["arrival"])
         title_what = f"stopped at {_lon(stop['lon'])} after moving {m['direction']} from {_lon(dep['lon'])}"
         parts.append(f"It stopped at {_lon(stop['lon'])}: drift under 0.1 deg/day for 2 days or more, from the set "
                      f"dated {t(stop['arrival'])} UTC ({stop['sets']} sets so far).")
+    elif stopped:                            # under the line, held for less than the stop rule's 2 days so far
+        stop = m["stop"]
+        steps["stopping"] = {"at": stop["arrival"], "sets": stop["sets"]}
+        change = ("changed", stop["arrival"])
+        title_what = (f"drift under 0.1 deg/day at {_lon(stop['lon'])} after moving {m['direction']} from "
+                      f"{_lon(dep['lon'])}; stop not yet confirmed")
+        n = stop["sets"]
+        parts.append(f"From the set dated {t(stop['arrival'])} UTC its drift is under 0.1 deg/day, at "
+                     f"{_lon(stop['lon'])} ({n} set{'s' if n != 1 else ''} so far). The stop rule needs 2 days of "
+                     f"sets under that line, so the stop is not yet confirmed.")
     elif m.get("stale"):
         pass                                 # said after the newest set, below
     elif brake.get("state") in ("braking seen", "steady"):
@@ -581,7 +592,7 @@ def _relocation_item(m: dict, generated: str, read_at: str, attribution: str, st
                      + ("; the stop projection from constant braking at the measured rate has held steady "
                         "(the GEO page shows it)." if brake["state"] == "steady"
                         else "; no steady stop projection yet."))
-    if not stopped:
+    if not stopped or not confirmed:
         parts.append(f"Newest set: {t(new['t'])} UTC, {new['age_h']:g} hours old at this build, at "
                      f"{_lon(new['lon'])} drifting {new['drift']:+.3f} deg/day."
                      + (" That set is too old to give a position now." if m.get("stale") else ""))
@@ -594,7 +605,7 @@ def _relocation_item(m: dict, generated: str, read_at: str, attribution: str, st
         "subject_id": ident,                  # one move of one object, updated in place
         "event_start": _floor(start["t"], "day"),
         "event_time_precision": "day",
-        **({"event_end": _floor(m["stop"]["arrival"], "day")} if stopped else {}),
+        **({"event_end": _floor(m["stop"]["arrival"], "day")} if stopped and confirmed else {}),
         **_change(change[0], change[1], generated),
         "title": f"GEO relocation: {m['name']} ({role}, {owner}): {title_what}",
         "summary": " ".join(parts),
