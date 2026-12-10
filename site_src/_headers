@@ -7,3 +7,6 @@
 /data/*
   Cache-Control: no-cache
   Access-Control-Allow-Origin: *
+/feeds/*
+  Cache-Control: no-cache
+  Access-Control-Allow-Origin: *
