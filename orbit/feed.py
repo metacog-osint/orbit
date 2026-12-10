@@ -4,7 +4,9 @@ Every item is an observation (measured or reported, no judgment). Most are tier 
 can be tier "anomaly", each against a baseline from GCAT's own history (doctrine/method.md, "Anomalies against
 GCAT's history"): a 30-day count outside every one of its 24 prior windows, and a breakup or collision for 72 hours
 from the reading that first listed it. Items:
-  - orbital launches GCAT dates in the last 7 days (one item each, at the launch site);
+  - what GCAT has cataloged from each orbital launch it dates in the last 7 days: payloads, owners and orbits (one
+    item per launch with at least one payload, off-map, orbit-2.74). The launch itself (its time, pad, vehicle and
+    closures) is the suite's Launch program's item, launch:flown:*;
   - reentries GCAT dates in the last 7 days (one summary item, off-map);
   - catalog changes since Orbit's previous reading: new objects from launches more than 30 days old (one item
     per launch), and owner or state changes (one item);
@@ -24,6 +26,7 @@ from __future__ import annotations
 import re
 import sys
 from collections import Counter
+from urllib.parse import quote
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -34,7 +37,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from orbit import maneuver, names, notable  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.73"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.74"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -119,47 +122,85 @@ def _countries(*codes) -> list[str]:
     return sorted({c for c in codes if c and geo.name(c)})
 
 
-def _launch_item(x: dict, generated: str, accessed: str) -> dict:
-    site = x.get("site") or {}
-    site_cc = geo.country_at(site["lat"], site["lon"]) if site else None
-    payload_ccs = [p.get("country") for p in x.get("payloads") or []]
+LAUNCH_SITE = "https://launch.theintelligence.company"
+
+
+def launch_record(tag: str) -> str:
+    """A launch's own record in Launch's history, under GCAT's tag (orbit-2.57; the page's launchHref)."""
+    return f"{LAUNCH_SITE}/#history?st=launched&q={quote(tag, safe='')}&sel={quote('gcat:' + tag, safe='')}"
+
+
+def _orbit_groups(pls: list[dict]) -> tuple[list[str], int]:
+    """GCAT's orbits of a launch's payloads, one line per shared orbit (to 10 km and 0.1 degree), largest group
+    first, and the number of payloads with no orbital elements in GCAT yet."""
+    groups, without = {}, 0
+    for p in pls:
+        if p.get("inc") is None or p.get("perigee") is None:
+            without += 1
+            continue
+        esc = p.get("apogee") is None
+        key = (round(p["inc"], 1), round(p["perigee"] / 10), "esc" if esc else round(p["apogee"] / 10))
+        groups.setdefault(key, []).append(p)
+    out = []
+    for ps in sorted(groups.values(), key=lambda g: -len(g)):
+        p = ps[0]
+        shape = (f"perigee {p['perigee']:,.0f} km, escape" if p.get("apogee") is None
+                 else f"{p['perigee']:,.0f} x {p['apogee']:,.0f} km")
+        out.append(f"{shape} at {p['inc']:.1f} deg" + (f" ({len(ps)} payloads)" if len(ps) > 1 else f" ({p['name']})"))
+    return out, without
+
+
+def _launch_item(x: dict, generated: str, accessed: str) -> dict | None:
+    """What GCAT has cataloged from one launch (orbit-2.74): its payloads, their owners and orbits, off-map. The
+    launch itself (time, pad, vehicle, closures) is Launch's item; this one names it only to say where the objects
+    came from, and links Launch's record. None until GCAT lists a payload from the launch."""
+    pls = x.get("payloads") or []
+    n = x.get("payloads_cataloged") or len(pls)
+    if not pls or not n:
+        return None
+    tag = x["launch_tag"]
     when = x["time"] or f"{x['date']}T00:00:00Z"
-    label = x["flight"] or x["mission"] or x["launch_tag"]
+    label = x["flight"] or x["mission"] or tag
     if x["flight"] and x["mission"] and x["mission"] != x["flight"]:
         label = f"{x['flight']} ({x['mission']})"
-    pls = x.get("payloads") or []
-    if pls:
-        names = ", ".join(f"{p['name']} ({p['state']})" for p in pls[:8]) + (f" and {len(pls) - 8} more" if len(pls) > 8 else "")
-        pl_text = f"GCAT has cataloged {x['payloads_cataloged']} payload(s): {names}."
-    else:
-        pl_text = "GCAT has not yet cataloged its payloads."
-    outcome = "" if x["outcome"] == "success" else f" Outcome per GCAT: {x['outcome']}."
+    states = list(dict.fromkeys(p["state"] for p in pls if p.get("state")))
+    # GCAT lists new payloads under a shared or provisional name until each is identified: a name once, with its count
+    named = Counter((p["name"], p.get("state") or "?") for p in pls)
+    shown = list(named.items())[:8]
+    names = ", ".join(f"{nm} ({st})" + (f" x {k}" if k > 1 else "") for (nm, st), k in shown)
+    rest = n - sum(k for _, k in shown)
+    names += f" and {rest} more" if rest > 0 else ""
+    orbits, without = _orbit_groups(pls)
+    orbit_text = (f" Orbits from GCAT's elements: {'; '.join(orbits[:4])}"
+                  + (f"; {len(orbits) - 4} more" if len(orbits) > 4 else "") + "." if orbits else "")
+    if without:
+        orbit_text += f" {without} with no orbital elements in GCAT yet."
+    if len(pls) < n:
+        orbit_text += f" Orbits are read for the first {len(pls)} of {n}."
+    outcome = "" if x["outcome"] == "success" else f" GCAT gives the launch's outcome as {x['outcome']}."
     props = {
         **_base(generated),
-        "id": f"orbit:launch:{x['launch_tag'].lower().replace(' ', '-')}",
-        "subject_id": f"orbit:launch:{x['launch_tag'].lower().replace(' ', '-')}",
+        "id": f"orbit:launch:{tag.lower().replace(' ', '-')}",
+        "subject_id": f"orbit:launch:{tag.lower().replace(' ', '-')}",
         "event_start": _floor(when, "day") if not x["time"] or x["time_uncertain"] else when,
         **({"event_time_precision": "day"} if not x["time"] or x["time_uncertain"] else {}),
         **_change("new", when, generated),
-        "title": f"{x['kind'].capitalize()} launch: {x['vehicle']}, {label}, from {site.get('name') or x['site_code']}"
-                 + ("" if x["outcome"] == "success" else f" ({x['outcome']})"),
-        "summary": (f"{x['vehicle']} launched {label} from {site.get('full_name') or x['site_code']}"
-                    f"{' pad ' + x['pad'] if x['pad'] else ''} at {when[:16].replace('T', ' ')} UTC"
-                    f"{' (time approximate)' if x['time_uncertain'] else ''}; GCAT launch {x['launch_tag']}, "
-                    f"agency {x['agency']}, category {x['category']}.{outcome} {pl_text}"),
-        "data_as_of": when,
-        "countries": _countries(site_cc, *(l.get("country") for l in x.get("launchers") or []), *payload_ccs),
+        "title": (f"In orbit from launch {tag} ({label}): {n} payload{'s' if n != 1 else ''}, "
+                  f"owner{'s' if len(states) != 1 else ''} {', '.join(states[:6])}{' and more' if len(states) > 6 else ''}"),
+        "summary": (f"GCAT has cataloged {n} payload{'s' if n != 1 else ''} from launch {tag} ({x['vehicle']}, {label}, "
+                    f"{x['date']}): {names}.{orbit_text}{outcome} The launch itself (its time, pad, vehicle and "
+                    f"closures) is on the suite's Launch program: {launch_record(tag)}"),
+        "data_as_of": accessed,
+        "countries": _countries(*(p.get("country") for p in pls)),   # the payloads' owners, named
+        **({"place_basis": "named"} if _countries(*(p.get("country") for p in pls)) else {}),
         "requirement_ids": ["OR-PIR-2"],
         "coverage_fraction": 1.0,
-        "precision_class": "approximate",
-        "measures": {"payloads_cataloged": x["payloads_cataloged"]},
-        "visual": {"type": "table", "url": f"{SITE}/launches#launch-{x['launch_tag'].replace(' ', '-')}"},
+        "precision_class": "none",
+        "measures": {"payloads_cataloged": n, "gcat_tag": tag, "owner_states": states},
+        "visual": {"type": "table", "url": f"{SITE}/launches#launch-{tag.replace(' ', '-')}"},
         "sources": [{**SRC_GCAT, "accessed_at": accessed}],
     }
-    geom = {"type": "Point", "coordinates": [site["lon"], site["lat"]]} if site else None
-    if not geom:
-        props["precision_class"] = "none"
-    return {"type": "Feature", "geometry": geom, "properties": props}
+    return {"type": "Feature", "geometry": None, "properties": props}
 
 
 def _reentry_item(rows: list[dict], generated: str, accessed: str, since: str) -> dict:
@@ -754,8 +795,8 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
 
     launch_since = (now - timedelta(days=LAUNCH_DAYS)).date().isoformat()
     for x in snap.get("launches") or []:
-        if x["date"] >= launch_since:
-            features.append(_launch_item(x, generated, cat_at))
+        if x["date"] >= launch_since and (item := _launch_item(x, generated, cat_at)):
+            features.append(item)
 
     re_since = (now - timedelta(days=REENTRY_DAYS)).date().isoformat()
     rows = [r for r in snap.get("reentries") or [] if r["reentry_date"] >= re_since]

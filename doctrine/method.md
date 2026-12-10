@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.73`, 10 Dec 2026)
+# Orbit method (`orbit-2.74`, 10 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -19,7 +19,7 @@ history" below). Orbit makes no warnings.
 
 | Lane | Source | What Orbit takes |
 |---|---|---|
-| `catalog` | GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0: `satcat`, `satcat100k`, `auxcat`, `tmpcat`, `launch`, `sites`, `orgs` | Orbital launches in the last 30 days (feed: 7), reentries dated in the last 30 days (feed: 7), catalog changes between two readings, owner-code counts |
+| `catalog` | GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0: `satcat`, `satcat100k`, `auxcat`, `tmpcat`, `launch`, `sites`, `orgs` | Orbital launches in the last 30 days (feed: what GCAT has cataloged from those of the last 7, `orbit-2.74`), reentries dated in the last 30 days (feed: 7), catalog changes between two readings, owner-code counts |
 | `upcoming` (retired `orbit-2.32`) | Launch Library 2 (The Space Devs), detailed mode | Launches scheduled in the next 14 days, with the provider's country |
 | `ledger` (`orbit-2.9`) (retired `orbit-2.32`) | Orbit's launch ledger from Launch Library 2, on Orbit's public release | Every launch since 1 Jan 2024, checked hourly; the launches GCAT hasn't listed yet |
 | `pairs` (`orbit-2.10`) (retired `orbit-2.32`) | The suite's Launch program (launch.theintelligence.company), its published snapshot | Launch's place check on Orbit's own hazard areas and scheduled launches: time and place, grouped, or time only, with azimuth, distance and implied inclination |
@@ -54,7 +54,8 @@ nothing (about 37 MB) unless one has changed.
    owner is its own GCAT state. A scheduled launch's provider country is Launch Library 2's, and its site country
    is the pad's. The two sources can differ: GCAT files Rocket Lab's launches under its New Zealand company
    (RLABN, NZ), Launch Library 2 under the US. Each is shown as its source gives it. Launch items in the feed
-   now list the launching country with the site and payload owners.
+   now list the launching country with the site and payload owners; from `orbit-2.74` they are object items and
+   name the payload owners only.
 8. **A scheduled launch is the provider's or press's schedule**, as Launch Library 2 lists it. It moves, and
    some military launches are listed late or not at all.
 
@@ -1601,3 +1602,31 @@ No lane, threshold or feed item changes; the words are unchanged.
 Measured on a build with the live data of 10 Dec 2026: the page went from 19,918 to 10,966 px tall at 1440 px wide
 and from 48,935 to 17,479 px at 390 px.
 Tests: `tests/test_geo_page.py` (`test_tables_open_in_a_window`).
+
+## Launch items become object items (`orbit-2.74`, 10 Dec 2026)
+A launch, from its pad to orbit insertion, is the suite's Launch program's; what is in orbit is Orbit's. Launch's feed
+carries each launch of the last 7 days at its pad (`launch:flown:*`, provisional until GCAT lists it, with
+`measures.gcat_tag`), so Orbit stops marking launches at their sites.
+1. **Feed.** `orbit:launch:<tag>` keeps its id and subject and now says what GCAT has cataloged from that launch:
+   its payloads (names and owner states, the first 8), their orbits from GCAT's elements (perigee x apogee and
+   inclination, one line per shared orbit to 10 km and 0.1 degree, the first 4) and how many have no elements yet,
+   with a link to the launch's record on Launch (`#history?st=launched&q=<tag>&sel=gcat:<tag>`). No geometry
+   (`precision_class` none); `countries` are the payloads' owners (`place_basis` named), no longer the launch site or
+   the launching agency. An item appears once GCAT lists at least one payload from the launch: a launch with none
+   yet, or a failure that put nothing in orbit, has no Orbit item. `event_start` stays the launch time,
+   `data_as_of` is GCAT's reading. Measures: `payloads_cataloged`, `gcat_tag`, `owner_states`. COP keeps an
+   off-map `orbit:launch:*` item beside Launch's item for the same launch.
+2. **Home page.** The tile "Orbital launches, 7 days" becomes "New payloads, 7 days" (the payloads GCAT has cataloged
+   from the week's launches, to the payloads table), with a line to Launch's list of launches.
+3. **New in orbit.** The flat map of launch sites is gone. The payloads table comes first, with an Orbits column
+   (GCAT's, as above) and, where CelesTrak has sets for the launch's payloads, "Paths on the globe"; its last
+   column links the launch's record on Launch. The globe card (`#map-card`) stays, loaded on request: it draws a
+   launch's payload paths from that button, a predicted reentry's track from the reentries table
+   (`launches.html?track=re-<NORAD>`, and now `?track=launch-<tag>`) and the satellites with listed orbit
+   changes. It draws no launch sites. Links to the old map's ids (`#map`, `#view-flat`) land on the globe card;
+   every row anchor (`#launch-<tag>`) is unchanged.
+4. **The lead.** The launch line ("New in orbit") names each orbital launch of the last 24 hours by flight and GCAT
+   tag with what GCAT has cataloged from it so far and the payloads' owners; "Elsewhere today" takes its countries
+   from those owners instead of the launch sites.
+Tests: `tests/test_rev21.py` (launch items), `tests/test_lead.py` (`test_launch_last_24_hours`), `tests/test_orbit.py`
+(`test_launch_items_are_object_items`).

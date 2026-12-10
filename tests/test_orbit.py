@@ -692,6 +692,54 @@ class Registers(unittest.TestCase):
         css = (site / "footprints.css").read_text(encoding="utf-8")
         self.assertIn(".fp-cases { flex-wrap: nowrap; overflow-x: auto;", css)
 
+    def test_launch_items_are_object_items(self):
+        """orbit-2.74: a launch at its pad is Launch's. Orbit's launch item keeps its id, has no geometry, names the
+        payloads' owners only, says what GCAT cataloged (payloads and orbits) and links the launch on Launch; the
+        page keeps every old anchor and draws no launch sites."""
+        import re
+        pl = lambda name, inc, st="UK", cc="GB": {"jcat": "S" + name, "norad": None, "name": name, "state": st,
+                                                  "country": cc, "owner": "O", "op_orbit": "LEO", "inc": inc,
+                                                  "perigee": 1190.0, "apogee": 1210.0, "orbit_date": "2026-12-08"}
+        x = {"launch_tag": "2026-278", "date": "2026-12-08", "time": "2026-12-08T01:02:03Z", "time_uncertain": False,
+             "flight": "OneWeb L21", "mission": "", "vehicle": "Falcon 9", "kind": "orbital", "outcome": "success",
+             "agency": "SPX", "category": "C", "site_code": "V", "pad": "SLC4E",
+             "site": {"name": "Vandenberg", "lat": 34.7, "lon": -120.6, "country": "US"},
+             "launchers": [{"name": "SpaceX", "state": "US", "country": "US"}],
+             "payloads_cataloged": 3, "payloads": [pl("A", 87.9), pl("B", 87.9), pl("C", None)]}
+        f = feed._launch_item(x, "2026-12-10T00:00:00Z", "2026-12-09T20:00:00Z")
+        p = f["properties"]
+        self.assertIsNone(f["geometry"])
+        self.assertEqual((p["id"], p["subject_id"], p["precision_class"]), ("orbit:launch:2026-278",) * 2 + ("none",))
+        self.assertEqual((p["countries"], p["place_basis"]), (["GB"], "named"))  # not the site's US, not SpaceX's
+        self.assertEqual(p["measures"], {"payloads_cataloged": 3, "gcat_tag": "2026-278", "owner_states": ["UK"]})
+        self.assertTrue(p["title"].startswith("In orbit from launch 2026-278 (OneWeb L21): 3 payloads, owner UK"))
+        self.assertIn("1,190 x 1,210 km at 87.9 deg (2 payloads)", p["summary"])
+        self.assertIn("1 with no orbital elements in GCAT yet", p["summary"])
+        self.assertIn(feed.launch_record("2026-278"), p["summary"])
+        self.assertEqual(feed.launch_record("2026-278"), "https://launch.theintelligence.company/#history?st=launched"
+                                                         "&q=2026-278&sel=gcat%3A2026-278")
+        for word in ("Vandenberg", "SLC4E", "pad SLC"):
+            self.assertNotIn(word, p["summary"])
+        self.assertEqual(p["visual"]["url"], f"{feed.SITE}/launches#launch-2026-278")  # the row anchor, unchanged
+        self.assertEqual([e for e in contract.check(f, registers.ids(ROOT / "doctrine")) if e[1] == "error"], [])
+        # Nothing cataloged yet: no item.
+        self.assertIsNone(feed._launch_item({**x, "payloads": [], "payloads_cataloged": 0}, "2026-12-10T00:00:00Z",
+                                            "2026-12-09T20:00:00Z"))
+        site = ROOT / "site_src"
+        html = (site / "launches.html").read_text(encoding="utf-8")
+        js = (site / "app.js").read_text(encoding="utf-8")
+        ids = set(re.findall(r'id="([^"]+)"', html))
+        self.assertLessEqual({"map-card", "map-h", "globe", "globe-note", "view-globe", "map-info", "launches",
+                              "la-h", "launch-table"}, ids)
+        self.assertFalse({"map", "view-flat"} & ids)
+        self.assertLess(html.index('id="launches"'), html.index('id="map-card"'))  # the payloads first
+        self.assertIn('map: "map-card", "view-flat": "map-card"', js)
+        self.assertFalse((site / "map.js").exists())
+        self.assertNotIn("model.launches", (site / "globe.js").read_text(encoding="utf-8"))
+        self.assertIn('"Paths on the globe"', js)
+        self.assertIn('["New payloads, 7 days", payloads, "launches", ["Launches: on Launch", LAUNCH + "/#history?st=launched"]]', js)
+        self.assertNotIn("Orbital launches, 7 days", js)
+
     def test_cross_links(self):
         """orbit-2.70: imaging sites link to Launch's corridors for them, predicted reentries to Launch's live tab, and
         a navigation constellation on the map to Noisefloor's map."""
@@ -716,7 +764,8 @@ class Registers(unittest.TestCase):
 
     def test_elsewhere_today(self):
         """orbit-2.71: the hub's "Elsewhere today" card sits in the home rail under Next down, with countries from the
-        day's lines, the launch line's sites and Next down; COP is allowed in connect-src."""
+        day's lines (from orbit-2.74 the launch line marks its payloads' owners) and Next down; COP is allowed in
+        connect-src."""
         site = ROOT / "site_src"
         js = (site / "tic-related.js").read_text(encoding="utf-8")
         self.assertTrue(js.startswith("/*! tic-related.js v1.0.1 "))
@@ -728,7 +777,8 @@ class Registers(unittest.TestCase):
         self.assertLess(rail.index('id="next-down"'), rail.index('<section class="related" id="tic-related" hidden></section>'))
         app = (site / "app.js").read_text(encoding="utf-8")
         self.assertIn("nextDown(); related();", app)
-        for piece in ('add(p.cc)', 'add(r.site && r.site.country)', "add(ndCC);", 'cc !== "SU"',
+        self.assertNotIn("r.site && r.site.country", app)
+        for piece in ('add(p.cc)', "add(ndCC);", 'cc !== "SU"',
                       'here: "orbit"'):
             self.assertIn(piece, app, piece)
         headers = (site / "_headers").read_text(encoding="utf-8")

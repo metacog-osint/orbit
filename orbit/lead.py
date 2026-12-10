@@ -234,14 +234,30 @@ def breakups(snap: dict, now: datetime) -> dict | None:
 
 
 def launches(snap: dict, now: datetime) -> dict | None:
+    """The orbital launches of the last 24 hours, by what GCAT has cataloged from each (orbit-2.74): payloads and
+    their owners. The launch itself (time, pad, vehicle) is Launch's; the line names it only to say where from."""
     rows = [x for x in snap.get("launches") or [] if x.get("kind") == "orbital"
             and (t := _dt(x.get("time"))) and t >= now - timedelta(hours=HOURS)]
     if not rows:
         return None
-    parts = ["Launched in the last 24 hours"]
-    _names(parts, rows, lambda x: [f"{x.get('vehicle')} ({x.get('mission') or x.get('flight') or x.get('launch_tag')}) from "
-                                   f"{(x.get('site') or {}).get('name') or x.get('site_code')} at ", {"t": x["time"]},
-                                   f", {x.get('outcome') or 'outcome not yet given'}"])
+    parts = ["Put in orbit in the last 24 hours, as GCAT catalogs it"]
+
+    def render(x):
+        label = x.get("mission") or x.get("flight") or x.get("launch_tag")
+        out = [f"{label} ({x.get('launch_tag')})" if x.get("launch_tag") and x.get("launch_tag") != label else str(label)]
+        pls, n = x.get("payloads") or [], x.get("payloads_cataloged") or 0
+        if not n:
+            outcome = x.get("outcome")
+            note = f" (outcome per GCAT: {outcome})" if outcome not in (None, "", "success") else ""
+            return out + [f": no payloads in GCAT yet{note}"]
+        out.append(f": {_plural(n, 'payload')} for ")
+        owners = list(dict.fromkeys((p.get("country") or "", p.get("state") or "") for p in pls))
+        for i, (cc, st) in enumerate(owners[:3]):
+            out += ([", "] if i else []) + [{"cc": cc} if cc else st]
+        if len(owners) > 3:
+            out.append(f" and {len(owners) - 3} more owners")
+        return out
+    _names(parts, rows, render)
     return {"kind": "launch", "href": "#launches", "source": SOURCES["gcat"], "parts": parts}
 
 

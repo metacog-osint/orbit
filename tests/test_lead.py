@@ -56,7 +56,11 @@ def snap(**over):
                                 {"launch_tag": "2026-257", "launch_date": "2026-11-14", "count": 3, "by_type": {"payload": 3}}]},
         "breakups": [{"name": "Fregat tank", "breakup_date": "2026-11-15"}, {"name": "Old breakup", "breakup_date": "2026-11-01"}],
         "launches": [{"kind": "orbital", "time": "2026-11-18T05:30:00Z", "vehicle": "Electron", "mission": "QPS-SAR-20",
-                      "site": {"name": "Mahia"}, "outcome": "success"},
+                      "launch_tag": "2026-270", "site": {"name": "Mahia"}, "outcome": "success", "payloads_cataloged": 1,
+                      "payloads": [{"name": "QPS-SAR 20", "state": "J", "country": "JP"}]},
+                     {"kind": "orbital", "time": "2026-11-18T09:00:00Z", "vehicle": "Kuaizhou 1A", "flight": "Y9",
+                      "launch_tag": "2026-271", "site": {"name": "Jiuquan"}, "outcome": "failure", "payloads_cataloged": 0,
+                      "payloads": []},
                      {"kind": "orbital", "time": "2026-11-14T05:30:00Z", "vehicle": "Electron", "mission": "QPS-SAR-19",
                       "site": {"name": "Mahia"}, "outcome": "success"}],
         "baseline": {"recent": ["2026-10-20", "2026-11-18"],
@@ -121,9 +125,12 @@ class Lines(unittest.TestCase):
         self.assertIn("1 breakup in the last 7 days: Fregat tank ([2026-11-15]).", t)
 
     def test_launch_last_24_hours(self):
-        t = text(self.by["launch"])
-        self.assertIn("Electron (QPS-SAR-20) from Mahia at [2026-11-18T05:30:00Z], success", t)
+        t = text(self.by["launch"])  # orbit-2.74: what GCAT has cataloged, with the owners; no pad, no vehicle
+        self.assertIn("QPS-SAR-20 (2026-270): 1 payload for [JP]", t)
+        self.assertIn("Y9 (2026-271): no payloads in GCAT yet (outcome per GCAT: failure)", t)
         self.assertNotIn("QPS-SAR-19", t)
+        self.assertNotIn("Mahia", t)
+        self.assertIn({"cc": "JP"}, self.by["launch"]["parts"])  # "Elsewhere today" reads the owners from the line
 
     def test_baseline_only_outside_every_prior_window(self):
         t = text(self.by["baseline"])

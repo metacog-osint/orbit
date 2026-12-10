@@ -69,7 +69,9 @@
     "sec-launches": "launches", "sec-history": "ledger", "lg-h": "ledger", "ledger-body": "ledger", "hist-n": "ledger",
     "hist-on": "ledger", "hist-who": "ledger", "hist-year": "ledger", "hz-h": "hazards", "hazard-table": "hazards",
     "upcoming-table": "upcoming", "sec-reentries": "reentries", "sec-baseline": "baseline", "sec-changes": "maneuvers",
-    "sec-sources": "sources"
+    "sec-sources": "sources",
+    // orbit-2.74: the flat map of launch sites gave way to the globe card (launch sites are Launch's)
+    map: "map-card", "view-flat": "map-card"
   };
   var PAGE_OF = {
     "sat-map": "index",
@@ -81,7 +83,7 @@
     sources: "sources", "data-files": "sources",
     // the other ids of the single page before the split (orbit-2.22) that are still on a page, so an old /#id link
     // lands (tests/test_orbit.py holds the old page's list)
-    "la-h": "launches", map: "launches", "map-h": "launches", "map-info": "launches", "view-flat": "launches",
+    "la-h": "launches", "map-h": "launches", "map-info": "launches",
     "view-globe": "launches", "globe-note": "launches", "up-h": "launches",
     "reentry-table": "reentries", "decay-body": "reentries", "tipcheck-body": "reentries", "tiperror-body": "reentries",
     "cat-h": "catalog", "catalog-body": "catalog", "bu-h": "catalog", "base-h": "catalog", "baseline-body": "catalog",
@@ -173,9 +175,11 @@
     box.textContent = "";
     var since7 = daysAgo(7);
     var launches = (snap.launches || []).filter(function (x) { return x.date >= since7; });
+    var payloads = launches.reduce(function (n, x) { return n + (x.payloads_cataloged || 0); }, 0);
     var reentries = (snap.reentries || []).filter(function (x) { return x.reentry_date >= since7 && x.type === "payload"; });
     var h = snap.hygiene || {};
-    [["Orbital launches, 7 days", launches.length, "launches"],
+    // orbit-2.74: what the week's launches put in orbit is Orbit's; the launches themselves are Launch's.
+    [["New payloads, 7 days", payloads, "launches", ["Launches: on Launch", LAUNCH + "/#history?st=launched"]],
      ["Payload reentries, 7 days", reentries.length, "reentries"],
      ["Orbit changes, watched, 30 days", (snap.maneuvers || {}).read_at ? (snap.maneuvers.events || []).length : "–",
       "maneuvers"],
@@ -184,6 +188,15 @@
       d.href = hrefTo(t[2]);
       d.appendChild(el("span", "k", t[0]));
       d.appendChild(el("span", "v", String(t[1])));
+      if (t[3]) {  // a second link: one tile holds two anchors side by side, never one inside the other
+        var w = el("div", "tile tile-two");
+        d.className = "tile-main";
+        w.appendChild(d);
+        var more = el("a", "tile-more", t[3][0]);
+        more.href = t[3][1]; more.rel = "noopener";
+        w.appendChild(more);
+        d = w;
+      }
       box.appendChild(d);
     });
   }
@@ -201,7 +214,7 @@
 
   // What each line of the lead is about, shown above it (orbit-2.67).
   var LEAD_KIND = { notable: "Orbit change", orbit_change: "Orbit changes", reentry_ahead: "Reentry predictions",
-    reentry_done: "Reentries", catalog: "Catalog", breakup: "Breakups", launch: "Launches",
+    reentry_done: "Reentries", catalog: "Catalog", breakup: "Breakups", launch: "New in orbit",
     baseline: "Against the last two years", stale: "Source late", gap: "Not read on this run",
     geo_sets: "GEO element sets" };
   function leadCard() {  // orbit/lead.py (orbit-2.18): what changed in the last 24 hours, each line to its card
@@ -231,8 +244,9 @@
 
   /* A launch's own record (time, site, vehicle, closures and history) is on the suite's Launch program, under the
      same GCAT tag; Orbit keeps what the launch put in orbit. */
+  var LAUNCH = "https://launch.theintelligence.company";
   function launchHref(tag) {
-    return "https://launch.theintelligence.company/#history?st=launched&q=" + encodeURIComponent(tag) +
+    return LAUNCH + "/#history?st=launched&q=" + encodeURIComponent(tag) +
       "&sel=" + encodeURIComponent("gcat:" + tag);
   }
   function launchTable() {
@@ -245,6 +259,7 @@
       cell(tr, x.time ? fmt(x.time) + (x.time_uncertain ? " ~" : "") : dayOnly(x.date) + " ~");
       var what = el("div");
       what.appendChild(el("div", "", [x.flight, x.mission && x.mission !== x.flight ? "(" + x.mission + ")" : ""].join(" ").trim() || x.launch_tag));
+      what.appendChild(el("div", "pl muted", x.vehicle + (x.outcome === "success" ? "" : " · outcome per GCAT: " + x.outcome)));
       var pls = x.payloads || [];
       if (!pls.length) what.appendChild(el("div", "pl", "Payloads not yet cataloged"));
       var owners = [], byOwner = {};
@@ -282,19 +297,19 @@
         what.appendChild(line);
       });
       cell(tr, what);
-      var veh = el("div");
-      veh.appendChild(el("div", "", x.vehicle));
-      var ls = x.launchers || [];
-      var seen = {};
-      var lm = ls.filter(function (l) { var k = l.state + "|" + l.country; if (seen[k]) return false; seen[k] = 1; return true; })
-        .map(function (l) { return mark(l.country, l.state); });
-      if (ls.length) veh.appendChild(who(lm,
-        ls.map(function (l) { return l.name; }).join(" / ")));
-      cell(tr, veh);
-      var st = x.site || {};
-      cell(tr, who(st.country || st.state ? [mark(st.country, st.state)] : [], st.name || x.site_code));
-      var out = el("span", x.outcome === "success" ? "badge" : "badge badge-warn", x.outcome);
-      cell(tr, out);
+      var orb = el("div"), og = orbitGroups(pls);
+      og.slice(0, 4).forEach(function (g) {
+        orb.appendChild(el("div", "pl", orbitText(g.p, true) + (g.names.length > 1 ? " × " + g.names.length : "")));
+      });
+      if (og.length > 4) orb.appendChild(el("div", "pl muted", "+" + (og.length - 4) + " more orbits"));
+      if (pls.length && !og.length) orb.appendChild(el("div", "pl muted", "no orbital elements in GCAT yet"));
+      if ((((snap.payload_sets || {}).by_launch) || {})[x.launch_tag]) {
+        var pb = el("button", "linkish small", "Paths on the globe");
+        pb.type = "button";
+        pb.addEventListener("click", function () { showReentry(tr.id); });
+        orb.appendChild(pb);
+      }
+      cell(tr, orb);
       var rec = el("a", "", x.launch_tag);
       rec.href = launchHref(x.launch_tag); rec.rel = "noopener";
       rec.title = "This launch's record on Launch";
@@ -303,7 +318,7 @@
     });
     if (!rows.length) return empty(box, "No orbital launches in GCAT's list for the last 7 days.");
     box.textContent = "";
-    box.appendChild(table(["When", "Flight and payloads (by owner)", "Vehicle and launcher", "Site", "Outcome", "On Launch (GCAT tag)"], rows));
+    box.appendChild(table(["Launched", "Flight and payloads (by owner)", "Orbits (GCAT)", "The launch on Launch (GCAT tag)"], rows));
   }
 
   /* Anti-satellite tests in space: Secure World Foundation's sheet as it stands (CC BY-NC 4.0). History, not new
@@ -708,21 +723,14 @@
   }
 
 
-  /* The map loads after the tables, from map.js (an ES module with MapLibre); without WebGL it says so. */
-  var mapApi = null, mapStarted = false, flatApi = null, globeApi = null, globeStarting = false, view = "flat";
+  /* The globe card (orbit-2.74: the flat map of launch sites left; a launch's site is Launch's). */
+  var mapApi = null, globeApi = null, globeStarting = false;
   function groupOf(country, state) {
     if (state === "SU") return "ru";
     return BIG[country] || "other";
   }
   function mapModel() {
-    var launchesFc = { type: "FeatureCollection", features: [] };
-    var since7 = daysAgo(7);
-    (snap.launches || []).filter(function (x) { return x.date >= since7 && x.site && x.site.lat != null; }).forEach(function (x) {
-      var l = (x.launchers || [])[0] || {};
-      launchesFc.features.push({ type: "Feature", geometry: { type: "Point", coordinates: [x.site.lon, x.site.lat] },
-        properties: { key: "launch-" + x.launch_tag.replace(/ /g, "-"), group: groupOf(l.country, l.state) } });
-    });
-    return { launches: launchesFc, tracks: trackList(), payloadTracks: payloadTracks(), reentryTracks: reentryTracks() };
+    return { tracks: trackList(), payloadTracks: payloadTracks(), reentryTracks: reentryTracks() };
   }
   /* For the globe (orbit-2.15): each object with a TIP prediction and a Space-Track set from the same run's GP
      query, keyed "re-<NORAD>"; its track spans the TIP window (at most 24 h each side). Drawn only while picked. */
@@ -750,11 +758,11 @@
     return out;
   }
   /* For the globe: the payloads of each launch of the last 7 days that CelesTrak's last-30-days group has a set
-     for, keyed by the launch's map key. Drawn only while that launch is picked. */
+     for, keyed by the launch's row id. Drawn only while that launch is picked ("Paths on the globe"). */
   function payloadTracks() {
     var by = ((snap && snap.payload_sets) || {}).by_launch || {}, out = {}, since7 = daysAgo(7);
     (snap.launches || []).forEach(function (x) {
-      if (!(x.date >= since7)) return;  // only launches with a dot on the globe can be picked
+      if (!(x.date >= since7)) return;  // the launches of the payloads table
       var objs = by[x.launch_tag];
       if (!objs || !objs.length) return;
       var l = (x.launchers || [])[0] || {};
@@ -782,13 +790,24 @@
     }
     return main;
   }
-  /* A launch dot's card (orbit-2.10): GCAT's payloads with their orbits, grouped where they share one, and a link
-     to the same launch in Launch's history. */
-  function orbitText(p) {
+  /* A launch's card under the globe (orbit-2.10, orbit-2.74): GCAT's payloads with their orbits, grouped where they
+     share one, and a link to the same launch in Launch's history. */
+  function orbitText(p, short) {
     if (p.inc == null) return "no orbital elements in GCAT yet";
     return (p.apogee == null ? "perigee " + num(p.perigee) + " km, escape (no apogee)" :
       num(p.perigee) + " x " + num(p.apogee) + " km") + ", " + p.inc.toFixed(1) + "°" +
-      (p.orbit_date ? " (elements of " + dayOnly(p.orbit_date) + ")" : "");
+      (p.orbit_date && !short ? " (elements of " + dayOnly(p.orbit_date) + ")" : "");
+  }
+  function orbitGroups(pls) {  // payloads sharing an orbit to 10 km and 0.1 degree, and owner; none without elements
+    var groups = [], seen = {};
+    (pls || []).forEach(function (p) {
+      if (p.inc == null) return;
+      var k = [p.inc.toFixed(1), Math.round((p.perigee || 0) / 10), p.apogee == null ? "esc" : Math.round(p.apogee / 10),
+        p.state || ""].join("|");
+      if (!seen[k]) { seen[k] = { p: p, names: [] }; groups.push(seen[k]); }
+      seen[k].names.push(p.name);
+    });
+    return groups;
   }
   function launchCard(key) {
     var x = (snap.launches || []).filter(function (l) { return "launch-" + l.launch_tag.replace(/ /g, "-") === key; })[0];
@@ -796,17 +815,10 @@
     var box = el("div", "pick");
     var title = [x.flight, x.mission && x.mission !== x.flight ? "(" + x.mission + ")" : ""].join(" ").trim() || x.launch_tag;
     box.appendChild(el("div", "pick-h", title));
-    var st = x.site || {};
-    box.appendChild(el("div", "pl", [x.vehicle + (x.variant ? " " + x.variant : ""), st.name || x.site_code,
-      x.time ? fmt(x.time) : dayOnly(x.date) + " ~", x.outcome].filter(Boolean).join(" · ")));
-    var groups = [], seen = {};
-    (x.payloads || []).forEach(function (p) {
-      var k = p.inc == null ? "none|" + (p.state || "") :
-        [p.inc.toFixed(1), Math.round((p.perigee || 0) / 10), p.apogee == null ? "esc" : Math.round(p.apogee / 10),
-          p.state || ""].join("|");
-      if (!seen[k]) { seen[k] = { p: p, names: [] }; groups.push(seen[k]); }
-      seen[k].names.push(p.name);
-    });
+    box.appendChild(el("div", "pl", ["GCAT " + x.launch_tag, "launched " + (x.time ? fmt(x.time) : dayOnly(x.date) + " ~")]
+      .join(" · ")));
+    var groups = orbitGroups(x.payloads), bare = (x.payloads || []).filter(function (p) { return p.inc == null; });
+    if (bare.length) groups.push({ p: bare[0], names: bare.map(function (p) { return p.name; }) });
     if (!groups.length) box.appendChild(el("div", "pl", "Payloads not yet cataloged by GCAT."));
     var ul = el("ul", "plain small");
     groups.slice(0, 8).forEach(function (g) {
@@ -821,8 +833,7 @@
     if (groups.length) box.appendChild(ul);
     var sets = (((snap.payload_sets || {}).by_launch) || {})[x.launch_tag] || [];
     if (sets.length) {
-      box.appendChild(el("div", "pl small muted", (view === "globe" ? "Paths on the globe for " :
-        "On the globe: paths for ") + sets.length + (sets.length === 1 ? " object" : " objects") +
+      box.appendChild(el("div", "pl small muted", "Paths on the globe for " + sets.length + (sets.length === 1 ? " object" : " objects") +
         " of this launch, from CelesTrak's sets (18th Space Defense Squadron data, epoch " +
         dayOnly(sets[0].elements.epoch.slice(0, 10)) + "). For orientation, not for tracking."));
     }
@@ -839,20 +850,20 @@
     return box;
   }
   var pendingReentry = null;
-  function showReentry(key) {  // a decay row's button: the globe, then that object's track over its window
+  function showReentry(key) {  // a row's button: the globe, then that object's track or that launch's payloads' paths
     var card = document.getElementById("map-card");
     if (!card) { location.href = "launches.html?track=" + encodeURIComponent(key) + "#map-card"; return; }
     openGroup(card);
     if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
     pendingReentry = key;
-    setView("globe");
+    setView();
     if (globeApi) applyReentry();
   }
   function applyReentry() {
     if (!pendingReentry || !globeApi || !globeApi.showReentry) return;
     var k = pendingReentry; pendingReentry = null;
-    globeApi.showReentry(k);
-    onPick(k);
+    if (k.indexOf("re-") === 0) globeApi.showReentry(k);
+    onPick(k);  // a launch key draws its payloads' paths (showPayloads) and its card
   }
   var TRACK_NOTE = "The line is the ground track the object would follow through the whole window, " +
     "propagated with SGP4 from the newest Space-Track element set, drag kept; it comes down somewhere along it, not " +
@@ -917,18 +928,15 @@
     }).catch(function () { fig.textContent = ""; });
   }
   /* orbit-2.71: "Elsewhere today" (tic-related.js) in the countries the home page names that day: the owners marked
-     in the day's lines, in their order, the countries of the launch sites the launch line counts, then the owner of
-     the object in Next down. A Soviet object (SU) names no country today. */
+     in the day's lines, in their order (from orbit-2.74 the launch line marks its payloads' owners), then the owner
+     of the object in Next down. A Soviet object (SU) names no country today. */
   function related() {
     var box = document.getElementById("tic-related");
     if (!box || !window.TicRelated || !snap) return;
     var ccs = [], add = function (cc) { if (cc && /^[A-Z]{2}$/.test(cc) && cc !== "SU" && ccs.indexOf(cc) < 0) ccs.push(cc); };
-    var L = snap.lead || {}, since = Date.parse(L.at || snap.generated_at) - (L.hours || 24) * 3600e3;
+    var L = snap.lead || {};
     (L.lines || []).forEach(function (x) {
       (x.parts || []).forEach(function (p) { if (p && typeof p === "object") add(p.cc); });
-      if (x.kind === "launch") (snap.launches || []).forEach(function (r) {
-        if (r.kind === "orbital" && Date.parse(r.time) >= since) add(r.site && r.site.country);
-      });
     });
     add(ndCC);
     if (!ccs.length) return;
@@ -1040,7 +1048,7 @@
       "propagated with SGP4 from the newest Space-Track element set Orbit holds, drag left out. For orientation, " +
       "not for tracking." : "No satellite paths: no listed orbit change has an element set on the page yet.");
     if (d.without) parts.push(d.without + " listed without a usable element set.");
-    if (d.launches) parts.push("Pick a launch of the last 7 days to draw its payloads' paths (" + d.launches +
+    if (d.launches) parts.push("\u201cPaths on the globe\u201d in the payloads table draws a launch's payloads (" + d.launches +
       (d.launches === 1 ? " launch has" : " launches have") + " sets from CelesTrak, from the 18th Space Defense " +
       "Squadron's data).");
     if (d.reentries) parts.push("Predicted reentries: " + d.reentries + (d.reentries === 1 ? " object has" : " objects have") +
@@ -1048,47 +1056,32 @@
     parts.push(api.ion ? "Imagery: Cesium ion (Bing Maps)." : "Imagery: Natural Earth II, shipped with CesiumJS.");
     return parts.join(" ");
   }
-  function setView(v) {
-    var flat = document.getElementById("map"), glob = document.getElementById("globe"), note = document.getElementById("globe-note");
-    var bf = document.getElementById("view-flat"), bg = document.getElementById("view-globe");
-    if (!flat || !glob) return;
-    view = v === "globe" ? "globe" : "flat";
-    var g = view === "globe";
-    flat.hidden = g; glob.hidden = !g; note.hidden = !g;
-    bf.setAttribute("aria-pressed", String(!g)); bg.setAttribute("aria-pressed", String(g));
-    if (!g) { mapApi = flatApi; if (flatApi) flatApi.resize(); return; }
+  function setView() {  // the globe, loaded once on request
+    var glob = document.getElementById("globe"), note = document.getElementById("globe-note");
+    var bg = document.getElementById("view-globe");
+    if (!glob) return;
+    glob.hidden = false; note.hidden = false;
+    if (bg) { bg.setAttribute("aria-pressed", "true"); bg.hidden = true; }
     if (globeApi) { mapApi = globeApi; globeApi.resize(); return; }
     if (globeStarting) return;
     globeStarting = true;
     note.textContent = "Loading the globe (about 6 MB, once).";
+    var test = document.createElement("canvas"), gl = null;
+    try { gl = test.getContext("webgl2") || test.getContext("webgl"); } catch (e) { gl = null; }
+    if (!gl) { note.textContent = "This browser has no WebGL, so the globe cannot be drawn; the tables list everything."; return; }
     import("./globe.js").then(function (m) { return m.createGlobe(glob, mapModel(), { onPick: onPick }); })
-      .then(function (api) { globeApi = api; if (view === "globe") mapApi = api; note.textContent = globeText(api); applyReentry(); })
+      .then(function (api) { globeApi = mapApi = api; note.textContent = globeText(api); applyReentry(); })
       .catch(function (e) {
         globeStarting = false;
-        note.textContent = "The globe could not load (" + e + "); the flat map and the tables list everything.";
+        if (bg) bg.hidden = false;
+        note.textContent = "The globe could not load (" + e + "); the tables list everything.";
       });
   }
   function viewControls() {
-    var bf = document.getElementById("view-flat"), bg = document.getElementById("view-globe");
-    if (!bf || !bg) return;
-    bf.addEventListener("click", function () { setView("flat"); });
-    bg.addEventListener("click", function () { setView("globe"); });
-    if (location.hash === "#globe") setView("globe");
-  }
-  function startMap() {
-    if (mapStarted) return;
-    mapStarted = true;
-    var box = document.getElementById("map");
-    if (!box) return;
-    var test = document.createElement("canvas");
-    var gl = null;
-    try { gl = test.getContext("webgl2") || test.getContext("webgl"); } catch (e) { gl = null; }
-    if (!gl) { box.textContent = "This browser has no WebGL, so the map cannot be drawn; the tables list everything."; return; }
-    import("./map.js").then(function (m) {
-      return m.createMap(box, mapModel(), { onPick: onPick });
-    }).then(function (api) { flatApi = api; if (view === "flat") mapApi = api; }).catch(function (e) {
-      box.textContent = "The map could not load (" + e + "); the tables list everything.";
-    });
+    var bg = document.getElementById("view-globe");
+    if (!bg) return;
+    bg.addEventListener("click", function () { setView(); });
+    if (location.hash === "#globe") setView();
   }
 
   function reentryTable() {
@@ -1461,13 +1454,13 @@
     if (meth) meth.textContent = snap.method_version || "";
     tiles(); leadCard(); nextDown(); related(); launchTable(); maneuverCard(); baselineCard(); archiveNote(); counterspaceCard(); rpoCard(); reentryTable(); breakupTable(); decayCard(); tipCheckCard(); tipErrorCard(); catalogBody(); lanes();
     if (document.getElementById("map-card")) {
-      startMap();
       viewControls();
-      var tr = /[?&]track=(re-\d+)/.exec(location.search);
+      var tr = /[?&]track=(re-\d+|launch-[\w-]+)/.exec(location.search);
       if (tr && !render.tracked) { render.tracked = true; showReentry(tr[1]); }
     }
     // A link to a card or row: scroll to it again once tic-fold.js has folded the tables drawn above it.
-    var t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var hid = location.hash ? decodeURIComponent(location.hash.slice(1)) : "";
+    var t = hid && (document.getElementById(hid) || (MOVED[hid] && document.getElementById(MOVED[hid])));  // #map: its card
     var shut = t && t.closest("details:not([open])");  // a row among the closed predictions: open its fold
     if (shut) shut.open = true;
     if (t) requestAnimationFrame(function () { requestAnimationFrame(function () { t.scrollIntoView(); }); });
