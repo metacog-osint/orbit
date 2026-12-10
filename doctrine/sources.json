@@ -105,6 +105,17 @@
       "note": "orbit-2.12 (16 Nov 2026): one request a run, for the globe's paths of recent launches' payloads only; Space-Track stays the source for watched objects and orbit changes. Same underlying data as space-track, so the same independence group. Grade is Orbit's call."
     },
     {
+      "id": "celestrak-intelsat",
+      "name": "CelesTrak (T.S. Kelso): supplemental GP data, Intelsat's own element sets (FILE=intelsat)",
+      "url": "https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?FILE=intelsat&FORMAT=json",
+      "licence": "CelesTrak's usage policy (celestrak.org/usage-policy.php, read 16 Nov 2026) states no redistribution or credit terms and asks for one download per update. The sets are Intelsat's, for its own fleet; credited as Intelsat, via CelesTrak. Only counts are published; the sets stay in Orbit's private state.",
+      "use": "ingest",
+      "grade": "A2",
+      "independence_group": "intelsat",
+      "commercial_ok": "unknown",
+      "note": "orbit-2.76 (10 Dec 2026): one request a run. The operator's own sets for its own satellites, so independent of the 18th Space Defense Squadron's; a [PM] set is a planned manoeuvre and may be revised or slip, hence credibility 2. Kept to score the GEO manoeuvre detector. Grade is Orbit's call."
+    },
+    {
       "id": "celestrak-gp-active",
       "name": "CelesTrak (T.S. Kelso): GP element sets, 'active' group (working satellites; the 18th Space Defense Squadron's GP data)",
       "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=csv",
