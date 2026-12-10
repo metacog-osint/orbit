@@ -115,6 +115,19 @@ class Page(unittest.TestCase):
         self.assertNotIn("PAL", mode)                       # the five line colours never colour points
         self.assertNotIn("ownerColor", js)                  # colour follows the owner, never its rank by count
 
+    def test_tables_open_in_a_window(self):
+        """orbit-2.73: every table the GEO page draws carries tic-fold's window; each mover's account folds under its
+        name, a link into it opens it, and its chart is drawn when it opens; the globe's option blocks start closed."""
+        js = (ROOT / "site_src" / "geo" / "globe.js").read_text(encoding="utf-8")
+        self.assertIn("""return '<div class="tw"><table data-tic-fold><thead><tr>'""", js)
+        self.assertNotIn('"<table>"', js)
+        self.assertIn("""'<details class="mv-fold"><summary>'""", js)
+        self.assertIn('closest("#geo-movers details:not([open])")', js)
+        self.assertIn('addEventListener("toggle", () => { if (d.open) drawMoverCharts(); })', js)
+        html = (ROOT / "site_src" / "geo.html").read_text(encoding="utf-8")
+        self.assertIn('<script src="tic-fold.js" defer></script>', html)
+        self.assertEqual(html.count('<details class="globe-filters">'), 2)
+
     def test_vendored_three_and_no_inline_styles(self):
         three = ROOT / "site_src" / "vendor" / "three"
         for f in ("build/three.module.min.js", "build/three.core.min.js", "examples/jsm/controls/OrbitControls.js", "LICENSE"):
