@@ -102,7 +102,7 @@
       "grade": "A2",
       "independence_group": "usspacecom",
       "commercial_ok": "unknown",
-      "note": "orbit-2.12 (16 Nov 2026): one request a run, for the globe's paths of recent launches' payloads only; Space-Track stays the source for watched objects and orbit changes. Same underlying data as space-track, so the same independence group. Grade is Orbit's call."
+      "note": "orbit-2.12 (16 Nov 2026): one request a run, for the globe's paths of recent launches' payloads only; Space-Track stays the source for watched objects and orbit changes. Same underlying data as space-track, so the same independence group. Grade is Orbit's call. From orbit-2.79 its sets also give each new payload's neighbours (/data/neighbours.json) against the active set; no extra request."
     },
     {
       "id": "celestrak-intelsat",
@@ -124,7 +124,7 @@
       "grade": "A2",
       "independence_group": "usspacecom",
       "commercial_ok": "unknown",
-      "note": "orbit-2.23 (ideas#71, map design approved 20 Nov 2026): once a UTC day, the home page's satellite map only, republished as /data/sats.json joined to GCAT owners. Same underlying data as space-track, so the same independence group. Grade is Orbit's call."
+      "note": "orbit-2.23 (ideas#71, map design approved 20 Nov 2026): once a UTC day, the home page's satellite map only, republished as /data/sats.json joined to GCAT owners. Same underlying data as space-track, so the same independence group. Grade is Orbit's call. From orbit-2.79 the same file gives new payloads' neighbours (/data/neighbours.json) and sun-synchronous node times, drift and height trends (/data/sso.json, planes.html); the lane keeps the newest 30 daily mean motions of each sun-synchronous satellite in its private state. No extra request."
     },
     {
       "id": "space-track",

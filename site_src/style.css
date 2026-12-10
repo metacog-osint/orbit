@@ -396,3 +396,17 @@ a.obj-link:hover { text-decoration-color: currentColor; }
 .how > p { margin: 6px 0 0; }
 .card-head .how { margin: 0 0 10px; }
 .sm-stage + .legend { margin: 8px 0; }
+
+/* Sun-synchronous planes (planes.html, ideas#1016): the clock dial of node local times. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dial-pick { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+.dial svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
+.dial .ring { fill: none; stroke: var(--border); stroke-width: 1; }
+.dial .tick { stroke: var(--muted); stroke-width: 1; }
+.dial .hour { fill: var(--muted); font-size: 11px; text-anchor: middle; dominant-baseline: middle; }
+.dial .count { fill: var(--text); font-size: 10px; text-anchor: middle; dominant-baseline: middle; }
+.dial .sun { fill: var(--accent); }
+.dial-dot { stroke: var(--panel); stroke-width: 0.5; }
+.dial-dot.g-us { fill: var(--g-us); } .dial-dot.g-cn { fill: var(--g-cn); }
+.dial-dot.g-ru { fill: var(--g-ru); } .dial-dot.g-other { fill: var(--g-other); }
+table.folded tr.more { display: none; }
