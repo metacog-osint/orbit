@@ -128,6 +128,27 @@ class Page(unittest.TestCase):
         self.assertIn('<script src="tic-fold.js" defer></script>', html)
         self.assertEqual(html.count('<details class="globe-filters">'), 2)
 
+    def test_belt_board_and_set_gaps_fold(self):
+        """orbit-2.75: the Belt board's four parts fold under their own headings with their counts; the first opens on
+        a wide screen and starts closed on a phone, as the no-recent-set table does; the caveat's first sentence stays
+        in sight with the rest folded under it; the sets that came back fold, closed. Old anchors stay on headings."""
+        html = (ROOT / "site_src" / "geo.html").read_text(encoding="utf-8")
+        belt = html[html.index('<section class="card" id="belt"'):html.index('<section class="card" id="movers"')]
+        for part in ("belt-close", "belt-changes", "belt-drift", "belt-names"):
+            self.assertIn(f'<summary><h3 id="{part}">', belt, part)
+            self.assertIn(f'<span class="bb-n" id="{part}-n"></span></h3></summary>', belt, part)
+        self.assertEqual(belt.count('<details class="bb-fold"'), 4)
+        self.assertEqual(belt.count("data-open-wide"), 1)
+        self.assertNotIn("<details class=\"bb-fold\" open", belt)
+        js = (ROOT / "site_src" / "geo" / "globe.js").read_text(encoding="utf-8")
+        self.assertIn('if (matchMedia("(max-width: 34rem)").matches) return;', js)
+        self.assertIn("nameTable(g);" + chr(10) + "    openWide();", js)
+        self.assertIn("""'<details class="bb-fold sg-why"><summary class="small"><strong>No public set is not the same as no movement.</strong></summary>""", js)
+        self.assertIn("""'<details class="bb-fold" data-open-wide><summary><h3>Newest public set '""", js)
+        self.assertIn("""'<details class="bb-fold"><summary><h3>A public set again after '""", js)
+        page_nav = (ROOT / "site_src" / "page-nav.js").read_text(encoding="utf-8")
+        self.assertIn('t.closest("details:not([open])")', page_nav)   # a link into a fold opens it
+
     def test_vendored_three_and_no_inline_styles(self):
         three = ROOT / "site_src" / "vendor" / "three"
         for f in ("build/three.module.min.js", "build/three.core.min.js", "examples/jsm/controls/OrbitControls.js", "LICENSE"):

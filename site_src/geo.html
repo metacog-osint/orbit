@@ -117,18 +117,18 @@
       changes only, never intent. Moved here from Noisefloor's GEO board on 18 Nov 2026.</p>
   </div>
   <p id="geo-belt-status" class="small">Loading…</p>
-  <h3 id="belt-close">Within 100 km of another owner's satellite</h3>
-  <div id="geo-close"><p class="small">Loading…</p></div>
-  <h3 id="belt-changes">Orbit changes in the last 7 days</h3>
-  <div id="geo-changes"><p class="small">Loading…</p></div>
-  <h3 id="belt-drift">Drifting</h3>
-  <div id="geo-drift"><p class="small">Loading…</p></div>
-  <h3 id="belt-names">Names that state another position</h3>
+  <details class="bb-fold" data-open-wide><summary><h3 id="belt-close">Within 100 km of another owner's satellite<span class="bb-n" id="belt-close-n"></span></h3></summary>
+  <div id="geo-close"><p class="small">Loading…</p></div></details>
+  <details class="bb-fold"><summary><h3 id="belt-changes">Orbit changes in the last 7 days<span class="bb-n" id="belt-changes-n"></span></h3></summary>
+  <div id="geo-changes"><p class="small">Loading…</p></div></details>
+  <details class="bb-fold"><summary><h3 id="belt-drift">Drifting<span class="bb-n" id="belt-drift-n"></span></h3></summary>
+  <div id="geo-drift"><p class="small">Loading…</p></div></details>
+  <details class="bb-fold"><summary><h3 id="belt-names">Names that state another position<span class="bb-n" id="belt-names-n"></span></h3></summary>
   <p class="small muted">Operators often put the slot in a satellite's name ("Eutelsat 12 West G", "Eutelsat 36B",
     "Hot Bird 13C", "Hispasat 30W-6") and rename it when they move it, while catalogues may keep the old name. These
     are the active satellites with a name, from any source, that states a longitude more than 1° from where the
     satellite is. Most such names are former names; a name is marked current or former where TIC&rsquo;s alias file records which. The last column gives a name that does fit, where one exists.</p>
-  <div id="geo-names"><p class="small">Loading…</p></div>
+  <div id="geo-names"><p class="small">Loading…</p></div></details>
 </section>
 
 <section class="card" id="movers" aria-labelledby="movers-h">

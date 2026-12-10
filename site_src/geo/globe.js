@@ -1377,6 +1377,14 @@ function main() {
     const when = m ? (m[3] ? +m[3] + " " : "") + MON[+m[2] - 1] + " " + m[1] : d;
     return r.status + (when ? " as of " + when : "") + (r.status_note ? " (" + r.status_note + ")" : "");
   }
+  // orbit-2.75: the Belt board's parts fold under their headings, each heading with its count
+  const partN = (id, n) => { if ($(id)) $(id).textContent = n == null ? "" : " (" + fmtN(n) + ")"; };
+  // A section's first table opens on a wide screen and starts closed on a phone, where its rows stack (orbit-2.75).
+  // A link into a fold has already opened it (page-nav.js, tic-fold.js).
+  function openWide() {
+    if (matchMedia("(max-width: 34rem)").matches) return;
+    document.querySelectorAll("details[data-open-wide]").forEach((d) => { d.open = true; });
+  }
   // orbit-2.73: every table on the page opens in tic-fold's window, about ten rows tall, with "Show all N"
   function table(head, rows) {
     return '<div class="tw"><table data-tic-fold><thead><tr>' + head.map((h) => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" + rows.join("") + "</tbody></table></div>";
@@ -1414,6 +1422,7 @@ function main() {
     moverCards(g.belt && g.belt.movers);
     gapCards(g.set_gaps);
     nameTable(g);
+    openWide();
   }
   // ---------------------------------------------------------------- names that state a position (orbit/namepos.py, ideas#361)
   // The card row: each name that states a longitude, against the position at the time shown.
@@ -1436,6 +1445,7 @@ function main() {
     const tol = np.tolerance_deg || 1, off = (np.rows || []).filter((r) => r[3] != null && r[4] > tol);
     const isAct = (k) => (S.byId.get(k) || {}).active;
     const act = [...new Set(off.filter((r) => isAct(r[0])).map((r) => r[0]))], rest = new Set(off.filter((r) => !isAct(r[0])).map((r) => r[0]));
+    partN("belt-names-n", act.length);
     const fits = (k) => (S.namePos.get(k) || []).filter((x) => x.apart != null && x.apart <= tol).map((x) => x.name + (x.status ? " (" + statusTxt(x) + ")" : ""));
     el.innerHTML = (act.length ? foldTable(["Satellite", "Owner", "Where it is", "Drift", "Names that state another position", "A name that fits"], act.map((k) => {
       const o = S.byId.get(k), m = fits(k), mine = off.filter((r) => r[0] === k);
@@ -1489,6 +1499,7 @@ function main() {
     $("geo-belt-status").innerHTML = "<strong>" + fmtN(b.objects) + "</strong> active satellites at " + esc(bothTxt(epochMs(b.at_utc.replace("Z", "")), true)) + ": " +
       fmtN(c["station-kept"]) + " station-kept, " + fmtN(c.inclined) + " inclined, " + fmtN(c.drifting) + " drifting.";
     const pairs = b.close_other_owner || [];
+    partN("belt-close-n", b.close_other_owner_count != null ? b.close_other_owner_count : pairs.length);
     $("geo-close").innerHTML = (pairs.length ? table(["Apart", "Satellite", "Owner", "Near", "Owner", "Longitude", "What the roles say", ""], pairs.map((p) =>
       '<tr><td class="num">' + fmtN(p.km) + " km</td><td>" + pick([p.a[0]], p.a[1]) + roleTag(p.a[3]) + "</td><td>" + esc(p.a[2] || "") + "</td><td>" + pick([p.b[0]], p.b[1]) + roleTag(p.b[3]) +
       "</td><td>" + esc(p.b[2] || "") + '</td><td class="num">' + lonTxt(p.lon) + "</td><td>" + esc(p.kind) + (p.age_days > 3 ? " (elements " + Math.round(p.age_days) + " days old)" : "") +
@@ -1502,6 +1513,7 @@ function main() {
       esc(x.dv_ms.toFixed(2) + " m/s, " + (TERM_WORD[x.dominant] || x.dominant)) + (moved(x).length ? "; " + esc(moved(x).join("; ")) : "") +
       (x.gap_h ? '. <span class="small muted">Measured across ' + Math.round(x.gap_h) + " hours without a public set; it happened somewhere inside.</span>" : ".") + "</td></tr>");
     const n = b.change_counts || {}, routine = n["station-keeping"] || 0, nj = b.not_judged || [];
+    partN("belt-changes-n", rare.length);
     $("geo-changes").innerHTML = (rare.length ? table(head, rows(rare, true)) : "<p>None other than station-keeping.</p>") +
       (keep.length ? '<details class="globe-more"><summary>Routine station-keeping (' + fmtN(routine) + (routine > keep.length ? ", the newest " + fmtN(keep.length) + " listed" : "") + ")</summary>" + table(head, rows(keep, false)) + "</details>" : "") +
       twoSet(b.two_set || [], ((b.method || {}).two_set || {}).days || 30) +
@@ -1512,6 +1524,7 @@ function main() {
         '<p class="small">Under 10 pairs of sets is too few to know this satellite\u2019s usual change between sets, so its last two sets are shown as they are, with no judgment.</p></details>' : "") +
       '<p class="small">Changes that ended in the last ' + (b.method ? b.method.change_days : 7) + " days, by Orbit's rule (see How to read this page).</p>";
     const dr = b.drifting || [];
+    partN("belt-drift-n", dr.length);
     $("geo-drift").innerHTML = dr.length ? table(["Satellite", "Owner", "Longitude", "Drift"], dr.map((d) => "<tr><td>" + pick([d.norad], d.name) + roleTag(d.role) + "</td><td>" + esc(d.owner || "") +
       '</td><td class="num">' + (d.lon == null ? "–" : lonTxt(d.lon)) + '</td><td class="num">' + esc(rateTxt(d.drift)) + "</td></tr>")) : "<p>None.</p>";
   }
@@ -1843,22 +1856,25 @@ function main() {
     if (!t || t.error) { el.textContent = "Not built in the last update" + (t && t.error ? " (" + t.error + ")" : "") + "."; return; }
     const os = t.objects || [], silent = os.filter((o) => o.silent), back = t.back || [], qd = t.quiet_days || 7;
     const read = t.read_utc ? "the element sets Orbit read at " + when(t.read_utc) : "Orbit’s GEO day file of " + esc(dayTxt(t.region_day));
-    const caveat = '<p class="small mv-caveat"><strong>No public set is not the same as no movement.</strong> ' + esc(t.note) +
+    // orbit-2.75: the caveat's first sentence stays in sight; the rest folds under it
+    const caveat = '<details class="bb-fold sg-why"><summary class="small"><strong>No public set is not the same as no movement.</strong></summary><p class="small mv-caveat">' + esc(t.note) +
       " An element set is a published fit of a satellite’s orbit at one moment (its epoch); Space-Track’s public data holds them for these satellites at irregular intervals, and for some none for weeks." +
-      " Luch (Olymp) 2 had no public set from 15 Oct to 21 Nov 2026 and had left 62° E when its sets came back.</p>";
-    const quietT = silent.length ? foldTable(["Satellite", "Newest public set", "Age", "Where that set put it", "Earlier gaps of " + qd + " days or more"], silent.map((o) =>
+      " Luch (Olymp) 2 had no public set from 15 Oct to 21 Nov 2026 and had left 62° E when its sets came back.</p></details>";
+    const quietT = silent.length ? '<details class="bb-fold" data-open-wide><summary><h3>Newest public set ' + qd + ' days old or more<span class="bb-n"> (' + fmtN(silent.length) + ")</span></h3></summary>" + foldTable(["Satellite", "Newest public set", "Age", "Where that set put it", "Earlier gaps of " + qd + " days or more"], silent.map((o) =>
       "<tr><td>" + pick([o.norad], o.name) + roleTag(o.role) + ownTag(o.owner) + "</td>" + (o.newest ? lab(timeCell(o.newest.t), "Newest set") + '<td class="num" data-l="Age">' + esc(daysTxt(o.newest.age_h)) +
         '</td><td data-l="At that set">' + setAt(o.newest) + "</td>" : '<td>none held</td><td class="num">–</td><td>–</td>') + '<td data-l="Earlier gaps">' + gapsHeld(o) + "</td></tr>"))
-      .replace("<table data-tic-fold>", '<table data-tic-fold class="sg-t">')
+      .replace("<table data-tic-fold>", '<table data-tic-fold class="sg-t">') + "</details>"
       : "<p>Every satellite with a listed role has a public set under " + qd + " days old in " + read + ".</p>";
-    const backT = back.length ? "<h3>A public set again after " + qd + " days or more with none newer in Orbit’s files, in the last " + fmtN(t.back_days || 30) + " days</h3>" +
+    // orbit-2.75: the sets that came back fold, closed, under their heading with their count
+    const backT = back.length ? '<details class="bb-fold"><summary><h3>A public set again after ' + qd + " days or more with none newer in Orbit’s files, in the last " + fmtN(t.back_days || 30) + " days" +
+      '<span class="bb-n"> (' + fmtN(back.length) + ")</span></h3></summary>" +
       foldTable(["Satellite", "Set before", "Set after", "Apart", "First in Orbit’s files", "Before → after"], back.map((b) =>
         "<tr><td>" + pick([b.norad], b.name) + roleTag(b.role) + ownTag(b.owner) + "</td>" + lab(timeCell(b.before.t), "Set before") + lab(timeCell(b.after.t), "Set after") + '<td class="num" data-l="Apart">' + esc(daysTxt(b.gap_days * 24)) +
         (b.late ? ' <span class="small muted">(it reached Orbit’s files late)</span>' : "") +
         '</td><td data-l="First in Orbit’s files">' + esc(dayTxt(b.first_read.day)) + '</td><td data-l="Before → after">' + setAt(b.before) + " → " + setAt(b.after) + "</td></tr>"))
         .replace("<table data-tic-fold>", '<table data-tic-fold class="sg-t">') +
       '<p class="small">“Apart” is the time between the two sets’ epochs. “First in Orbit’s files” is the day of the GEO run whose day file first carried the newer set; a set can reach Orbit’s files a day or more after its epoch, so one under ' + qd + " days after the set before can still end " + qd + " days or more with none newer in Orbit’s files. " +
-      "The longitudes are each set’s own (low-inclination formula), so a change says where the sets put the satellite, not when or how it moved.</p>" : "";
+      "The longitudes are each set’s own (low-inclination formula), so a change says where the sets put the satellite, not when or how it moved.</p></details>" : "";
     const allT = '<details class="globe-more"><summary>Newest public set of every listed satellite (' + fmtN(os.length) + ")</summary>" +
       table(["Satellite", "Newest public set", "Age", "Sets held", "Gaps of " + qd + " days or more"], os.map((o) => "<tr><td>" + pick([o.norad], o.name) + roleTag(o.role) + "</td>" +
         (o.newest ? lab(timeCell(o.newest.t), "Newest set") + '<td class="num" data-l="Age">' + esc(daysTxt(o.newest.age_h)) + "</td>" : '<td data-l="Newest set">none held</td><td data-l="Age">–</td>') +
