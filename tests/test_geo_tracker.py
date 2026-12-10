@@ -255,5 +255,53 @@ class Luch2December2026Stale(unittest.TestCase):
         self.assertIn("also listed as on the move", js)                         # C7 beside a mover
 
 
+def at_20261210(now):
+    """Orbit's own sets to 9 Dec 2026, with Luch 2 as the day file of `now` has it (its newest set before `now`)."""
+    with open(os.path.join(FIX, "geo_tracker_20261208.json"), encoding="utf-8") as f:
+        d = json.load(f)
+    objs = [dict(zip(d["object_cols"], r)) for r in d["objects"]]
+    elsets = {int(k): [dict(zip(d["elset_cols"], r)) for r in v] for k, v in d["elsets"].items()}
+    newest = max((r for r in elsets[55841] if r["epoch"][:19] < now.strftime("%Y-%m-%dT%H:%M:%S")),
+                 key=lambda r: r["epoch"])
+    for o in objs:
+        if o["norad"] == 55841:
+            o.update({k: newest[k] for k in ("epoch", "n", "e", "i", "raan", "argp", "M")})
+        o["class"] = geo_belt.classify(geo_belt.drift(o["n"]), o["i"])
+    return gt.build(objs, elsets, ROLES, now)
+
+
+class Luch2ArrivalDecember2026(unittest.TestCase):
+    """orbit-2.78: Luch 2's set of 9 Dec 2026 16:10Z puts it at 9.97 E drifting 0.007 deg a day, 0.5 km above GEO,
+    eight days after its last moving set (1 Dec, 18.81 E, 3.68 deg a day west). One set under the line is not yet a
+    stop (2 days), so it is an arrival with `confirmed` false: the move stays listed instead of dropping out."""
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = at_20261210(datetime(2026, 12, 10, 16, 0, tzinfo=timezone.utc))
+
+    def test_not_a_mover(self):
+        self.assertEqual([m["norad"] for m in self.doc["movers"]], [])
+
+    def test_unconfirmed_stop(self):
+        a = next(a for a in self.doc["arrived"] if a["norad"] == 55841)
+        s = a["stop"]
+        self.assertFalse(s["confirmed"])
+        self.assertEqual(s["arrival"], "2026-12-09T16:10:37Z")
+        self.assertEqual(s["sets"], 1)
+        self.assertAlmostEqual(s["lon"], 9.97, delta=0.02)
+        self.assertAlmostEqual(a["newest"]["drift"], -0.007, delta=0.001)
+        self.assertEqual(a["departure"]["last_held_set"], "2026-10-15T15:56:16Z")
+        self.assertAlmostEqual(a["departure"]["lon"], 61.98, delta=0.03)
+        self.assertEqual(a["moving_sets"], 4)
+        self.assertEqual(a["direction"], "west")
+
+    def test_a_week_on_it_drops_out(self):
+        self.assertEqual(at_20261210(datetime(2026, 12, 17, 0, 0, tzinfo=timezone.utc))["arrived"], [])
+
+    def test_before_the_set_it_is_a_stale_mover(self):
+        doc = at_20261210(datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc))
+        self.assertEqual(doc["arrived"], [])
+        self.assertTrue(next(m for m in doc["movers"] if m["norad"] == 55841)["stale"])
+
+
 if __name__ == "__main__":
     unittest.main()

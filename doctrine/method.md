@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.77`, 10 Dec 2026)
+# Orbit method (`orbit-2.78`, 10 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1102,7 +1102,9 @@ One feed item per move of a listed-role GEO object, updated in place.
    move at every half day from its first moving set to its stop.
 2. **Steps** (`steps`, each with the sets it rests on): `move_began` (the last held set and the first moving set;
    `last_change` `new` at the first moving set); `braking` (`braking seen`, or `steady` once the stop projection
-   holds, which sets `last_change` `changed` at that set); `stopped` (drift under 0.1 deg a day for 2 days, the
+   holds, which sets `last_change` `changed` at that set); `stopping` (from `orbit-2.78`: drift under 0.1 deg a day
+   in the newest sets, held for under 2 days so far; `last_change` `changed` at the first of them, no end);
+   `stopped` (drift under 0.1 deg a day for 2 days, the
    tracker's stop rule; `last_change` `ended` at the stop's first set, `event_end` that day). A stopped move stays
    in the feed for 7 days after its stop began (`geo_tracker.ARRIVED_DAYS`).
 3. **Form.** `observation`, `routine`, `geometry` null (off COP's maps, like orbit changes), `event_start` the
@@ -1683,3 +1685,19 @@ with the doctrine kit's feed builder (kit 0.6.36, `tic.py feeds`).
 3. **On the page.** The home page names the feeds in its head (`<link rel="alternate">`) and links them in its
    footer. Nothing is stored between builds and no new request is made.
 Tests: `tests/test_feeds.py`.
+
+## A stop not yet confirmed (`orbit-2.78`, 10 Dec 2026)
+A move ended in the tracker only once the stop rule was met (drift under 0.1 deg a day for 2 days). Between the
+first set under that line and a set 2 days later, the object was no longer drifting, so it had no mover card, and
+not yet stopped, so it was no arrival either: its relocation item dropped out of the feed. Public sets for these
+objects can be a week or more apart, so the gap could last that long. Luch (Olymp) 2's set of 9 Dec 2026 16:10Z
+(9.97 E, 0.007 deg a day west, 0.5 km above GEO, 8 days after its last moving set) was the case.
+1. **Tracker.** When the newest sets after a move are under the line and held for under 2 days so far,
+   `geo_tracker.arrival` returns the arrival with `stop.confirmed` false: the median longitude of those sets, the
+   first of them as `arrival`, and how many there are. A stop that meets the rule has `confirmed` true. Both leave
+   the list 7 days after the stop's first set (`ARRIVED_DAYS`). A set back over the line makes it a mover again.
+2. **Feed.** The move keeps its item and id. An unconfirmed stop adds the `stopping` step, sets `last_change`
+   `changed` at its first set, gives no `event_end`, and says in the title and summary that the stop is not yet
+   confirmed, with the newest set's time, age and drift. Once confirmed, the item reads as before (`stopped`,
+   `ended`, `event_end`).
+Tests: `tests/test_geo_tracker.py` (`Luch2ArrivalDecember2026`), `tests/test_relocation_items.py`.

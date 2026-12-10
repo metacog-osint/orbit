@@ -116,6 +116,25 @@ class Luch2Move2025(unittest.TestCase):
         self.assertEqual(tracker_2025((3, 20))["arrived"], [])
 
 
+class Luch2UnconfirmedStop2026(unittest.TestCase):
+    """orbit-2.78: one set under the line at 9.97 E (9 Dec 2026) keeps the November move's item, with a `stopping`
+    step and no end, until the stop rule's 2 days are met."""
+    def test_same_item_not_ended(self):
+        from test_geo_tracker import at_20261210
+        doc = at_20261210(datetime(2026, 12, 10, 16, 0, tzinfo=timezone.utc))
+        f = items(doc, "2026-12-10T16:00:00Z")["orbit:relocation:55841:2026-11-19"]
+        p = f["properties"]
+        self.assertEqual(p["steps"]["stopping"], {"at": "2026-12-09T16:10:37Z", "sets": 1})
+        self.assertNotIn("stopped", p["steps"])
+        self.assertNotIn("event_end", p)
+        self.assertEqual((p["last_change"], p["last_change_at"]), ("changed", "2026-12-09T16:10:37Z"))
+        self.assertIn("not yet confirmed", p["title"])
+        self.assertIn("not yet confirmed", p["summary"])
+        for w in BAD_WORDS:
+            self.assertNotIn(w, p["summary"].lower())
+        self.assertEqual(lint_errors(f), [])
+
+
 class IdStableAcrossRuns(unittest.TestCase):
     """The id rests on the last held set and the first moving set; sets added on later runs must not move it
     (ideas#524)."""

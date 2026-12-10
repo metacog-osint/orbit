@@ -126,3 +126,21 @@ any two sets on the long moves (0.52-1.08).
 was 0.85 to 1.62 times the square of the drift (degrees, degrees a day), and the stop came 7.7 to 10.8 days later.
 Used on each move with the other two as the reference, that range held the real stop at 22 of 44 braking sets
 (10 of 10, 9 of 21, 3 of 13). Three moves are too few for a range drawn from them to be relied on.
+
+## The stop, as of 10 Dec 2026
+**Set.** 9 Dec 2026 16:10Z: 9.97°E, 0.007°/day west, +0.5 km, in Orbit's GEO run of 10 Dec. It is the first set
+since 1 Dec 16:39Z (8.0 days), so the stop began somewhere in those 8 days and the arrival date cannot be narrowed.
+The nearest station-kept object in Orbit's day file of 10 Dec is Eutelsat 10B at 9.99°E (0.02° away); Eutelsat 9B
+and KA-SAT sit at 9.04°E. Its 2023 stop was at 8.93°E. One set under 0.1°/day is not yet a stop by the rules above
+(2 days); from `orbit-2.78` the tracker and the feed carry it as a stop not yet confirmed.
+
+**Scored against it.**
+- One-fall arithmetic on the 1 Dec set (constant braking at 0.92°/day per day): 11.4°E, 1.4° short. Its date
+  (about 5 Dec) cannot be checked, as no set falls between 1 and 9 Dec.
+- Distance left against speed: the real distance from the 1 Dec set was 8.8°, 0.65 times the square of its drift,
+  under the 0.85-1.62 range of the long moves. The range (7.3°E to 3.1°W) missed the stop by 2.7°; it is not shown on
+  the page.
+- The tracker never had a steady projection, so it gave no notice of the stop, and never claimed one. It was stale
+  from 4 Dec.
+- The move: 52.0° west from 61.99°E, at most about 21 days from the estimated start (about 19 Nov) to the first set
+  at the stop (9 Dec 16:10Z).
