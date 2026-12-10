@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.74`, 10 Dec 2026)
+# Orbit method (`orbit-2.75`, 10 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1630,3 +1630,19 @@ carries each launch of the last 7 days at its pad (`launch:flown:*`, provisional
    from those owners instead of the launch sites.
 Tests: `tests/test_rev21.py` (launch items), `tests/test_lead.py` (`test_launch_last_24_hours`), `tests/test_orbit.py`
 (`test_launch_items_are_object_items`).
+
+## The Belt board and the no-recent-set list fold by part (`orbit-2.75`, 10 Dec 2026)
+No lane, threshold or feed item changes; the words are unchanged.
+1. **Belt board.** Its four parts (within 100 km of another owner's satellite, orbit changes in the last 7 days,
+   drifting, names that state another position) each fold under their own heading, which carries the part's count.
+   The first opens on a wide screen and starts closed on a phone, where its rows wrap; the other three start closed.
+   The status line (active satellites, station-kept, inclined, drifting) stays in sight.
+2. **Listed satellites with no recent public set.** The caveat's first sentence ("No public set is not the same as
+   no movement.") stays in sight with the rest folded under it. The table of satellites whose newest public set is
+   7 days old or more folds under a heading with its count, open on a wide screen and closed on a phone; the sets
+   that came back fold, closed, under their heading with their count.
+3. A link to a heading (`#belt-close`, `#belt-changes`, `#belt-drift`, `#belt-names`) or into a fold opens it
+   (`page-nav.js`); a link to a row opens its fold and scrolls the window to it (`tic-fold.js`).
+Measured on a build with the live data of 10 Dec 2026: the Belt board went from 3,449 to 1,027 px tall at 1440 px wide
+and from 6,988 to 413 px at 390 px; the no-recent-set list from 1,736 to 877 px and from 2,741 to 570 px.
+Tests: `tests/test_geo_page.py` (`test_belt_board_and_set_gaps_fold`).
