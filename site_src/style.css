@@ -410,3 +410,7 @@ a.obj-link:hover { text-decoration-color: currentColor; }
 .dial-dot.g-us { fill: var(--g-us); } .dial-dot.g-cn { fill: var(--g-cn); }
 .dial-dot.g-ru { fill: var(--g-ru); } .dial-dot.g-other { fill: var(--g-other); }
 table.folded tr.more { display: none; }
+
+/* Sources page: worked examples (orbit/examples.py), one rule each. */
+.how-item h3 { font-size: 1rem; margin: 1rem 0 0.3rem; }
+.how-item .how-worked { border-left: 3px solid var(--line, #444); padding-left: 0.6rem; }
