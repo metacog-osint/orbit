@@ -516,7 +516,9 @@ signals, not objects). Module `orbit/geo_region.py`, command `python tools/orbit
    dispatch; the cron at :17 is the fallback). A slot skips when an update run queried within the hour, which a push
    to `main` shortly before a slot causes, or when the run fails. Retry slots at 09:17 and 21:17 UTC
    (`geo --upload --retry`) then pull only if the newest GEO pull is 11 hours old or more, so a missed slot is made
-   up about six hours later. They are cron only, and GitHub starts this account's schedules hours late, so a made-up
+   up about six hours later. The fallback cron at 03:17 and 15:17 UTC runs with `--retry` as well, so a fallback that
+   GitHub starts hours late, after the dispatch has pulled, asks Space-Track nothing and leaves the account free for the
+   update run. Retry runs are cron only, and GitHub starts this account's schedules hours late, so a made-up
    pull can come later still. A retry slot that also finds the account held skips, and the next slot pulls.
 2. **Rules unchanged from Noisefloor:** the zone (IADC protected region, GEO +-200 km, inclination 15 deg or less),
    graveyard, below, crossing and inclined regions; 25 km and 0.25 deg edges against flicker; events new,
