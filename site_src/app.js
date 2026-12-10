@@ -5,6 +5,7 @@
   var T = window.TicTime;
   var snap = null;
   var sources = null; // data/sources.json: the register's ingested sources with their Admiralty grades
+  var examples = null; // data/examples.json (orbit/examples.py): the Sources page's worked examples
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -80,7 +81,7 @@
     reentries: "reentries", decay: "reentries", "decay-h": "reentries", "tipcheck-h": "reentries", "tiperror-h": "reentries", "re-": "reentries",
     catalog: "catalog", breakups: "catalog", baseline: "catalog", "breakup-": "catalog",
     maneuvers: "changes", rpo: "rpo-asat", asat: "rpo-asat", "mv-": "changes",
-    sources: "sources", "data-files": "sources",
+    sources: "sources", "data-files": "sources", how: "sources", "how-h": "sources",
     // the other ids of the single page before the split (orbit-2.22) that are still on a page, so an old /#id link
     // lands (tests/test_orbit.py holds the old page's list)
     "la-h": "launches", "map-h": "launches", "map-info": "launches",
@@ -1447,12 +1448,68 @@
     }
   }
 
+  /* "How the numbers are worked out" (Sources page): each rule, then a current object's numbers filled in. */
+  function howBox() {
+    var box = document.getElementById("how-list");
+    if (!box) return;
+    box.textContent = "";
+    var x = examples || {}, f = function (v, d) { return Number(v).toFixed(d); };
+    var g = function (v, d) { return f(v, d).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }; // thousands, 3 decimals at most
+    var hm = function (h) { var m = Math.round(h * 60) % 1440; return ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + m % 60).slice(-2); };
+    document.getElementById("how-read").textContent = examples
+      ? "Objects and numbers from the run of " + fmt(x.generated_at) + (x.sats_read_at ? "; element sets for the map read " + fmt(x.sats_read_at) : "") + ". They change with each run."
+      : "The worked examples did not load (data/examples.json).";
+    function part(title, rule, worked, none) {
+      var s = el("section", "how-item");
+      s.appendChild(el("h3", "", title));
+      s.appendChild(el("p", "small", rule));
+      s.appendChild(worked ? el("p", "small how-worked", worked) : el("p", "small muted", none));
+      box.appendChild(s);
+    }
+    var n = x.node_time;
+    part("Node local time from an element set",
+      "An element set (the orbit's numbers at one moment, its epoch) gives the right ascension of the ascending node, " +
+      "RAAN: where the orbit crosses the equator heading north, measured against the stars. Earth's rotation angle at the " +
+      "epoch (Greenwich sidereal time, GMST) turns that into a longitude, RAAN − GMST, and the local mean solar time " +
+      "there is the epoch's UTC hour plus longitude ÷ 15. Sun-synchronous orbits are built to keep this time, so their " +
+      "images are lit alike; the descending node is 12 h off.",
+      n && (n.name + " (NORAD " + n.norad + "), set of " + fmt(n.epoch) + ": RAAN " + f(n.raan, 2) + "°, GMST " + f(n.gmst, 2) +
+        "°, so the node lies at longitude " + f(n.raan, 2) + "° − " + f(n.gmst, 2) + "° = " + f(n.node_lon, 2) + "° (wrapped to ±180°). " +
+        "The epoch is " + f(n.ut_h, 3) + " h UTC; " + f(n.ut_h, 3) + " + " + f(n.node_lon, 2) + " ÷ 15 = " + f(n.lmt_h, 2) +
+        " h, so the ascending node passes at about " + hm(n.lmt_h) + " local mean time and the descending node at about " +
+        hm(n.descending_h) + "." + (n.norad === 49260 ? " Landsat 9's own figure is a 10:00 descending node, ± 15 min." : "")),
+      "No near-polar low orbit in the element sets right now.");
+    var m = x.manoeuvre;
+    part("A manoeuvre's size from two element sets",
+      "Two element sets either side of a burn give the semi-major axis a (half the orbit's long axis) before and after, " +
+      "from the mean motion n: a = (μ ÷ n²)^(1/3), μ = 398,600.4418 km³/s². A small change da in a near-circular orbit " +
+      "needs about v × |da| ÷ 2a of velocity along the track, where v = √(μ ÷ a) is the orbital speed. Orbit works it on " +
+      "each pair of sets with that pair's own a and v; the plane and shape changes are added for the total.",
+      m && (m.name + " (NORAD " + m.norad + ", " + m.regime + "), between the sets of " + fmt(m.from) + " and " + fmt(m.to) +
+        ": da = " + f(m.da_km, 2) + " km. Midway, a = " + g(m.a_km, 1) + " km and v = " +
+        f(m.v_ms, 1) + " m/s, so v × |da| ÷ 2a = " + f(m.v_ms, 1) + " × " + f(Math.abs(m.da_km), 2) + " ÷ " +
+        g(2 * m.a_km, 1) + " ≈ " + f(m.dv_sma_ms, 2) + " m/s. Orbit lists " + f(m.listed_dv_sma_ms, 2) + " m/s from the semi-major axis" +
+        (m.listed_dv_ms != null ? " and " + f(m.listed_dv_ms, 2) + " m/s in all" : "") + "."),
+      "No orbit change is listed in the current window.");
+    var d = x.drift;
+    part("A geostationary drift rate",
+      "A geostationary satellite goes round once a sidereal day, 1.0027379 revolutions a day, so it stays over one " +
+      "longitude. One a little lower goes round faster and drifts east along the belt; one higher drifts west. From " +
+      "the mean motion n in revolutions a day: drift = (n − 1.0027379) × 360° a day. Orbit calls a satellite drifting " +
+      "at 0.1° a day or more.",
+      d && (d.name + " (NORAD " + d.norad + "), set of " + fmt(d.epoch) + ": n = " + d.n + " rev/day, so (" + d.n + " − " +
+        d.sidereal.toFixed(7) + ") × 360 = " + f(d.drift_deg_day, 3) + "° a day, " + d.direction + "ward, about " + d.days_per_rev +
+        " days to go once round the belt at that rate. Its semi-major axis is " + g(d.a_km, 1) + " km, " + f(Math.abs(d.dh_km), 1) +
+        " km " + (d.dh_km < 0 ? "below" : "above") + " the geostationary " + g(d.geo_a_km, 1) + " km."),
+      "No drifting geostationary object in the current sets.");
+  }
+
   function render() {
     if (!snap) return;
     var asof = document.getElementById("asof"), meth = document.getElementById("method");
     if (asof) asof.textContent = "Built " + fmt(snap.generated_at) + ".";
     if (meth) meth.textContent = snap.method_version || "";
-    tiles(); leadCard(); nextDown(); related(); launchTable(); maneuverCard(); baselineCard(); archiveNote(); counterspaceCard(); rpoCard(); reentryTable(); breakupTable(); decayCard(); tipCheckCard(); tipErrorCard(); catalogBody(); lanes();
+    tiles(); leadCard(); nextDown(); related(); launchTable(); maneuverCard(); baselineCard(); archiveNote(); counterspaceCard(); rpoCard(); reentryTable(); breakupTable(); decayCard(); tipCheckCard(); tipErrorCard(); catalogBody(); lanes(); howBox();
     if (document.getElementById("map-card")) {
       viewControls();
       var tr = /[?&]track=(re-\d+|launch-[\w-]+)/.exec(location.search);
@@ -1504,11 +1561,16 @@
   // The grades are an extra: the page draws without them if data/sources.json does not load.
   var gotSources = fetch("data/sources.json", { cache: "no-cache" })
     .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  var gotExamples = !document.getElementById("how-list") ? Promise.resolve(null)
+    : fetch("data/examples.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   fetch("data/snapshot.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (d) {
     snap = d;
     return gotSources;
   }).then(function (sd) {
-    sources = sd; render();
+    sources = sd;
+    return gotExamples;
+  }).then(function (xd) {
+    examples = xd; render();
   }).catch(function (e) {
     var box = document.getElementById("tiles") || document.querySelector("main");
     box.appendChild(el("p", "muted", "Could not load data/snapshot.json: " + e));

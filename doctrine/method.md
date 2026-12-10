@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.78`, 10 Dec 2026)
+# Orbit method (`orbit-2.79`, 11 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1703,3 +1703,21 @@ objects can be a week or more apart, so the gap could last that long. Luch (Olym
    confirmed, with the newest set's time, age and drift. Once confirmed, the item reads as before (`stopped`,
    `ended`, `event_end`).
 Tests: `tests/test_geo_tracker.py` (`Luch2ArrivalDecember2026`), `tests/test_relocation_items.py`.
+
+## Worked examples on the Sources page (`orbit-2.79`, 11 Dec 2026)
+The Sources page shows "How the numbers are worked out": three rules, each with a current object's numbers filled
+in, so a reader can follow the arithmetic. `orbit/examples.py` picks the objects on every build and writes every step
+to `data/examples.json` (`orbit-examples/1`); the page shows times in the viewer's zone.
+1. **Node local time from an element set:** longitude of the ascending node at the set's epoch, RAAN less Greenwich
+   mean sidereal time (`maneuver._gmst_deg`), and local mean solar time there, UTC hour plus longitude / 15.
+   Landsat 9 when the satellite map's file holds it (a published 10:00 descending node to check against), else the
+   newest near-polar, retrograde, near-circular low orbit. Spherical earth, mean sun.
+2. **A manoeuvre's size from two sets:** the newest listed orbit change's semi-major axis change da, with a and v
+   taken midway between the sets, gives v |da| / 2a, beside the size Orbit lists (worked on each pair's own a and
+   v, so it can differ in the second decimal).
+3. **A geostationary drift rate:** (n - 1.0027379) x 360 degrees a day from the mean motion, and the height above or
+   below the geostationary radius from a = (mu / n^2)^(1/3). The listed change's object when it is geostationary
+   and drifting 0.1 deg a day or more, else the object within 1,000 km of the geostationary radius drifting fastest
+   with a set under 3 days old.
+Each part says so when the run has no such object. Display only: no lane, item or rule changes.
+Tests: `tests/test_examples.py`.

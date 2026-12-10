@@ -396,3 +396,6 @@ a.obj-link:hover { text-decoration-color: currentColor; }
 .how > p { margin: 6px 0 0; }
 .card-head .how { margin: 0 0 10px; }
 .sm-stage + .legend { margin: 8px 0; }
+/* Sources page: worked examples (orbit/examples.py), one rule each. */
+.how-item h3 { font-size: 1rem; margin: 1rem 0 0.3rem; }
+.how-item .how-worked { border-left: 3px solid var(--line, #444); padding-left: 0.6rem; }

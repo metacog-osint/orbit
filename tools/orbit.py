@@ -680,6 +680,10 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     # The satellite map's file (orbit-2.23), as the sats lane last wrote it; without one the map says so.
     if (root / "data" / SATS).exists():
         files["data/sats.json"] = (root / "data" / SATS).read_text(encoding="utf-8")
+    # The Sources page's worked examples (orbit/examples.py): a current object for each rule, every step kept.
+    from orbit import examples
+    files["data/examples.json"] = dump(examples.build(snapshot, json.loads(files["data/sats.json"])
+                                                      if "data/sats.json" in files else None))
     # The imaging lane's file (orbit-2.52), as it was last written; without one the page says so.
     if (root / "data" / IMAGING).exists():
         files["data/imaging.json"] = (root / "data" / IMAGING).read_text(encoding="utf-8")
