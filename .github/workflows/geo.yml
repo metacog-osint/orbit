@@ -26,6 +26,9 @@ name: geo
 # pull is 11 hours old or more, so a slot that skipped (the update run held the shared account, as a push to main
 # near 03:15 or 15:15 does, or the run failed) is made up some six hours later instead of at the next slot. After a
 # slot that pulled, a retry slot asks Space-Track nothing. A dispatch with input retry=true does the same.
+# The 03:17 and 15:17 fallback cron runs with --retry too: GitHub starts it 8-9 hours late, after the hub's dispatch has
+# pulled the slot, and a late full query then held the update run's next dispatch (ideas#555). With --retry it pulls
+# only when the newest GEO pull is 11 hours old or more, so it still covers a dispatch that never arrived.
 on:
   schedule:
     - cron: "17 3,15 * * *"
@@ -59,5 +62,5 @@ jobs:
           SPACETRACK_IDENTITY: ${{ secrets.SPACETRACK_IDENTITY }}
           SPACETRACK_PASSWORD: ${{ secrets.SPACETRACK_PASSWORD }}
           TIC_ARCHIVE_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
-          RETRY: ${{ (github.event.schedule == '17 9,21 * * *' || inputs.retry) && '--retry' || '' }}
+          RETRY: ${{ (github.event_name == 'schedule' || inputs.retry) && '--retry' || '' }}
         run: python tools/orbit.py geo --upload $RETRY

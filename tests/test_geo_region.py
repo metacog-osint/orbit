@@ -528,6 +528,14 @@ class RetrySlot(unittest.TestCase):
         self.assertIn("was missed or is old; pulling", self.log)
         self.assertIn("2026-11-26.geo-region.json", self.rel.uploads())
 
+    def test_a_late_fallback_after_the_dispatch_pulled_asks_nothing(self):
+        # 03:15 dispatch pulled; the 03:17 fallback starts at 11:25, eight hours later
+        with mock.patch.object(cli, "ST_NOW", lambda: datetime(2026, 11, 26, 11, 25, tzinfo=timezone.utc)):
+            G.region_file(str(self.tmp / "release" / "geo-2026"), "2026-11-26", {}, [], {}, fetched="2026-11-26T03:16Z")
+            self.assertEqual(self.retry(), 0)
+        self.assertEqual(GpReply.queries, 0)
+        self.assertIn("no pull was missed; skipped", self.log)
+
     def test_a_retry_still_keeps_the_shared_account_rule(self):
         G.region_file(str(self.tmp / "release" / "geo-2026"), "2026-11-25", {}, [], {}, fetched="2026-11-25T15:16Z")
         with mock.patch.object(cli, "ST_SHARED", lambda now, shared=None: "Orbit's update run's GP query was under an hour ago"):
@@ -535,11 +543,11 @@ class RetrySlot(unittest.TestCase):
         self.assertEqual(GpReply.queries, 0)
         self.assertIn("GEO region skipped", self.log)
 
-    def test_the_workflow_passes_retry_only_on_the_retry_cron(self):
+    def test_the_workflow_passes_retry_on_every_scheduled_run(self):
         wf = (Path(cli.__file__).resolve().parents[1] / ".github" / "workflows" / "geo.yml").read_text(encoding="utf-8")
         self.assertIn('- cron: "17 3,15 * * *"', wf)
         self.assertIn('- cron: "17 9,21 * * *"', wf)
-        self.assertIn("github.event.schedule == '17 9,21 * * *'", wf)
+        self.assertIn("github.event_name == 'schedule' || inputs.retry", wf)
         self.assertIn("geo --upload $RETRY", wf)
 
 
