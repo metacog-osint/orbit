@@ -50,7 +50,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from orbit import (aliases, archive, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, lead, maneuver, names, notable, objpage,  # noqa: E402
-                   imaging, oscar, oscarlinks, retention, rpo, spacetrack, stcat, tip)
+                   imaging, intelsat, oscar, oscarlinks, retention, rpo, spacetrack, stcat, tip)
 from tic_doctrine import contract, registers  # noqa: E402
 
 LANE_FIELDS = {
@@ -62,10 +62,11 @@ LANE_FIELDS = {
     "decay": ["decay"],
     "sats": ["sats"],
     "imaging": ["imaging"],
+    "pmsets": ["intelsat_pm"],
 }
 EMPTY = {"baseline": {}, "gcat_updated": {}, "launches": [], "reentries": [], "breakups": [], "hygiene": {}, "catalog_changes": {},
          "payload_sets": {}, "counterspace": {}, "rpo": {}, "maneuvers": {}, "reentry_sets": {}, "decay": {}, "sats": {},
-         "imaging": {}}
+         "imaging": {}, "intelsat_pm": {}}
 ST_DIR = Path("state") / "spacetrack"  # Space-Track sets, kept in the private Actions cache, never published
 ST_CLIENT = spacetrack.Client            # replaceable in tests
 ST_WAIT = spacetrack.wait_for_clear_minute
@@ -77,12 +78,13 @@ SATS_STOP = Path("state") / "sats_stop.json"  # CelesTrak's last non-200, until 
 TEXT_SUFFIXES = {".html", ".css", ".js", ".mjs", ".json", ".geojson", ".svg", ".txt", ".md", ".glsl", ".xml"}
 IMAGING = Path("state") / "imaging.json"  # the imaging lane's file (orbit/imaging.py), published at /data/imaging.json
 IMAGING_CAL = Path("state") / "landsat_calendar.json"  # USGS's Landsat calendar as last read, re-read after 7 days
+PMSETS = Path("state") / "intelsat_pm.json"  # Intelsat's [PM] sets as seen (orbit/intelsat.py), private, never published
 ARCHIVE = Path("state") / "daily_archive.json"  # Orbit's own daily counts (orbit/archive.py), published at /data/archive.json
 MIN_KEEP = 0.9  # a reading with under 90% of the previous reading's objects fails the lane
 # Which register source feeds each lane (doctrine/sources.json), so the page can show each lane's grade.
 LANE_SOURCE = {"catalog": ["gcat-mcdowell"], "paths": ["celestrak-gp"], "counterspace": ["swf-counterspace"], "rpo": ["swf-rpo"],
                "maneuver": ["space-track"], "decay": ["space-track"], "sats": ["celestrak-gp-active"],
-               "imaging": ["usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac"]}
+               "imaging": ["usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac"], "pmsets": ["celestrak-intelsat"]}
 
 
 def _read_index(data_dir: Path) -> dict | None:
@@ -437,9 +439,31 @@ def _lane_imaging(raw_dir: Path, prev: dict, getter, **_):
     return {"imaging": imaging.summary(doc)}, recs, None
 
 
+def _lane_pmsets(raw_dir: Path, prev: dict, getter, **_):
+    """Intelsat's post-manoeuvre ([PM]) element sets from CelesTrak's supplemental data (orbit/intelsat.py,
+    orbit-2.76): one request a run, each [PM] set kept in data/state as it is seen, for scoring the GEO manoeuvre
+    detector later. Stands down while a CelesTrak stop stands (orbit/satmap.py). A 403 for a repeat download keeps
+    what was kept; any other failure fails the lane and is not retried until the next run. Only counts are published."""
+    data_dir = raw_dir.parent
+    satmap.check_stop(data_dir / SATS_STOP, fetch.now_utc())
+    try:
+        body, rec = fetch.fetch("celestrak-intelsat", intelsat.URL, raw_dir, "json", getter=getter, gz=True)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 403 and prev.get("intelsat_pm"):
+            return None, [], "CelesTrak: no new supplemental data since this address's last download (HTTP 403); sets kept"
+        raise
+    doc = intelsat.parse(body)
+    path = data_dir / PMSETS
+    store = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    store = intelsat.merge(store, doc, rec["fetched_at"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(store, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return {"intelsat_pm": intelsat.summary(store, doc, rec["fetched_at"])}, [rec], None
+
+
 LANES = {"catalog": _lane_catalog, "paths": _lane_paths,
          "counterspace": _lane_counterspace, "rpo": _lane_rpo, "decay": _lane_decay,
-         "maneuver": _lane_maneuver, "sats": _lane_sats, "imaging": _lane_imaging}
+         "maneuver": _lane_maneuver, "sats": _lane_sats, "imaging": _lane_imaging, "pmsets": _lane_pmsets}
 
 
 def collect(root: Path = ROOT, getter=None, header=None, only: list[str] | None = None, force: bool = False) -> dict:

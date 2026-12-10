@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.75`, 10 Dec 2026)
+# Orbit method (`orbit-2.76`, 10 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1646,3 +1646,26 @@ No lane, threshold or feed item changes; the words are unchanged.
 Measured on a build with the live data of 10 Dec 2026: the Belt board went from 3,449 to 1,027 px tall at 1440 px wide
 and from 6,988 to 413 px at 390 px; the no-recent-set list from 1,736 to 877 px and from 2,741 to 570 px.
 Tests: `tests/test_geo_page.py` (`test_belt_board_and_set_gaps_fold`).
+
+## Intelsat's post-manoeuvre sets, kept for scoring (`orbit-2.76`, 10 Dec 2026)
+A new lane, `pmsets`, collects ground truth for the GEO manoeuvre detector. Nothing on the pages changes yet.
+1. **The source.** CelesTrak publishes the element sets Intelsat makes for its own fleet (Intelsat, Galaxy, Horizons
+   and others) as supplemental GP data (`sup-gp.php?FILE=intelsat&FORMAT=json`). CelesTrak says Intelsat's
+   post-manoeuvre sets are marked "[PM]"; in the JSON the mark ends the object's name. A [PM] set is the operator's
+   own set for the orbit after a manoeuvre, often with an epoch days ahead, so it is a planned manoeuvre announced by
+   the operator, from a source independent of the 18th Space Defense Squadron's sets. Read on 10 Dec 2026 at 03:31Z:
+   121 sets for 44 satellites, 33 of them [PM] (one per satellite), 7 with an epoch still ahead.
+2. **What is kept.** The file shows only each satellite's current sets, so each [PM] set is kept as it is seen:
+   catalog number, name, epoch (to the second), mean motion, eccentricity, inclination, first and last sighting.
+   A set that leaves the file stays kept. They live in Orbit's private state (`data/state/intelsat_pm.json`,
+   restored from the private archive each run) and are not published; the snapshot carries counts only
+   (`intelsat_pm`).
+3. **Requests.** One request a run, inside the update run. CelesTrak's usage policy asks for one download per update;
+   a 403 for a repeat download keeps what was kept, and any other failure fails the lane until the next run, never
+   retried within one. The lane stands down while a CelesTrak stop stands (the satellite map's stop file).
+4. **What comes next.** After about 30 days of sets, the GEO page's orbit changes for these satellites are scored
+   against them: a [PM] epoch with a listed change near it is a hit, one without is a miss, and a listed change with
+   no [PM] set near it is unconfirmed (not a false alarm: Intelsat may not publish every manoeuvre). The window and
+   the scoring rule are set then, from the kept sets, before any score is published.
+Source: `celestrak-intelsat` (A2: the operator's own sets for its own satellites; a planned manoeuvre may slip or be
+revised, hence credibility 2). Tests: `tests/test_intelsat.py`.
