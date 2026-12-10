@@ -1377,8 +1377,9 @@ function main() {
     const when = m ? (m[3] ? +m[3] + " " : "") + MON[+m[2] - 1] + " " + m[1] : d;
     return r.status + (when ? " as of " + when : "") + (r.status_note ? " (" + r.status_note + ")" : "");
   }
+  // orbit-2.73: every table on the page opens in tic-fold's window, about ten rows tall, with "Show all N"
   function table(head, rows) {
-    return '<div class="tw"><table><thead><tr>' + head.map((h) => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" + rows.join("") + "</tbody></table></div>";
+    return '<div class="tw"><table data-tic-fold><thead><tr>' + head.map((h) => "<th>" + esc(h) + "</th>").join("") + "</tr></thead><tbody>" + rows.join("") + "</tbody></table></div>";
   }
   function tables(g) {
     const rpo = g.rpo || {}, pairs = rpo.pairs || [];
@@ -1569,7 +1570,7 @@ function main() {
   function moverSummary(ms) {
     return table(["Satellite", "Now", "Drift", "Newest set", "State"], ms.map((m) => '<tr><td><a href="#movers-' + m.norad + '">' + esc(m.name) + "</a></td>" +
       '<td class="num" data-l="Now">' + (m.stale ? "no position" : lonTxt(m.now.lon) + ' <span class="small muted">extrapolated</span>') + '</td><td class="num" data-l="Drift">' + esc(rateTxt(m.newest.drift)) +
-      '</td><td data-l="Newest set">' + esc(hoursTxt(m.newest.age_h)) + ' old</td><td data-l="State">' + esc(moverState(m)) + "</td></tr>")).replace("<table>", '<table class="mv-sum">');
+      '</td><td data-l="Newest set">' + esc(hoursTxt(m.newest.age_h)) + ' old</td><td data-l="State">' + esc(moverState(m)) + "</td></tr>")).replace("<table data-tic-fold>", '<table data-tic-fold class="mv-sum">');
   }
   // the longitude-against-time chart (ideas#321): sets as dots, gaps without a public set shaded, the newest rate
   // carried forward dashed to "now" and 7 days on, station-kept satellites ahead marked. Labels that would touch a
@@ -1800,7 +1801,7 @@ function main() {
       '<p class="small">A stop is a run of sets drifting under 0.1° a day for 2 days or more, or “(turned)” where the drift reversed; the nearest station-kept satellites are placed by their own sets at the time the stop ended (now, for a current one). ' +
       "Orbit’s GEO element sets start on 1 July 2026, so the first stop listed may have begun earlier.</p>";
   }
-  const foldTable = (head, rows) => table(head, rows).replace("<table>", "<table data-tic-fold>");
+  const foldTable = table;
   function moverCards(t) {
     if (!$("geo-movers")) return;
     if (!t || t.error) { $("geo-movers").textContent = "Not built in the last update" + (t && t.error ? " (" + t.error + ")" : "") + "."; return; }
@@ -1811,8 +1812,14 @@ function main() {
       "for these satellites Space-Track publishes them at irregular intervals, sometimes weeks apart. " + esc(t.note) + " Dates come in up to two cases: at the last measured rate, and, with " +
       fmtN(r.min_accel_sets || 3) + " moving sets whose rates rise in turn, still speeding up (to at most " + (r.peak_cap || 4.5) + "° a day). " + esc(t.braking_note) +
       " A newest set more than " + fmtN(r.max_age_days || 3) + " days old gives no position and no dates.</p>";
-    $("geo-movers").innerHTML = (ms.length ? moverSummary(ms) + caveat + ms.map(moverCard).join("") : "<p>No satellite with a listed role is drifting along the belt.</p>") +
+    // orbit-2.73: each satellite's account folds, closed, under its name; the summary table above links to each
+    const fold = (c) => { const i = c.indexOf("</h3>") + 5; return '<details class="mv-fold"><summary>' + c.slice(0, i) + "</summary>" + c.slice(i) + "</details>"; };
+    $("geo-movers").innerHTML = (ms.length ? moverSummary(ms) + caveat + ms.map((m) => fold(moverCard(m))).join("") : "<p>No satellite with a listed role is drifting along the belt.</p>") +
       '<p class="small">At ' + when(t.at_utc) + ". " + esc(t.attribution) + "</p>";
+    document.querySelectorAll("#geo-movers .mv-fold").forEach((d) => d.addEventListener("toggle", () => { if (d.open) drawMoverCharts(); }));
+    const want = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const shut = want && want.closest("#geo-movers details:not([open])");
+    if (shut) { shut.open = true; want.scrollIntoView({ block: "start" }); }
     drawMoverCharts();
   }
   // listed satellites with no recent public set (tools/geo_gaps.py, method orbit-2.40): worded about the source,
@@ -1855,7 +1862,7 @@ function main() {
     const allT = '<details class="globe-more"><summary>Newest public set of every listed satellite (' + fmtN(os.length) + ")</summary>" +
       table(["Satellite", "Newest public set", "Age", "Sets held", "Gaps of " + qd + " days or more"], os.map((o) => "<tr><td>" + pick([o.norad], o.name) + roleTag(o.role) + "</td>" +
         (o.newest ? lab(timeCell(o.newest.t), "Newest set") + '<td class="num" data-l="Age">' + esc(daysTxt(o.newest.age_h)) + "</td>" : '<td data-l="Newest set">none held</td><td data-l="Age">–</td>') +
-        '<td class="num" data-l="Sets held">' + fmtN(o.sets) + '</td><td data-l="Gaps">' + gapsHeld(o) + "</td></tr>")).replace("<table>", '<table class="sg-t">') + "</details>";
+        '<td class="num" data-l="Sets held">' + fmtN(o.sets) + '</td><td data-l="Gaps">' + gapsHeld(o) + "</td></tr>")).replace("<table data-tic-fold>", '<table data-tic-fold class="sg-t">') + "</details>";
     el.innerHTML = caveat + quietT + backT + allT + '<p class="small">At ' + when(t.at_utc) + ", from " + read + ". Times in your zone; tap one for UTC. " + esc(t.attribution) + "</p>";
   }
   document.addEventListener("click", (e) => {

@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.72`, 9 Dec 2026)
+# Orbit method (`orbit-2.73`, 10 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1588,3 +1588,16 @@ No lane, threshold or feed item changes; the pages and their cards are the same,
    it (`app.js`, `PAGE_OF`); the map's RPO mark links to the new page.
 3. Feed, lead and COP links are unchanged: none named the two reference cards.
 Tests: `tests/test_orbit.py` (`test_six_tabs`, `test_each_tab_is_its_own_page_and_every_feed_link_lands_on_its_card`).
+
+## The GEO page's tables open in a window (`orbit-2.73`, 10 Dec 2026)
+No lane, threshold or feed item changes; the words are unchanged.
+1. **Every table on the GEO page** (belt board, listed satellites on the move and their stops, no recent public set,
+   RPO pairs, arrivals and departures, listed roles) opens in the house window (`tic-fold.js`): about ten rows tall,
+   scrolling with the header in view, with "Show all N" beside it. A link to a row still reaches it inside the window.
+2. **Listed satellites on the move.** The summary table and the note stay in sight; each satellite's account (its sets,
+   dates, chart and stops) folds, closed, under its name. A link to `#movers-<NORAD>`, from the summary table or from
+   another page, opens that satellite's fold; its chart is drawn when the fold opens.
+3. The globe's Filters and Callouts stay closed until opened, as before.
+Measured on a build with the live data of 10 Dec 2026: the page went from 19,918 to 10,966 px tall at 1440 px wide
+and from 48,935 to 17,479 px at 390 px.
+Tests: `tests/test_geo_page.py` (`test_tables_open_in_a_window`).
