@@ -1748,7 +1748,7 @@ under 0.05, node rate within 0.12° a day of the mean Sun's 0.9856°), published
    in minutes of local time a year. One set's rate: operators often let the node time move through a planned arc,
    so drift alone says nothing of whether an orbit is kept.
 3. **Height trend:** the least-squares slope of mean height over the daily sets the `sats` lane keeps
-   (`data/state/sso_history.json`, one set per new epoch, newest 30 per object), once an object has 7 spanning 6
+   (`data/state/sso_history.json`: epoch, mean motion and node of one set per new epoch, newest 30 per object), once an object has 7 spanning 6
    days or more; before that, from the set's own decay term (MEAN_MOTION_DOT is half the rate of change of mean
    motion; da/dt = −(2/3) a ṅ / n), labelled as noisy.
 4. **Against its name family:** mean height less the median of the sun-synchronous satellites of the same name

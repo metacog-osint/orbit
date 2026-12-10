@@ -41,14 +41,14 @@ def _sso_rows(sats_doc: dict) -> list[tuple[dict, dict]]:
 
 
 def update_history(hist: dict | None, sats_doc: dict) -> dict:
-    """Add today's set of each sun-synchronous satellite to the history: [epoch, mean motion, decay term], one per
+    """Add today's set of each sun-synchronous satellite to the history: [epoch, mean motion, node], one per
     new epoch, newest HISTORY_KEEP kept. Objects no longer sun-synchronous or no longer in the active set drop out
     (the state lane's archive keeps every earlier copy)."""
     old = (hist or {}).get("objects") or {}
     objs = {}
     for el, _ in _sso_rows(sats_doc):
         pts = [p for p in old.get(el["norad"], []) if p[0] != el["epoch"][:19]]
-        pts.append([el["epoch"][:19], el["n"]])
+        pts.append([el["epoch"][:19], el["n"], el["raan"]])
         pts.sort(key=lambda p: p[0])
         objs[el["norad"]] = pts[-HISTORY_KEEP:]
     return {"schema": HISTORY_SCHEMA, "read_at": sats_doc.get("read_at"), "objects": objs}
