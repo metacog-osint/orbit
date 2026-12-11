@@ -95,11 +95,14 @@ class SunSync(unittest.TestCase):
         doc = json.loads(json.dumps(ACTIVE))
         i_n = doc["fields"].index("n")
         i_ep = doc["fields"].index("epoch")
+        i_raan = doc["fields"].index("raan")
+        base_raan = [r for r in doc["rows"] if r[1] == "SENTINEL-2C"][0][i_raan]
         for day in range(8):  # a satellite losing height: mean motion up a little each day
             for r in doc["rows"]:
                 r[i_ep] = f"2026-12-{10 + day:02d}T00:00:00.000"
                 if r[1] == "SENTINEL-2C":
                     r[i_n] = 14.30815 + day * 0.0001
+                    r[i_raan] = (base_raan + nb.SUN_RATE * day) % 360  # a node that keeps pace with the Sun
             doc["read_at"] = f"2026-12-{10 + day:02d}T00:05:00Z"
             hist = sso.update_history(hist, doc)
             if day == 5:
@@ -107,8 +110,20 @@ class SunSync(unittest.TestCase):
                 self.assertEqual(row[sso.FIELDS.index("trend_basis")], "set")
         row = dict(zip(sso.FIELDS, [x for x in sso.build(doc, hist, {})["rows"] if x[1] == "SENTINEL-2C"][0]))
         self.assertEqual((row["trend_basis"], row["trend_sets"], row["trend_days"]), ("daily", 8, 7.0))
-        self.assertLess(row["trend_m_day"], -20)  # 0.0001 rev/day a day near 786 km is about 33 m a day
+        self.assertLess(row["trend_m_day"], -20)
+        self.assertTrue(row["status"].startswith("node time held within 1 min over 7 days"), row["status"])
+        self.assertIn("losing", row["status"])  # 0.0001 rev/day a day near 786 km is about 33 m a day
         self.assertLessEqual(max(len(v) for v in hist["objects"].values()), sso.HISTORY_KEEP)
+
+    def test_status_names_a_drift_and_its_direction(self):
+        """orbit-2.81: a node gaining 0.1 deg a day on the Sun reads as drifting later; the words stay about the orbit."""
+        pts = [[f"2026-12-{10 + d:02d}T00:00:00", 14.30815, (100.0 + (nb.SUN_RATE + 0.1) * d) % 360] for d in range(8)]
+        st = sso.status(pts, 0.0001, 98.6)
+        self.assertTrue(st.startswith("node time drifting 146 min a year later (measured over 7 days)"), st)
+        self.assertIn("height held", st)
+        self.assertIsNone(sso.status(pts[:6], 0.0001, 98.6))   # fewer than 7 daily sets: no status
+        for word in ("operational", "dead", "abandoned", "working"):
+            self.assertNotIn(word, st)
 
     def test_design_life_needs_its_source(self):
         with tempfile.TemporaryDirectory() as d:

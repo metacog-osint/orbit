@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.80`, 11 Dec 2026)
+# Orbit method (`orbit-2.81`, 11 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1759,8 +1759,8 @@ under 0.05, node rate within 0.12° a day of the mean Sun's 0.9856°), published
 6. **The clock dial** (`planes.html`): every sun-synchronous satellite, one owner (`?cc=CN`) or one name family
    (`?f=GAOFEN-1`), placed at its descending node time (noon at the top) and its height; a plane is a run of node
    times each within 8 minutes of the next, counted on the dial and listed with heights, owners, families and drift.
-7. **Status word:** none. The page gives numbers and their basis only; whether a status read from these sets
-   should be published is a separate decision.
+7. **Status word:** none in `orbit-2.79`; from `orbit-2.81` the object page carries one about the orbit only
+   ("Sun-synchronous upkeep status" below).
 Tests: `tests/test_neighbours.py`.
 
 ## Worked examples on the Sources page (`orbit-2.80`, 11 Dec 2026)
@@ -1780,3 +1780,18 @@ to `data/examples.json` (`orbit-examples/1`); the page shows times in the viewer
    with a set under 3 days old.
 Each part says so when the run has no such object. Display only: no lane, item or rule changes.
 Tests: `tests/test_examples.py`.
+
+## Sun-synchronous upkeep status (`orbit-2.81`, 11 Dec 2026)
+`orbit/sso.py` `status()`: a few words about a sun-synchronous satellite's orbit, from the daily sets the `sats` lane
+keeps, once there are 7 spanning 6 days or more (the height trend's rule); before that, none. Shown on the object page
+as "Orbit upkeep, as measured", beside the CelesTrak and 18th Space Defense Squadron credit, and published in
+`/data/sso.json` (`status`).
+1. **Node time:** the least-squares slope of the descending node's local time over the daily sets, in minutes a year.
+   Under 10 min a year: "node time held within N min over N days", N min being the spread of the daily node times
+   (at least 1). Otherwise: "node time drifting N min a year later" (or "earlier"), with the days measured.
+2. **Height:** the height trend from the same sets (section above): under 5 m a day "height held", else "losing" or
+   "gaining" N m a day.
+3. **Wording:** about the orbit only. Never "operational", "dead", "abandoned" or any word about whether the satellite
+   works: a planned drift through a node-time arc and a satellite left to drift read alike, and a held orbit says
+   nothing of the payload.
+Tests: `tests/test_neighbours.py`.
