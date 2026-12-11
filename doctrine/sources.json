@@ -295,6 +295,28 @@
       "independence_group": "esa-copernicus",
       "commercial_ok": "yes",
       "note": "orbit-2.52: anonymous searches, two per place once a UTC day, 1 s apart; no account. Quotas page (read 27 Nov 2026) lists no monthly request cap for STAC. Scene metadata only. ESA's acquisition-plan files are not used."
+    },
+    {
+      "id": "tic-noisefloor-swx",
+      "name": "Noisefloor (The Intelligence Company's spectrum program): its space weather files, contract nf-swx/1 (current.json, days/, index.json)",
+      "url": "https://noisefloor.theintelligence.company/data/swx/",
+      "licence": "The suite's own program, published openly. Each value keeps its source's terms, listed in the file's own `sources` block: the planetary K index, A index, F10.7 and GOES particle flux are NOAA Space Weather Prediction Center's (US Government work; credit 'NOAA Space Weather Prediction Center', as the file gives it on 11 Dec 2026). Orbit did not read NOAA's terms itself: Noisefloor's register holds them.",
+      "use": "link",
+      "grade": "B2",
+      "independence_group": "noaa-swpc",
+      "commercial_ok": "unknown",
+      "note": "orbit-2.82 (11 Dec 2026): read by orbit/swx.py; no lane ingests it yet, so the use is 'link' until one does. Orbit never asks NOAA or any other space weather source. Grade is Orbit's call: Noisefloor's method is published and tested (B); the values are NOAA's own, some estimated until NOAA's observed value replaces them (2)."
+    },
+    {
+      "id": "noaa-swpc-dgd-archive",
+      "name": "NOAA Space Weather Prediction Center: archived quarterly Daily Geomagnetic Data files (estimated planetary K and A indices), 2024 Q2 to Q4",
+      "url": "ftp://ftp.swpc.noaa.gov/pub/indices/old_indices/",
+      "licence": "US Government work (17 U.S.C. 105). The files' own header: 'Prepared by the U.S. Dept. of Commerce, NOAA, Space Weather Prediction Center' (read 11 Dec 2026). NOAA's terms page was not read.",
+      "use": "link",
+      "grade": "A2",
+      "independence_group": "noaa-swpc",
+      "commercial_ok": true,
+      "note": "orbit-2.82 (11 Dec 2026): three files read once by hand for the storm-mark back test (tests/fixtures/noaa_dgd_2024Q*.txt, docs/validation/storm-mark.md). No lane reads NOAA: current values come from Noisefloor."
     }
   ]
 }
