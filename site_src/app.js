@@ -4,6 +4,7 @@
   "use strict";
   var T = window.TicTime;
   var snap = null;
+  var nbrs = null;  // data/neighbours.json (ideas#1015): new payloads' planes against the active set
   var sources = null; // data/sources.json: the register's ingested sources with their Admiralty grades
 
   function el(tag, cls, text) {
@@ -840,6 +841,24 @@
     if ((x.payloads_cataloged || 0) > (x.payloads || []).length) {
       box.appendChild(el("div", "pl", "Showing " + x.payloads.length + " of " + x.payloads_cataloged + " payloads."));
     }
+    var nb = Object.keys((nbrs && nbrs.objects) || {}).map(function (k) { return Object.assign({ norad: k }, nbrs.objects[k]); })
+      .filter(function (o) { return o.launch === x.launch_tag; });
+    if (nb.length) {  // one line per plane: payloads of one launch in one plane read the same
+      var seenPlane = {}, nul = el("ul", "plain small");
+      nb.forEach(function (o) {
+        var k = o.in_plane + "|" + o.neighbours + "|" + (o.groups || []).map(function (g) { return g.family + g.count; }).join(",");
+        if (seenPlane[k] || Object.keys(seenPlane).length >= 4) return;
+        seenPlane[k] = 1;
+        var li = el("li");
+        li.appendChild(objA(o.name, o.norad));
+        var top = (o.groups || []).slice(0, 2).map(function (g) { return (g.cc ? g.cc + " " : "") + (g.family || "(no name yet)") + " ×" + g.count; });
+        li.appendChild(document.createTextNode(": shares a plane with " + o.in_plane + " active " + (o.in_plane === 1 ? "satellite" : "satellites") +
+          ", " + o.neighbours + " at its height" + (top.length ? " (" + top.join(", ") + ")" : "") + "."));
+        nul.appendChild(li);
+      });
+      box.appendChild(el("div", "pl small muted", "Neighbours from the newest sets (same plane and height, its own launch left out; an observation, not a purpose). Details on each object's page:"));
+      box.appendChild(nul);
+    }
     var links = el("div", "small");
     var t = el("a", "", "Show in table"); t.href = "#" + key; links.appendChild(t);
     links.appendChild(document.createTextNode(" · "));
@@ -1504,6 +1523,8 @@
   // The grades are an extra: the page draws without them if data/sources.json does not load.
   var gotSources = fetch("data/sources.json", { cache: "no-cache" })
     .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  fetch("data/neighbours.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) { nbrs = d; }).catch(function () { nbrs = null; });
   fetch("data/snapshot.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (d) {
     snap = d;
     return gotSources;

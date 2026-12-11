@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sun-synchronous planes · Orbit · The Intelligence Company</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23142235'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' fill='none' stroke='%23e3a83b' stroke-width='2.5' transform='rotate(-25 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e3a83b'/%3E%3C/svg%3E">
+<meta name="description" content="A clock dial of the node local times of sun-synchronous satellites, by owner or name family, with the count in each plane, from CelesTrak's daily active set (18th Space Defense Squadron data).">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tic-time.css">
+<link rel="stylesheet" href="tic-nav.css">
+<script src="tic-time.js"></script>
+<script src="page-nav.js" defer></script>
+<script src="tic-nav.js" defer data-current="orbit" data-health="on"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <div class="brand"><a href="./"><strong>Orbit</strong></a><span class="muted">The Intelligence Company</span></div>
+    <nav class="top-nav">
+      <a href="sources.html">Sources</a>
+      <span id="time-settings"></span>
+    </nav>
+  </div>
+  <nav class="page-nav wrap" aria-label="Orbit's pages">
+    <a href="./">Map</a>
+    <a href="reentries.html">Reentries</a>
+    <a href="changes.html">Orbit changes</a>
+    <a href="geo.html">GEO belt</a>
+    <a href="catalog.html" aria-current="true">Catalog</a>
+    <a href="footprints.html">Coverage</a>
+  </nav>
+  <nav class="sub-nav wrap" aria-label="Pages under Catalog">
+    <a href="catalog.html">Catalog</a>
+    <a href="launches.html">New in orbit</a>
+    <a href="planes.html" aria-current="page">Sun-sync planes</a>
+  </nav>
+</header>
+
+<main id="main" class="wrap">
+  <noscript><p class="noscript">This page needs JavaScript to draw the dial.</p></noscript>
+  <h1>Sun-synchronous planes</h1>
+  <p class="lede">A sun-synchronous satellite crosses the equator at about the same local time every day. The dial
+    puts each one at that time (its descending node, southbound; the Sun is at the top, noon) and at its height
+    (inner ring 300 km, outer 1,500 km), so satellites in one plane line up on one spoke.</p>
+  <section class="card">
+    <form class="dial-pick" id="dial-pick" autocomplete="off">
+      <label>Show <select id="dial-mode"><option value="all">all owners</option><option value="cc">one owner</option>
+        <option value="f">one name family</option></select></label>
+      <label><span class="sr-only">Which</span><select id="dial-value" hidden></select></label>
+    </form>
+    <p class="small muted" id="dial-sum"></p>
+    <div class="dial" id="dial"></div>
+    <p class="small muted legend">Colour marks the owner: <span class="sw g-us"></span> United States, <span class="sw g-cn"></span>
+      China, <span class="sw g-ru"></span> Russia and the Soviet Union, <span class="sw g-other"></span> everyone else.</p>
+  </section>
+  <section class="card">
+    <h2>Planes</h2>
+    <p class="small muted" id="planes-note"></p>
+    <div id="planes"></div>
+  </section>
+  <details class="terms small card">
+    <summary>How these are worked out</summary>
+    <dl>
+      <dt>Node local time</dt><dd>Local mean solar time at the point where the orbit crosses the equator:
+        (node's right ascension − the mean Sun's) ÷ 15, in hours, from each satellite's newest set.</dd>
+      <dt>Plane</dt><dd>Satellites whose descending node times are within 8 minutes of the next one's, after
+        sorting. Sun-synchronous inclination follows from height, so the node time alone sets the plane here.</dd>
+      <dt>Drift</dt><dd>How fast the node time moves, from the node's turn at the satellite's height and inclination
+        (Earth's oblateness) less the mean Sun's. Operators often let it drift on purpose, so drift alone says
+        nothing of whether an orbit is kept.</dd>
+      <dt>Name family</dt><dd>Read from catalog names ("YAOGAN-43 03A" is family YAOGAN-43), not from any
+        operator's list.</dd>
+    </dl>
+  </details>
+</main>
+
+<footer class="wrap foot small muted">
+  <p>Orbit, The Intelligence Company. Publicly available information only; observations of orbits, not statements
+    of purpose or status. Not for operational use. Element sets: CelesTrak (celestrak.org), GP group 'active', from
+    the 18th Space Defense Squadron's GP data; owners from GCAT (J. McDowell, CC BY 4.0).</p>
+</footer>
+<script src="planes.js"></script>
+</body>
+</html>

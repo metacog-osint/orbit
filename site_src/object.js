@@ -10,6 +10,7 @@
   var KEY = (q.get("n") || q.get("j") || "").trim().toUpperCase().replace(/^S0*(?=\d)/, "").replace(/^0+(?=\d)/, "");
   var NUMBERED = /^\d+$/.test(KEY);
   var shard = null, rules = null, man = null, snap = null, arc = null, obj = null, movers = null, itu = null, unreg = null;
+  var nbrs = null, sso = null;
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -605,8 +606,106 @@
     box.appendChild(ul);
   }
 
+  /* Plane and neighbours (ideas#1015, #1016): the node's local time for a sun-synchronous satellite, its drift and
+     height trend, each with its basis (data/sso.json); for a payload of the last 30 days' launches, the active
+     satellites that share its plane and height (data/neighbours.json). Observations of orbits only: sharing a plane
+     says nothing of purpose. */
+  function hhmm(h) {
+    if (h == null) return "–";
+    var m = Math.round(h * 60) % 1440, hh = Math.floor(m / 60), mm = m % 60;
+    return (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm;
+  }
+  function signed(x, dp) { return x == null ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "") + num(Math.abs(x), dp); }
+  function ssoRow() {
+    if (!sso || !NUMBERED) return null;
+    var F = sso.fields || [], rows = sso.rows || [], lo = 0, hi = rows.length - 1, k = +KEY;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1, v = rows[mid][0];
+      if (v === k) { var o = {}; F.forEach(function (f, i) { o[f] = rows[mid][i]; }); return o; }
+      if (v < k) lo = mid + 1; else hi = mid - 1;
+    }
+    return null;
+  }
+  function planeCard() {
+    var card = document.getElementById("obj-plane-card"), box = document.getElementById("obj-plane");
+    box.textContent = "";
+    var s = ssoRow(), n = nbrs && NUMBERED ? (nbrs.objects || {})[KEY] : null;
+    card.hidden = !s && !n;
+    if (s) {
+      var a = sub(box, "Sun-synchronous orbit", "A sun-synchronous orbit turns with the Sun, so the satellite crosses " +
+        "the equator at about the same local time every day. Figures from CelesTrak's set of " + day(s.epoch) +
+        " (18th Space Defense Squadron data); the arithmetic is Orbit's.");
+      var dl = el("dl", "obj-facts");
+      function fact(t, v, basis) {
+        dl.appendChild(el("dt", "", t));
+        var dd = el("dd", "", v);
+        if (basis) dd.appendChild(el("span", "small muted", " · " + basis));
+        dl.appendChild(dd);
+      }
+      fact("Node local time", "descending " + hhmm(s.ltdn) + ", ascending " + hhmm(s.ltan),
+        "local mean solar time where it crosses the equator southbound and northbound");
+      fact("Drift of that time", signed(s.drift_min_yr, 1) + " min a year",
+        "the node's turn at this height and inclination (Earth's oblateness, J2 and J4) less the mean Sun's; " +
+        "from one set, so a planned drift and an unplanned one read the same");
+      fact("Mean height", num(s.h_km, 1) + " km at " + num(s.i, 2) + "°", "from the set's mean motion");
+      fact("Height trend", signed(s.trend_m_day, 1) + " m a day",
+        s.trend_basis === "daily" ? "slope of " + s.trend_sets + " daily sets over " + num(s.trend_days, 1) + " days" :
+          "from the set's own decay term, which is noisy; the trend from daily sets starts after " +
+          ((sso.rules || {}).history_min_sets || 7) + " days of them (" + (s.trend_sets || 0) + " so far)");
+      if (s.family_median_h_km != null) {
+        fact("Against its name family", signed(s.h_km - s.family_median_h_km, 1) + " km from the median of " +
+          s.family_n + " sun-synchronous " + s.family + " satellites (" + num(s.family_median_h_km, 1) + " km)",
+          "families are read from names, not from any operator's list");
+      }
+      var life = (sso.design_life || {})[KEY];
+      if (life) {
+        var dd = null;
+        dl.appendChild(el("dt", "", "Design life"));
+        dd = el("dd", "", num(life.years, 1) + " years; ");
+        dd.appendChild(link(life.source, life.url, true));
+        dd.appendChild(el("span", "small muted", " (read " + life.read + "): “" + life.says + "”"));
+        dl.appendChild(dd);
+      } else {
+        fact("Design life", "not shown", "no reviewed source for it yet");
+      }
+      a.appendChild(dl);
+      var p = el("p", "small");
+      p.appendChild(link("Its node time among " + (s.family ? s.family + "'s" : "its owner's") + " planes on the clock dial",
+        "planes.html?" + (s.family ? "f=" + encodeURIComponent(s.family) : "cc=" + encodeURIComponent(s.cc || ""))));
+      a.appendChild(p);
+    }
+    if (n) {
+      var tol = nbrs.tolerances || {};
+      var b = sub(box, "Neighbours", "Active satellites in this object's plane and at its height, from its newest set (epoch " +
+        fmt(n.epoch.slice(0, 19) + "Z") + ") against CelesTrak's active set of " + day(nbrs.active_read_at) +
+        ". In the plane: inclination within " + tol.i_deg + "° and " + (n.sso ? "node local time within " +
+        tol.node_local_time_min + " min" : "node within " + tol.node_deg + "°") + "; neighbours also within " + tol.h_km +
+        " km of its mean height (" + num(n.h_km, 1) + " km). Objects of its own launch are left out. Sharing a plane is " +
+        "an observation of orbits, not of purpose; a crowded plane says little.");
+      var own = Object.keys(n.in_plane_by_owner || {}).map(function (c) { return (c === "unknown" ? "owner unknown" : country(c)) + " " + n.in_plane_by_owner[c]; });
+      b.appendChild(el("p", "", "Shares a plane with " + n.in_plane + (n.in_plane === 1 ? " active satellite" : " active satellites") +
+        (own.length ? " (" + own.join(", ") + ")" : "") + "; " + n.neighbours + " of them within " + tol.h_km + " km of its height."));
+      if ((n.groups || []).length) {
+        b.appendChild(table(["Owner", "Name family", "At its height", "Nearest along the orbit"], n.groups.map(function (g) {
+          return [g.cc ? country(g.cc) : "unknown", g.family || "(no name yet)", String(g.count), signed(g.nearest_phase, 1) + "°"];
+        })));
+        b.appendChild(table(["Satellite", "Δ inclination", n.sso ? "Δ node time" : "Δ node", "Δ height", "Phase"], (n.list || []).map(function (r) {
+          return [link(r.name, objHref(r.norad)), signed(r.di, 3) + "°", n.sso ? signed(r.dnode * 4, 1) + " min" : signed(r.dnode, 2) + "°",
+            signed(r.dh_km, 1) + " km", signed(r.phase, 1) + "°"];
+        })));
+        b.appendChild(el("p", "small muted", "Phase: how far ahead (+) or behind (−) along the orbit each neighbour is, " +
+          "at this object's epoch, carried there with SGP4's secular rates. Its set and theirs are up to a day or two apart."));
+      }
+      b.appendChild(el("p", "small muted", "In a back-test on dedicated launches of 2023-2026 (current sets, each launch left out), " +
+        "the nearest family at the same height carried the satellite's own family name in about 1 in 10, and was listed in about 1 in 7; " +
+        "most new series fly in a plane of their own. Method: doctrine/method.md, “Neighbours of a new object”."));
+    }
+    if (card.hidden) return;
+    box.appendChild(el("p", "small muted", (nbrs || sso || {}).credit || ""));
+  }
+
   function render() {
-    head(); orbitCard(); globeCard(); holds(); names(); cite();
+    head(); orbitCard(); planeCard(); globeCard(); holds(); names(); cite();
   }
   if (T && T.mountSettings) T.mountSettings(document.getElementById("time-settings"));
   if (T && T.onChange) T.onChange(render);
@@ -614,13 +713,14 @@
   if (!KEY || !shardName(KEY)) {
     document.getElementById("obj-name").textContent = "Find an object";
     document.getElementById("obj-sub").textContent = "Search by any source's name, a NORAD number (25544), a COSPAR ID (1998-067A) or GCAT's id for an object without a NORAD number (A04907).";
-    ["obj-orbit-card", "obj-globe-card", "obj-holds-card", "obj-names-card", "obj-cite-card"].forEach(function (id) { document.getElementById(id).hidden = true; });
+    ["obj-orbit-card", "obj-plane-card", "obj-globe-card", "obj-holds-card", "obj-names-card", "obj-cite-card"].forEach(function (id) { document.getElementById(id).hidden = true; });
     var inp = document.getElementById("obj-q"); if (inp) inp.focus();
     return;
   }
   Promise.all([getJson("data/catalog/" + shardName(KEY)), getJson("data/catalog/rules.json"), getJson("data/catalog/index.json"),
-    getJson("data/snapshot.json"), getJson("data/archive.json"), getJson("data/geo/movers.json"), getJson("data/itu-links.json"), getJson("data/un-register.json")]).then(function (r) {
-    rules = r[1]; man = r[2]; snap = r[3]; arc = r[4]; movers = r[5]; itu = r[6]; unreg = r[7];
+    getJson("data/snapshot.json"), getJson("data/archive.json"), getJson("data/geo/movers.json"), getJson("data/itu-links.json"), getJson("data/un-register.json"),
+    getJson("data/neighbours.json"), NUMBERED ? getJson("data/sso.json") : null]).then(function (r) {
+    rules = r[1]; man = r[2]; snap = r[3]; arc = r[4]; movers = r[5]; itu = r[6]; unreg = r[7]; nbrs = r[8]; sso = r[9];
     shard = r[0] && rules ? r[0] : r[0] === null && rules && man ? { missing: true, sources: {}, swaps: [] } : null;
     obj = shard && !shard.missing ? (shard.objects || {})[KEY] || null : null;
     if (shard && !obj) shard.missing = true;  // the shard is here but this key is not in it

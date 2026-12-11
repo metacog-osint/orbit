@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.78`, 10 Dec 2026)
+# Orbit method (`orbit-2.79`, 10 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1703,3 +1703,62 @@ objects can be a week or more apart, so the gap could last that long. Luch (Olym
    confirmed, with the newest set's time, age and drift. Once confirmed, the item reads as before (`stopped`,
    `ended`, `event_end`).
 Tests: `tests/test_geo_tracker.py` (`Luch2ArrivalDecember2026`), `tests/test_relocation_items.py`.
+
+## Neighbours of a new object (`orbit-2.79`, 10 Dec 2026)
+For each payload the `paths` lane holds a set for (launches of the last 30 days), `orbit/neighbours.py` lists the
+active satellites that share its plane and its height, from files Orbit already holds: the payload's newest
+CelesTrak last-30-days set and the day's CelesTrak active set (`sats` lane). No request is made. Both are the 18th
+Space Defense Squadron's GP data, credited as the two lanes credit them. Published at `/data/neighbours.json`
+(`orbit-neighbours/1`), on the object page ("Plane and neighbours") and on the launch card under the globe.
+1. **Carrying sets to one time.** Every active set is carried to the new object's epoch with SGP4's own secular
+   rates (its "un-Kozai" initialisation, WGS-72; checked against sgp4 2.27 to six figures), drag left out.
+2. **In the plane:** inclination within 0.1° and node within 2.0° at that epoch; for a sun-synchronous new object,
+   node local time within 8 minutes instead (the same test held still against the Sun). **Neighbour:** in the
+   plane and mean height within 25 km. Objects of the new object's own launch are left out.
+3. **Tolerances from data** (active set of 10 Dec 2026, objects of one launch and one name family in one plane,
+   their spread from the plane's median, 95th percentile): inclination 0.003° (Yaogan triplets, 37 planes),
+   0.004° (Starlink, 564), 0.007° (Jilin-1); node 0.99° (Yaogan), 3.5° (Starlink, drifting apart after
+   deployment), 2.0° (Jilin-1); node local time 6.7 min (Jilin-1); height 2.1 km (Yaogan), 2.5 km (Starlink),
+   27.5 km (Jilin-1); Qianfan 88 km while still raising. The inclination tolerance is wider than any family's spread
+   because a first set after launch is rougher than a settled one.
+4. **The list:** by owner (GCAT's owner joined in the `sats` lane) and name family (`neighbours.family`: brackets and
+   "OBJECT A" dropped, then the last numbered token, so "YAOGAN-43 03A" is YAOGAN-43; an unnamed object is grouped
+   as "unnamed, launch 2026-168"), with the count in the plane by owner, the count at the new object's height, and
+   the phase angle to each neighbour: the difference in argument of latitude at the new object's epoch, ahead (+)
+   or behind (−). Forty neighbours listed by name; the counts cover all.
+5. **Back-test** (10 Dec 2026, current sets, each launch left out, dedicated launches of 2023-2026 with at most three
+   payloads, 292 payloads with a name family): the nearest family at the same height was the payload's own in 30
+   (10%) and listed in 12 more (4%); another family in 66 (23%); nothing within tolerance in 184 (63%). Hits are
+   replenishments of a standing plane (Sentinel-2C, Yaogan-43 03, SuperView Neo-2 03 and 04, Yunhai-3 02). Most new
+   series fly in a plane of their own, so a plane match names an unnamed object only sometimes, and the page says
+   so. The archive's first sets (27 Nov to 10 Dec 2026, one snapshot per half day) held no payload that was unnamed
+   at first and named later, so no first-set case could be scored yet; the next such launch is scored by hand.
+6. **Wording:** "shares a plane with", never a purpose or an intent. A crowded plane (the 10:30 descending-node plane
+   holds several hundred satellites) says little, so the count in the plane is always beside the list.
+Tests: `tests/test_neighbours.py`.
+
+## Sun-synchronous orbits (`orbit-2.79`, 10 Dec 2026)
+`orbit/sso.py`, from the same active set: for each sun-synchronous satellite (period under 128 min, eccentricity
+under 0.05, node rate within 0.12° a day of the mean Sun's 0.9856°), published at `/data/sso.json`
+(`orbit-sso/1`), on the object page and on `planes.html`. Numbers only, each with its basis; no status word.
+1. **Node local time:** LTDN = (RAAN − mean Sun's right ascension) ÷ 15 hours, the mean Sun from its mean longitude
+   (Astronomical Almanac low-precision formula); LTAN = LTDN + 12 h. Checked on Sentinel-2C (10:30 descending),
+   NOAA-20 (13:30 ascending) and Landsat 9 (10:00 ± 15 min descending).
+2. **Drift:** the node's secular rate at the set's height and inclination (J2 and J4, as SGP4) less the mean Sun's,
+   in minutes of local time a year. One set's rate: operators often let the node time move through a planned arc,
+   so drift alone says nothing of whether an orbit is kept.
+3. **Height trend:** the least-squares slope of mean height over the daily sets the `sats` lane keeps
+   (`data/state/sso_history.json`: epoch, mean motion and node of one set per new epoch, newest 30 per object), once an object has 7 spanning 6
+   days or more; before that, from the set's own decay term (MEAN_MOTION_DOT is half the rate of change of mean
+   motion; da/dt = −(2/3) a ṅ / n), labelled as noisy.
+4. **Against its name family:** mean height less the median of the sun-synchronous satellites of the same name
+   family, shown from three members.
+5. **Design life:** only from a reviewed entry in `orbit/data/catalog/design-life.yml` with source, URL, date read
+   and the source's own words; an entry missing one stops the build. First entries: Landsat 9 (USGS), Sentinel-2A,
+   2B, 2C (ESA SentiWiki).
+6. **The clock dial** (`planes.html`): every sun-synchronous satellite, one owner (`?cc=CN`) or one name family
+   (`?f=GAOFEN-1`), placed at its descending node time (noon at the top) and its height; a plane is a run of node
+   times each within 8 minutes of the next, counted on the dial and listed with heights, owners, families and drift.
+7. **Status word:** none. The page gives numbers and their basis only; whether a status read from these sets
+   should be published is a separate decision.
+Tests: `tests/test_neighbours.py`.

@@ -49,7 +49,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from orbit import (aliases, archive, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, lead, maneuver, names, notable, objpage,  # noqa: E402
+from orbit import (aliases, archive, neighbours, sso, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, lead, maneuver, names, notable, objpage,  # noqa: E402
                    imaging, intelsat, oscar, oscarlinks, retention, rpo, spacetrack, stcat, tip)
 from tic_doctrine import contract, registers  # noqa: E402
 
@@ -76,6 +76,7 @@ INDEX = Path("state") / "catalog_index.json.gz"
 SATS = Path("state") / "sats.json"  # the satellite map's file (orbit/satmap.py), published at /data/sats.json
 SATS_STOP = Path("state") / "sats_stop.json"  # CelesTrak's last non-200, until a person clears it (orbit/satmap.py)
 TEXT_SUFFIXES = {".html", ".css", ".js", ".mjs", ".json", ".geojson", ".svg", ".txt", ".md", ".glsl", ".xml"}
+SSO_HISTORY = Path("state") / "sso_history.json"  # daily mean motions of sun-synchronous satellites (orbit/sso.py)
 IMAGING = Path("state") / "imaging.json"  # the imaging lane's file (orbit/imaging.py), published at /data/imaging.json
 IMAGING_CAL = Path("state") / "landsat_calendar.json"  # USGS's Landsat calendar as last read, re-read after 7 days
 PMSETS = Path("state") / "intelsat_pm.json"  # Intelsat's [PM] sets as seen (orbit/intelsat.py), private, never published
@@ -404,6 +405,9 @@ def _lane_sats(raw_dir: Path, prev: dict, getter, **_):
                            "refusing a short reading")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    hpath = data_dir / SSO_HISTORY  # the day's set of each sun-synchronous satellite, for its height trend (orbit/sso.py)
+    hist = sso.update_history(sso.read_json(hpath), doc)
+    hpath.write_text(json.dumps(hist, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     return {"sats": {**satmap.summary(doc), "bytes": path.stat().st_size}}, [rec], None
 
 
@@ -678,8 +682,15 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
         unregister.load_entries(root / "orbit" / "data" / "catalog" / "un-register.yml"),
         snapshot.get("generated_at") or ""))
     # The satellite map's file (orbit-2.23), as the sats lane last wrote it; without one the map says so.
-    if (root / "data" / SATS).exists():
+    sats_doc = sso.read_json(root / "data" / SATS)
+    if sats_doc:
         files["data/sats.json"] = (root / "data" / SATS).read_text(encoding="utf-8")
+    # Neighbours of new payloads (ideas#1015) and sun-synchronous node times (ideas#1016): orbit/neighbours.py,
+    # orbit/sso.py, from the paths and sats lanes' files; no request. A bad design-life entry stops the build.
+    files["data/neighbours.json"] = json.dumps(neighbours.public(snapshot.get("payload_sets"), sats_doc),
+                                              separators=(",", ":"), ensure_ascii=False) + "\n"
+    files["data/sso.json"] = json.dumps(sso.build(sats_doc or {}, sso.read_json(root / "data" / SSO_HISTORY),
+                                                  sso.load_design_life()), separators=(",", ":"), ensure_ascii=False) + "\n"
     # The imaging lane's file (orbit-2.52), as it was last written; without one the page says so.
     if (root / "data" / IMAGING).exists():
         files["data/imaging.json"] = (root / "data" / IMAGING).read_text(encoding="utf-8")
