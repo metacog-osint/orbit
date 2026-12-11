@@ -1035,7 +1035,15 @@ CASE_ISS = {"ids": [25544], "from": "2024-01-15", "to": "2024-06-01", "file": "c
 # 1 Jul 2026. Stop table and profiles: tools/geo_relocations.py, docs/validation/luch2-relocations.md.
 CASE_LUCH2 = {"ids": [55841], "from": "2023-03-01", "to": "2026-11-25", "file": "case_luch2_2023.json.gz",
               "now": "2026-11-25T00:00:00Z", "window_days": 1365, "keep_days": 1400}
-CASES = {"sj21": CASE, "iss": CASE_ISS, "luch2": CASE_LUCH2}
+# Ten objects in low orbit through the geomagnetic storms of April to November 2024 (orbit-2.82): the storm-mark
+# back test (orbit/swx.py, docs/validation/storm-mark.md). Six cannot manoeuvre (no propulsion system, or dead), so
+# any change the detector lists for them is not a manoeuvre; four are flown. The ISS's sets to 1 June 2024 are
+# case_iss_2024's and are not read again: its read here starts where that one stops.
+CASE_STORMS = {"ids": [20580, 28485, 36119, 31304, 26998, 27386, 48274, 43476, 39452], "from": "2024-04-01",
+               "to": "2024-11-15", "file": "case_storms_2024.json.gz", "now": "2024-11-15T00:00:00Z",
+               "window_days": 228, "keep_days": 400,
+               "reads": [{"ids": [25544], "from": "2024-06-01", "to": "2024-11-15"}], "with": ["case_iss_2024.json.gz"]}
+CASES = {"sj21": CASE, "iss": CASE_ISS, "luch2": CASE_LUCH2, "storms24": CASE_STORMS}
 
 
 def print_report(rep: dict) -> None:
@@ -1066,6 +1074,14 @@ def print_score(sc: dict, case: dict) -> None:
         print(f"    extra {e['from']} -> {e['to']} {e['dv_ms']} m/s {e['dominant']} da {e['da_km']} km{tag}")
 
 
+def case_records(data_dir: Path, case: dict, records: list) -> list:
+    """A case's own stored sets plus those of the stored cases it builds on (`with`), read from the same folder."""
+    out = list(records)
+    for name in case.get("with") or []:
+        out += _st_read(data_dir, name, None) or []
+    return out
+
+
 def maneuver_case(root: Path = ROOT, name: str = "sj21") -> int:
     """A known case from Space-Track GP_HISTORY: one request the first time, stored in data/state/spacetrack/ and
     never asked for again. sj21: Shijian-21 (49330) and BeiDou-2 G2 (34779), 1 Dec 2021 to 1 Mar 2022. iss: the ISS
@@ -1083,9 +1099,12 @@ def maneuver_case(root: Path = ROOT, name: str = "sj21") -> int:
         try:
             client.login()
             records = client.query("gp_history", CASE["ids"], f"/EPOCH/{CASE['from']}--{CASE['to']}")
+            for more in CASE.get("reads") or []:  # a second span for other objects, in the same session
+                records += client.query("gp_history", more["ids"], f"/EPOCH/{more['from']}--{more['to']}")
         finally:
             client.logout()
         _st_write(data_dir, CASE["file"], records)
+    records = case_records(data_dir, CASE, records)
     store = maneuver.merge({}, records, datetime.fromisoformat(CASE["now"].replace("Z", "+00:00")),
                            keep_days=CASE.get("keep_days", 400))
     rep = maneuver.report(store, datetime.fromisoformat(CASE["now"].replace("Z", "+00:00")), CASE["window_days"])
@@ -1541,7 +1560,8 @@ def main(argv=None) -> int:
     fd.add_argument("--refresh", action="store_true", help="with --itu or --un: ask again, not the week-old cache")
     sub.add_parser("check")
     mc = sub.add_parser("maneuver-case", help="a known case from Space-Track, local only: sj21 (Jan 2022 Shijian-21 / "
-                                              "BeiDou-2 G2), iss (2024 reboosts and the May storm) or luch2 (Luch (Olymp) 2, 2023-2026)")
+                                              "BeiDou-2 G2), iss (2024 reboosts and the May storm), luch2 (Luch (Olymp) 2, 2023-2026) or "
+                                              "storms24 (ten low-orbit objects, April to November 2024; tools/storm_test.py)")
     mc.add_argument("case", nargs="?", default="sj21", choices=sorted(CASES))
     sub.add_parser("maneuver-report", help="print the held manoeuvre report (data/state/spacetrack/report.json)")
     sub.add_parser("archive-upload", help="this run's catalog-change files and daily archive to monthly releases "
