@@ -647,6 +647,7 @@
       fact("Drift of that time", signed(s.drift_min_yr, 1) + " min a year",
         "the node's turn at this height and inclination (Earth's oblateness, J2 and J4) less the mean Sun's; " +
         "from one set, so a planned drift and an unplanned one read the same");
+      if (s.status) fact("Orbit upkeep, as measured", s.status, "from the daily sets Orbit keeps; about the orbit, not whether the satellite works");
       fact("Mean height", num(s.h_km, 1) + " km at " + num(s.i, 2) + "°", "from the set's mean motion");
       fact("Height trend", signed(s.trend_m_day, 1) + " m a day",
         s.trend_basis === "daily" ? "slope of " + s.trend_sets + " daily sets over " + num(s.trend_days, 1) + " days" :

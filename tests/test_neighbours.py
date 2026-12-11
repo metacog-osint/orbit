@@ -95,11 +95,14 @@ class SunSync(unittest.TestCase):
         doc = json.loads(json.dumps(ACTIVE))
         i_n = doc["fields"].index("n")
         i_ep = doc["fields"].index("epoch")
+        i_raan = doc["fields"].index("raan")
+        base_raan = [r for r in doc["rows"] if r[1] == "SENTINEL-2C"][0][i_raan]
         for day in range(8):  # a satellite losing height: mean motion up a little each day
             for r in doc["rows"]:
                 r[i_ep] = f"2026-12-{10 + day:02d}T00:00:00.000"
                 if r[1] == "SENTINEL-2C":
                     r[i_n] = 14.30815 + day * 0.0001
+                    r[i_raan] = (base_raan + nb.SUN_RATE * day) % 360  # a node that keeps pace with the Sun
             doc["read_at"] = f"2026-12-{10 + day:02d}T00:05:00Z"
             hist = sso.update_history(hist, doc)
             if day == 5:
@@ -107,7 +110,9 @@ class SunSync(unittest.TestCase):
                 self.assertEqual(row[sso.FIELDS.index("trend_basis")], "set")
         row = dict(zip(sso.FIELDS, [x for x in sso.build(doc, hist, {})["rows"] if x[1] == "SENTINEL-2C"][0]))
         self.assertEqual((row["trend_basis"], row["trend_sets"], row["trend_days"]), ("daily", 8, 7.0))
-        self.assertLess(row["trend_m_day"], -20)  # 0.0001 rev/day a day near 786 km is about 33 m a day
+        self.assertLess(row["trend_m_day"], -20)
+        self.assertTrue(row["status"].startswith("node time held"), row["status"])
+        self.assertIn("losing", row["status"])  # 0.0001 rev/day a day near 786 km is about 33 m a day
         self.assertLessEqual(max(len(v) for v in hist["objects"].values()), sso.HISTORY_KEEP)
 
     def test_design_life_needs_its_source(self):
