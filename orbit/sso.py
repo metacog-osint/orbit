@@ -1,7 +1,7 @@
 """Sun-synchronous orbits (ideas#1016): for each sun-synchronous satellite in the active set, the node's local time,
 how fast that time drifts, how fast the orbit loses height, and its height against its name family's median, each
-with its basis. Numbers only: no status word ("kept up", "not kept up"). Rules: doctrine/method.md,
-"Sun-synchronous orbits".
+with its basis, and from orbit-2.81 a status in words about the orbit only (status()), never whether the
+satellite works. Rules: doctrine/method.md, "Sun-synchronous orbits" and "Sun-synchronous upkeep status".
 
 Inputs are the files the `sats` lane already writes (CelesTrak's "active" group, once a UTC day; 18th Space Defense
 Squadron GP data). The lane also keeps a short daily history of each sun-synchronous satellite's mean motion
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import re
+import math
 import statistics
 from pathlib import Path
 
@@ -25,7 +26,9 @@ HISTORY_MIN = 7       # daily sets before the trend comes from them
 HISTORY_SPAN = 6.0    # days those sets must span
 FAMILY_MIN = 3        # members before a family median is shown
 FIELDS = ["norad", "name", "cc", "family", "epoch", "ltan", "ltdn", "drift_min_yr", "h_km", "i",
-          "family_median_h_km", "family_n", "trend_m_day", "trend_basis", "trend_sets", "trend_days"]
+          "family_median_h_km", "family_n", "trend_m_day", "trend_basis", "trend_sets", "trend_days", "status"]
+HELD_MIN_YR = 10.0    # measured node-time change under this many minutes a year reads "held"
+HELD_M_DAY = 5.0      # measured height change under this many metres a day reads "held"
 CREDIT = ("Element sets: CelesTrak (celestrak.org), GP group 'active', from the 18th Space Defense Squadron's GP data; "
           "node times, drift and height trends are Orbit's own arithmetic on those sets")
 DESIGN_LIFE = Path(__file__).with_name("data") / "catalog" / "design-life.yml"
@@ -68,6 +71,32 @@ def _trend(pts: list, e: float, i: float) -> tuple[float, int, float] | None:
     if sxx <= 0:
         return None
     return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx, len(pts), xs[-1] - xs[0]
+
+
+def status(pts: list, e: float, i: float) -> str | None:
+    """A status in words about the orbit only, from the daily sets once there are HISTORY_MIN of them over
+    HISTORY_SPAN days: the measured change of node local time (least squares, minutes a year) and of height. Never a
+    word about whether the satellite works."""
+    pts = [p for p in pts if len(p) >= 3]
+    if len(pts) < HISTORY_MIN:
+        return None
+    t0 = nb.parse_epoch(pts[0][0])
+    xs = [(nb.parse_epoch(p[0]) - t0).total_seconds() / 86400.0 for p in pts]
+    if xs[-1] - xs[0] < HISTORY_SPAN:
+        return None
+    lt0 = nb.node_local_time(pts[0][2], t0)["ltdn"]
+    ys = [lt0 * 60 + nb.wrap180((nb.node_local_time(p[2], nb.parse_epoch(p[0]))["ltdn"] - lt0) * 15) * 4 for p in pts]
+    mx, my = statistics.fmean(xs), statistics.fmean(ys)
+    sxx = sum((x - mx) ** 2 for x in xs)
+    rate = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx * 365.25
+    h = _trend(pts, e, i)
+    days = round(xs[-1])
+    node = (f"node time held within {max(1, math.ceil(max(ys) - min(ys)))} min over {days} days"
+            if abs(rate) < HELD_MIN_YR else f"node time drifting {abs(rate):.0f} min a year "
+            f"{'later' if rate > 0 else 'earlier'} (measured over {days} days)")
+    height = "" if not h else ("height held" if abs(h[0]) < HELD_M_DAY else f"losing {abs(h[0]):.0f} m a day" if h[0] < 0
+                               else f"gaining {h[0]:.0f} m a day")
+    return node + (", " + height if height else "")
 
 
 def _trend_from_set(n: float, ndot: float, a_km: float) -> float:
@@ -131,7 +160,7 @@ def build(sats_doc: dict, hist: dict | None, design_life: dict | None = None) ->
         out.append([int(el["norad"]), el["name"], el.get("cc"), f or None, el["epoch"][:19], lt["ltan"], lt["ltdn"],
                     round(nb.drift_min_per_year(sec["nodedot"]), 1), round(sec["h_km"], 1), round(el["i"], 3),
                     None if med is None else round(med, 1), len(members) if f else 0, round(trend, 1), basis, sets,
-                    None if days is None else round(days, 1)])
+                    None if days is None else round(days, 1), status(hobjs.get(el["norad"]) or [], el["e"], el["i"])])
     out.sort(key=lambda r: r[0])
     dl = {k: v for k, v in (design_life or {}).items() if int(k) in {r[0] for r in out}}
     return {"schema": SCHEMA, "read_at": sats_doc.get("read_at"), "credit": CREDIT, "count": len(out),
