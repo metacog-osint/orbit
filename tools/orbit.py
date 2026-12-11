@@ -50,7 +50,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from orbit import (aliases, archive, neighbours, sso, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, lead, maneuver, names, notable, objpage,  # noqa: E402
-                   imaging, intelsat, oscar, oscarlinks, retention, rpo, spacetrack, stcat, tip)
+                   imaging, intelsat, oscar, oscarlinks, retention, rpo, spacetrack, stcat, swx, tip)
 from tic_doctrine import contract, registers  # noqa: E402
 
 LANE_FIELDS = {
@@ -63,10 +63,11 @@ LANE_FIELDS = {
     "sats": ["sats"],
     "imaging": ["imaging"],
     "pmsets": ["intelsat_pm"],
+    "swx": ["swx"],
 }
 EMPTY = {"baseline": {}, "gcat_updated": {}, "launches": [], "reentries": [], "breakups": [], "hygiene": {}, "catalog_changes": {},
          "payload_sets": {}, "counterspace": {}, "rpo": {}, "maneuvers": {}, "reentry_sets": {}, "decay": {}, "sats": {},
-         "imaging": {}, "intelsat_pm": {}}
+         "imaging": {}, "intelsat_pm": {}, "swx": {}}
 ST_DIR = Path("state") / "spacetrack"  # Space-Track sets, kept in the private Actions cache, never published
 ST_CLIENT = spacetrack.Client            # replaceable in tests
 ST_WAIT = spacetrack.wait_for_clear_minute
@@ -80,12 +81,13 @@ SSO_HISTORY = Path("state") / "sso_history.json"  # daily mean motions of sun-sy
 IMAGING = Path("state") / "imaging.json"  # the imaging lane's file (orbit/imaging.py), published at /data/imaging.json
 IMAGING_CAL = Path("state") / "landsat_calendar.json"  # USGS's Landsat calendar as last read, re-read after 7 days
 PMSETS = Path("state") / "intelsat_pm.json"  # Intelsat's [PM] sets as seen (orbit/intelsat.py), private, never published
+SWX_HISTORY = Path("state") / "swx_history.json"  # Kp, Ap and F10.7 as Noisefloor published them (orbit/swx.py)
 ARCHIVE = Path("state") / "daily_archive.json"  # Orbit's own daily counts (orbit/archive.py), published at /data/archive.json
 MIN_KEEP = 0.9  # a reading with under 90% of the previous reading's objects fails the lane
 # Which register source feeds each lane (doctrine/sources.json), so the page can show each lane's grade.
 LANE_SOURCE = {"catalog": ["gcat-mcdowell"], "paths": ["celestrak-gp"], "counterspace": ["swf-counterspace"], "rpo": ["swf-rpo"],
                "maneuver": ["space-track"], "decay": ["space-track"], "sats": ["celestrak-gp-active"],
-               "imaging": ["usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac"], "pmsets": ["celestrak-intelsat"]}
+               "imaging": ["usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac"], "pmsets": ["celestrak-intelsat"], "swx": ["tic-noisefloor-swx"]}
 
 
 def _read_index(data_dir: Path) -> dict | None:
@@ -465,9 +467,41 @@ def _lane_pmsets(raw_dir: Path, prev: dict, getter, **_):
     return {"intelsat_pm": intelsat.summary(store, doc, rec["fetched_at"])}, [rec], None
 
 
+def _lane_swx(raw_dir: Path, prev: dict, getter, **_):
+    """The space environment (orbit/swx.py, orbit-2.82): one read of Noisefloor's published space weather file, and
+    nothing from NOAA or any other source. The reading's Kp, Ap and F10.7 join Orbit's stored history
+    (data/state/swx_history.json, nothing ever dropped). Days of the last 35 the history lacks are asked of
+    Noisefloor's index once a UTC day, at most three day files a run. A file that is not the contract fails the lane
+    and keeps the last block; a file past its own validity is kept as history and reads "no current reading"."""
+    data_dir = raw_dir.parent
+    now = ST_NOW()
+    body, rec = fetch.fetch("tic-noisefloor-swx", swx.CURRENT_URL, raw_dir, "json", timeout=60, getter=getter)
+    reading = swx.read_current(json.loads(body.decode("utf-8")), now)
+    path = data_dir / SWX_HISTORY
+    store = swx.merge_history(json.loads(path.read_text(encoding="utf-8")) if path.exists() else None, reading)
+    recs = [rec]
+    today = now.strftime("%Y-%m-%d")
+    if swx.gap_days(store, now) and store.get("index_read") != today:
+        try:  # the history fill is an extra: a failed read of the index or a day leaves the gap for the next day
+            body, r = fetch.fetch("tic-noisefloor-swx", swx.INDEX_URL, raw_dir, "json", timeout=60, getter=getter)
+            recs.append(r)
+            for day in swx.missing_days(store, json.loads(body.decode("utf-8")), now):
+                body, r = fetch.fetch("tic-noisefloor-swx", swx.DAY_URL.format(day=day), raw_dir, "json", timeout=60,
+                                      getter=getter)
+                recs.append(r)
+                swx.merge_history(store, swx.read_day(json.loads(body.decode("utf-8"))))
+            store["index_read"] = today
+        except Exception as exc:  # noqa: BLE001
+            store["index_error"] = f"{today}: {type(exc).__name__}: {exc}"[:200]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(store, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    return {"swx": {"read_at": rec["fetched_at"], **swx.snapshot_block(reading, store, now)}}, recs, None
+
+
 LANES = {"catalog": _lane_catalog, "paths": _lane_paths,
          "counterspace": _lane_counterspace, "rpo": _lane_rpo, "decay": _lane_decay,
-         "maneuver": _lane_maneuver, "sats": _lane_sats, "imaging": _lane_imaging, "pmsets": _lane_pmsets}
+         "maneuver": _lane_maneuver, "sats": _lane_sats, "imaging": _lane_imaging, "pmsets": _lane_pmsets,
+         "swx": _lane_swx}
 
 
 def collect(root: Path = ROOT, getter=None, header=None, only: list[str] | None = None, force: bool = False) -> dict:
@@ -528,6 +562,7 @@ def collect(root: Path = ROOT, getter=None, header=None, only: list[str] | None 
         _st_write(data_dir, "held_lane.json", held)
     _withhold_fetch_digests(snap)
     _describe_changes(root, data_dir, snap)
+    _space_environment(data_dir, snap)
     data_dir.mkdir(parents=True, exist_ok=True)
     snap["archive"] = _archive_run(data_dir, snap, getter)
     snap_path.write_text(json.dumps(snap, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
@@ -564,6 +599,28 @@ def _describe_changes(root: Path, data_dir: Path, snap: dict) -> None:
     names_doc = _RUN.get("names_doc")
     notable.enrich(events, {k: v for k, v in store.items() if k in wanted}, _roles(root),
                    names.index(names_doc) if names_doc else None)
+
+
+def _space_environment(data_dir: Path, snap: dict) -> None:
+    """End of every collect (orbit-2.82, orbit/swx.py): from Orbit's stored Kp history, mark each listed orbit change
+    in low orbit that falls inside the drag span of a G3 or stronger storm (`storm`; `storm_checked` says whether the
+    history covers the change's whole span), and note the Kp interval that holds each recent launch's time. No
+    request. With no history, no change is marked and every low-orbit change reads as not checked. Page only: the
+    feed and notable.json take neither field."""
+    path = data_dir / SWX_HISTORY
+    try:
+        store = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except ValueError:
+        store = {}
+    rows = swx.history_rows(store)
+    events = (snap.get("maneuvers") or {}).get("events") or []
+    marked = swx.mark_events(events, rows)
+    block = snap.get("swx")
+    if isinstance(block, dict) and block.get("contract"):
+        block["launches"] = swx.launch_readings(snap.get("launches") or [], rows)
+        block["mark"] = {"min_g": swx.MARK_G, "tail_h": swx.TAIL_H, "marked": marked,
+                         "low_orbit": sum(1 for e in events if e.get("regime") == "LEO"),
+                         "unchecked": sum(1 for e in events if e.get("storm_checked") is False)}
 
 
 def _archive_run(data_dir: Path, snap: dict, getter=None) -> dict:
@@ -695,6 +752,9 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     from orbit import examples
     files["data/examples.json"] = dump(examples.build(snapshot, json.loads(files["data/sats.json"])
                                                       if "data/sats.json" in files else None))
+    # The space environment block alone (orbit-2.82, orbit/swx.py): what site_src/swx.js draws, for the pages that do
+    # not load the whole snapshot. Without a reading the file says so and the page reads Noisefloor's file itself.
+    files["data/swx.json"] = dump(snapshot.get("swx") or {"contract": None, "note": "no reading yet"})
     # The imaging lane's file (orbit-2.52), as it was last written; without one the page says so.
     if (root / "data" / IMAGING).exists():
         files["data/imaging.json"] = (root / "data" / IMAGING).read_text(encoding="utf-8")

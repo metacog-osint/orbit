@@ -92,7 +92,7 @@
     "archive-body": "catalog",
     "mn-h": "changes", "maneuver-body": "changes", "rpo-h": "rpo-asat", "rpo-body": "rpo-asat", "asat-h": "rpo-asat",
     "asat-body": "rpo-asat",
-    "src-h": "sources", lanes: "sources"
+    "src-h": "sources", lanes: "sources", "storm-mark": "sources", swx: "reentries", "swx-h": "reentries"
   };
   function pageOf(id) {
     if (!id) return null;
@@ -251,6 +251,7 @@
     return LAUNCH + "/#history?st=launched&q=" + encodeURIComponent(tag) +
       "&sel=" + encodeURIComponent("gcat:" + tag);
   }
+  function swxKp(kp) { return kp.toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1"); }
   function launchTable() {
     var box = document.getElementById("launch-table");
     if (!box) return;
@@ -258,7 +259,15 @@
     var rows = (snap.launches || []).filter(function (x) { return x.date >= since7; }).map(function (x) {
       var tr = el("tr");
       tr.id = "launch-" + x.launch_tag.replace(/ /g, "-");
-      cell(tr, x.time ? fmt(x.time) + (x.time_uncertain ? " ~" : "") : dayOnly(x.date) + " ~");
+      var whenCell = cell(tr, x.time ? fmt(x.time) + (x.time_uncertain ? " ~" : "") : dayOnly(x.date) + " ~");
+      var sw = snap.swx || {};
+      if (sw.contract) {  // orbit-2.82: the space weather measured in the 3 hours that hold the launch time
+        var at = (sw.launches || {})[x.launch_tag];
+        whenCell.appendChild(el("div", "pl swx-at", at ? "Kp at launch: " + swxKp(at.kp) + ", " +
+          (at.g > 0 ? "NOAA storm level G" + at.g : "below storm level") +
+          (at.status === "observed" ? "" : " (NOAA's " + at.status + " value)") :
+          x.time ? "Kp at launch: no value held for that time" : "Kp at launch: no reading, GCAT gives the day only"));
+      }
       var what = el("div");
       what.appendChild(el("div", "", [x.flight, x.mission && x.mission !== x.flight ? "(" + x.mission + ")" : ""].join(" ").trim() || x.launch_tag));
       what.appendChild(el("div", "pl muted", x.vehicle + (x.outcome === "success" ? "" : " · outcome per GCAT: " + x.outcome)));
@@ -354,6 +363,19 @@
       (mv.stale ? mv.stale + " without a new element set for 3 days or more (an untracked object looks the same " +
         "as a quiet one). " : "all with a recent element set. ") + countedText(mv.counted_not_listed) +
       "Read " + fmt(mv.read_at) + "."));
+    var low = ev.filter(function (e) { return e.regime === "LEO"; });
+    if (low.length && (snap.swx || {}).contract) {  // orbit-2.82: the storm mark (orbit/swx.py)
+      var marked = low.filter(function (e) { return e.storm; }).length;
+      var unchecked = low.filter(function (e) { return !e.storm && e.storm_checked === false; }).length;
+      var sp = el("p", "small", "Of " + low.length + (low.length === 1 ? " listed change" : " listed changes") + " in low orbit, " +
+        marked + (marked === 1 ? " falls" : " fall") + " during a geomagnetic storm of NOAA's level G3 or stronger, or " +
+        "the 24 hours after one" + (unchecked ? "; " + unchecked + " could not be checked because Orbit holds no Kp value " +
+        "for part of the span" : "") + ". The mark says when, not why: a storm raises drag on low orbits, and a manoeuvre " +
+        "can fall inside a storm too. ");
+      var sa = el("a", "", "The rule and its test"); sa.href = hrefTo("storm-mark");
+      sp.appendChild(sa); sp.appendChild(document.createTextNode("."));
+      box.appendChild(sp);
+    }
     if (!ev.length) return;
     var mvIds = {};
     var rows = ev.map(function (e) {
@@ -375,6 +397,13 @@
         when.appendChild(el("div", "pl gap-note", "Measured across a " + (days >= 10 ? Math.round(days) : days.toFixed(1)) +
           "-day gap between element sets (" + fmt(e.gap.from) + " to " + fmt(e.gap.to) + "): the change happened " +
           "somewhere in that gap, not necessarily at either end."));
+      }
+      if (e.storm) {  // orbit-2.82: a fact about when, never the reason given
+        when.appendChild(el("div", "pl storm-note", "During a G" + e.storm.g + " storm: Kp reached " + swxKp(e.storm.kp_max) +
+          " between " + fmt(e.storm.from) + " and " + fmt(e.storm.to) + (e.storm.estimated ? " (some values NOAA's first estimate)" : "") +
+          ". Measured at the same time; not given as the cause."));
+      } else if (e.regime === "LEO" && e.storm_checked === false && (snap.swx || {}).contract) {
+        when.appendChild(el("div", "pl", "Storm span not checked: Orbit holds no Kp value for part of this change's span."));
       }
       cell(tr, when);
       var ch = el("div", "", "about " + (e.dv_ms >= 10 ? Math.round(e.dv_ms) : e.dv_ms.toFixed(2)) + " m/s, mostly " +
@@ -1419,7 +1448,8 @@
       paths: "CelesTrak, last-30-days element sets (paths of new payloads on the globe)",
       sats: "CelesTrak, active group element sets, once a day (the satellite map's data, /data/sats.json)",
       maneuver: "Space-Track.org (USSPACECOM, 18th Space Defense Squadron)",
-      decay: "Space-Track.org TIP reentry predictions (USSPACECOM, 18th Space Defense Squadron)" };
+      decay: "Space-Track.org TIP reentry predictions (USSPACECOM, 18th Space Defense Squadron)",
+      swx: "Noisefloor (The Intelligence Company): space weather file; the values are NOAA's" };
     var ul = el("ul", "plain small lanes");
     Object.keys(snap.lanes || {}).forEach(function (k) {
       var s = snap.lanes[k], srcs = sourcesOf(k);
@@ -1528,6 +1558,7 @@
     var asof = document.getElementById("asof"), meth = document.getElementById("method");
     if (asof) asof.textContent = "Built " + fmt(snap.generated_at) + ".";
     if (meth) meth.textContent = snap.method_version || "";
+    if (window.OrbitSwx) window.OrbitSwx.setSnapshot(snap);
     tiles(); leadCard(); nextDown(); related(); launchTable(); maneuverCard(); baselineCard(); archiveNote(); counterspaceCard(); rpoCard(); reentryTable(); breakupTable(); decayCard(); tipCheckCard(); tipErrorCard(); catalogBody(); lanes(); howBox();
     if (document.getElementById("map-card")) {
       viewControls();

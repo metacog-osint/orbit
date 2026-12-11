@@ -19,6 +19,7 @@
 <script defer src="geo/sunoutage.js"></script>
 <script src="tic-fold.js" defer></script>
 <script type="module" src="geo/globe.js"></script>
+<script src="swx.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -43,6 +44,7 @@
 <nav class="secbar" aria-label="On this page">
   <div class="wrap secbar-row">
     <a href="#globe">Globe</a>
+    <a href="#space-env">Space environment</a>
     <a href="#belt">Belt board</a>
     <a href="#movers">On the move</a>
     <a href="#set-gaps">No recent set</a>
@@ -107,6 +109,20 @@
     <button id="g-sreset" type="button" class="linkish">Reset zoom</button></div>
   <canvas id="g-strip" class="globe-strip" role="img" aria-label="The belt unrolled by longitude"></canvas>
   <p id="g-status" class="small">Loading the globe…</p>
+</section>
+
+<section class="card" id="space-env" aria-labelledby="space-env-h">
+  <div class="card-head">
+    <h2 id="space-env-h">Space environment at geostationary orbit</h2>
+    <p class="muted small">NOAA's measurements of energetic particles at geostationary orbit, taken by a GOES weather
+      satellite, set against NOAA's own levels. The flux is in pfu, particles per square centimetre per second per
+      steradian. NOAA issues an alert when electrons at 2 MeV and above pass 1,000 pfu, the level it ties to a raised
+      risk of electric charge building up inside satellites; protons at 10 MeV and above passing 10 pfu is S1, the
+      first level of NOAA's solar radiation storm scale. One satellite's reading stands for the whole belt here; the
+      flux differs around the belt and with local time. Environment only: Orbit attributes no effect to any satellite
+      on this page, and a change in the tables below is not explained by these numbers.</p>
+  </div>
+  <div id="swx-geo"><p class="small">Loading…</p></div>
 </section>
 
 <section class="card" id="belt" aria-labelledby="belt-h">
@@ -261,7 +277,7 @@
 <footer class="wrap foot small muted">
   <p>Orbit, The Intelligence Company. Element sets: Space-Track.org, United States Space Command (USSPACECOM), 18th
     Space Defense Squadron, redistributed under USSPACECOM's blanket approval for basic SSA data. Orbit-change analysis:
-    The Intelligence Company, not reviewed or endorsed by USSPACECOM. Not for operational use. Publicly available
+    The Intelligence Company, not reviewed or endorsed by USSPACECOM. Not for operational use. Space weather: read from <a href="https://noisefloor.theintelligence.company/sun">Noisefloor</a> (The Intelligence Company), contract nf-swx/1; planetary K index, A index, F10.7 and GOES particle flux are NOAA Space Weather Prediction Center's. Publicly available
     information only.</p>
   <nav class="tic-data" aria-label="Data and downloads"><span class="tic-data-k">Data and downloads</span>
     <a href="data/geo/globe.json">GEO data (JSON)</a>

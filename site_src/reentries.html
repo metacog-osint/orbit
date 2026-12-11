@@ -51,6 +51,29 @@
     <div class="tbl-wrap" id="reentry-table"></div>
   </section>
 
+  <section class="card" id="swx" aria-labelledby="swx-h">
+    <div class="card-head">
+      <h2 id="swx-h">Space weather on the predictions' time axis</h2>
+      <p class="muted small">A geomagnetic storm heats and swells the upper atmosphere, and a high solar radio flux
+        (F10.7) does the same more slowly. Drag on low orbits rises with both, so an object can come down earlier than
+        a prediction made before a storm said. Not a forecast for any object.</p>
+      <details class="how small">
+        <summary>How to read this</summary>
+        <p class="muted">Kp is the planetary K index: how disturbed the Earth's magnetic field was in each 3-hour
+          interval, from 0 to 9. NOAA's geomagnetic storm scale starts at Kp 5 (G1, minor) and runs to Kp 9 (G5,
+          extreme). Ap is the same disturbance as one number for a UTC day. F10.7 is the Sun's radio output at a
+          wavelength of 10.7 cm, in solar flux units, used as a measure of the solar ultraviolet light that heats the
+          upper atmosphere; it moves over days and months, not hours. Solid bars are NOAA's observed values; paler
+          bars are NOAA's first estimate, replaced when the observed value arrives; outlined bars to the right of
+          "now" are NOAA's forecast and are never counted as a storm. The top row puts each reentry prediction
+          whose window is still open on the same time axis: the dot is the predicted time, the line its window.
+          A storm on the chart does not say an object will come down early, and a quiet chart does not say a
+          prediction will hold: USSPACECOM issues a new prediction as it tracks the object.</p>
+      </details>
+    </div>
+    <div id="swx-reentry"><p class="small muted">Loading…</p></div>
+  </section>
+
   <section class="card" id="decay" aria-labelledby="decay-h">
     <div class="card-head">
       <h2 id="decay-h">Predicted reentries</h2>
@@ -100,10 +123,11 @@
     CC BY-NC 4.0, reformatted by Orbit, and rendezvous and proximity operations from the same report's
     (<a href="https://docs.google.com/spreadsheets/d/1pHzvC-zGjF34Jrd6TdmM4odTL_MinBBoS_ld9X3jsW4/">sheet</a>),
     CC BY-NC 4.0, dates read by Orbit. Satellite element sets from Space-Track.org, United States Space Command
-    (USSPACECOM), 18th Space Defense Squadron; orbit-change analysis is Orbit's own. Map: <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3-Clause,
+    (USSPACECOM), 18th Space Defense Squadron; orbit-change analysis is Orbit's own. Space weather: read from <a href="https://noisefloor.theintelligence.company/sun">Noisefloor</a> (The Intelligence Company), contract nf-swx/1; planetary K index, A index, F10.7 and GOES particle flux are NOAA Space Weather Prediction Center's. Map: <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3-Clause,
     <a href="vendor/maplibre-gl/LICENSE.txt">licence</a>), land from Natural Earth, detail from OpenFreeMap,
     &copy; OpenMapTiles, &copy; OpenStreetMap contributors. Publicly available information only.</p>
 </footer>
+<script src="swx.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
