@@ -691,6 +691,10 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
                                               separators=(",", ":"), ensure_ascii=False) + "\n"
     files["data/sso.json"] = json.dumps(sso.build(sats_doc or {}, sso.read_json(root / "data" / SSO_HISTORY),
                                                   sso.load_design_life()), separators=(",", ":"), ensure_ascii=False) + "\n"
+    # The Sources page's worked examples (orbit/examples.py): a current object for each rule, every step kept.
+    from orbit import examples
+    files["data/examples.json"] = dump(examples.build(snapshot, json.loads(files["data/sats.json"])
+                                                      if "data/sats.json" in files else None))
     # The imaging lane's file (orbit-2.52), as it was last written; without one the page says so.
     if (root / "data" / IMAGING).exists():
         files["data/imaging.json"] = (root / "data" / IMAGING).read_text(encoding="utf-8")
