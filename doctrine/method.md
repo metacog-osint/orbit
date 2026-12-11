@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.81`, 11 Dec 2026)
+# Orbit method (`orbit-2.82`, 11 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -27,6 +27,7 @@ history" below). Orbit makes no warnings.
 | `counterspace` (`orbit-2.3`) | Secure World Foundation, "History of ASAT Testing in Space" sheet (Global Counterspace Capabilities 2026, CC BY-NC 4.0), CSV export | Every anti-satellite test in space SWF lists since 1959, with debris created, re-entered and still on orbit; tests new since Orbit's last reading |
 | `decay` (`orbit-2.13`) | Space-Track.org TIP messages (USSPACECOM, 18th Space Defense Squadron), class `tip` | The newest reentry prediction for each object messaged in the last 5 days: predicted time, window, the object's place at that time, next report |
 | `rpo` (`orbit-2.7`, matching `orbit-2.16`) | Secure World Foundation, "History of Robotic Rendezvous and Proximity Operations in Space" sheet (same report, CC BY-NC 4.0), CSV export of three data tabs and the About tab | Every rendezvous and proximity operation SWF lists (Commercial/Civil, Military/Intelligence, Planned), in SWF's words, with Orbit's reading of each date and GCAT matches |
+| `swx` (`orbit-2.82`) | Noisefloor, the suite's spectrum program: its published space weather file, contract `nf-swx/1` (the values are NOAA Space Weather Prediction Center's) | Kp, Ap and F10.7 into a stored history, the reading as it stands, GOES particle flux; storm windows and the storm mark on low-orbit changes (pages only, not in the feed) |
 
 GCAT republishes about once a day, at no fixed time (file headers seen 13 Nov 2026 00:21 UTC and 15 Nov 10:18
 UTC), so a run reads it within six hours of an update. A run asks each file's Last-Modified date first and downloads
@@ -1795,3 +1796,63 @@ as "Orbit upkeep, as measured", beside the CelesTrak and 18th Space Defense Squa
    works: a planned drift through a node-time arc and a satellite left to drift read alike, and a held orbit says
    nothing of the payload.
 Tests: `tests/test_neighbours.py`.
+
+## The space environment beside the records (`orbit-2.82`, 11 Dec 2026)
+Orbit owns objects in orbit. The space environment is Noisefloor's, the suite's spectrum program, which collects it
+from NOAA and publishes it under contract `nf-swx/1` at `https://noisefloor.theintelligence.company/data/swx/`.
+Orbit reads that file and asks NOAA, or any other space weather source, nothing. Register row `tic-noisefloor-swx`
+(B2: Noisefloor's method is published and tested; the values are NOAA's, some estimated until the observed value
+replaces them). Code: `orbit/swx.py`, lane `swx` in `tools/orbit.py`, `site_src/swx.js`.
+
+1. **Lane `swx`.** One read of `current.json` a run. Its Kp (the planetary K index, 3-hour values), Ap (the daily A
+   index) and F10.7 (the Sun's radio flux at 10.7 cm) join Orbit's stored history, `data/state/swx_history.json`;
+   nothing is dropped, and an observed Kp is never replaced by an estimated one. Days of the last 35 the history
+   lacks are asked of Noisefloor's `index.json` at most once a UTC day, and at most three day files are read a run.
+   A file that is not the contract fails the lane and the last block stays. The snapshot's `swx` block (also
+   published alone as `/data/swx.json`) carries the reading, 35 days of Kp with the storm windows in them, and the
+   Ap and F10.7 of those days.
+2. **No current reading.** A file older than its own validity (`valid_for_s`, three hours), or one whose NOAA source
+   Noisefloor marks stale, is "no current reading". The page says so and shows what the file held with its time;
+   it never shows a stale value as the present, a blank, or a zero, and never reads silence as "quiet". Past Kp
+   values stay facts however old the file is. NOAA's forecast is always labelled as a forecast, drawn apart from
+   the measurements, and never makes a storm window.
+3. **The pages read the file too.** Orbit runs every six hours and the file is valid for three, so `swx.js` reads
+   `current.json` from the reader's browser as well (Noisefloor sends `Access-Control-Allow-Origin: *`; the site's
+   CSP names that one host) and shows the newer of the two. If that read fails the page shows Orbit's copy and says
+   so.
+4. **Reentries.** Kp, Ap and F10.7 for the last 7 days, and NOAA's Kp forecast, on the time axis of the TIP
+   predictions whose windows are still open (the predicted time as a dot, the window as a line). Three small charts
+   share the one time axis; each has its own scale. The reason they sit there, in one line: a geomagnetic storm
+   heats and swells the upper atmosphere and a high F10.7 does the same more slowly, so drag on low orbits rises
+   with both. The chart is not a forecast for any object. The same values are given as a table.
+5. **Storm windows and the storm mark.** NOAA's G scale from Kp: G1 at Kp 5, G2 at 6, G3 at 7, G4 at 8 (a 9-
+   included), G5 at 9; Kp comes in thirds and a 5- (4.67) reads as Kp 5. A storm window is a run of 3-hour
+   intervals at G1 or above; runs less than 9 hours apart are one window, at the highest level reached. A listed
+   orbit change in low orbit (regime LEO) whose span meets a window that reached **G3 or above**, or the 24 hours
+   after it, carries `storm` (the window's level, peak Kp and times) and the page says "During a G4 storm". Changes
+   in other regimes are never marked. `storm_checked` is false where the history does not hold every Kp interval of
+   the change's span, and the page then says the span was not checked, never "no storm".
+6. **What the mark means, and what the test found** (`docs/validation/storm-mark.md`; ten low-orbit objects, 7,704
+   element sets, April to November 2024, 36 storm windows). The mark says when, not why: it is never the reason
+   given for a change, and a manoeuvre can fall inside a storm too (one of the four marked changes on flown objects
+   in the test is a station reboost the day after a G4 storm). The detector does list storm drag as an orbit
+   change: five of the eight changes it listed for objects that cannot manoeuvre fall inside a G3 or stronger
+   storm. The strongest storm drew the fewest listings: in the G5 storm of May 2024 every object lost height 1.9
+   to 3.3 times faster than in the week before, yet only one was listed, because the loss was spread over several
+   element sets, each under the 0.05 m/s listing floor. A storm's length mattered more than its G level (median
+   drop against the week before: G1 1.05, G2 1.21, G3 1.22, G4 1.30, G5 2.45; a 15-hour G4 moved the objects less
+   than a quiet week). So no listed change during a storm is not evidence of an undisturbed orbit, and the page
+   says that. G3 and 24 hours were chosen on that test: from G1 the mark would cover a fifth of all hours.
+7. **GEO belt.** GOES electron flux at 2 MeV and above and proton flux at 10 MeV and above, as NOAA's measurements
+   at geostationary orbit, each against NOAA's own level (the electron alert at 1,000 pfu, carried in the file; S1
+   at 10 pfu). Noisefloor's own line on satellite operations is quoted as written; Orbit writes none. Environment
+   only: no effect is attributed to a named satellite, and nothing in the page's tables is explained by the
+   numbers. One GOES satellite's reading stands for the belt; the page says the flux differs around it.
+8. **Launches.** Each launch of the last 7 days that GCAT gives a time for shows the Kp, and NOAA's G level, of the
+   3-hour interval that holds that time, from the stored history; a launch dated to the day only, or one whose
+   interval the history lacks, says there is no reading.
+9. **Page only.** The mark and the launch reading are in the snapshot and on the pages. The feed
+   (`/data/feed.geojson`) and `/data/notable.json` carry neither; a test holds the feed byte for byte the same
+   with and without them.
+
+Tests: `tests/test_swx.py`, `tests/test_swx_lane.py`, `tools/storm_test.py`.

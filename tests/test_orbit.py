@@ -525,7 +525,7 @@ class Registers(unittest.TestCase):
         # orbit-2.32: Launch Library 2, the Spaceflight News API, NGA and Launch are no longer read (ideas#69)
         self.assertEqual(set(by_id), {"gcat-mcdowell", "swf-counterspace", "swf-rpo", "space-track", "celestrak-gp",
                                       "celestrak-gp-active", "celestrak-intelsat", "celestrak-satcat", "wikidata", "wmo-oscar-space",
-                                  "usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac"})
+                                  "usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac", "tic-noisefloor-swx"})
         self.assertEqual(by_id["wikidata"]["lanes"], [])
         self.assertEqual(by_id["gcat-mcdowell"]["grade"], "A2")
         self.assertEqual(by_id["gcat-mcdowell"]["reliability"], "Completely reliable")

@@ -75,7 +75,16 @@
         north-south burn often jump back and forth in plane. So in geostationary orbit, plane changes less than two
         days apart are listed once, as one episode, at the net change from the three element sets before it to the
         three after it; an episode that comes back to where it started is counted, not listed. Changes less than a day apart
-        are shown as one when they point the same way. A change measured across two days or more without an element set is labelled with that gap: it
+        are shown as one when they point the same way. A change in low orbit that falls
+        during a geomagnetic storm of NOAA's level G3 or stronger, or in the 24 hours after it, says so: "during a G4
+        storm". That is a fact about when, never the reason given for the change; a manoeuvre can fall inside a storm
+        too. Orbit tested the rule on the storms of 2024. The detector did list storm drag as an orbit change: five
+        of the eight changes it listed for objects that cannot manoeuvre fell inside a G3 or stronger storm. But the
+        strongest storm of that year, the G5 of May 2024, drew the fewest listings, because the loss of height was
+        spread over several element sets, each under the listing floor; how long a storm lasted mattered more than
+        its G level. So no listed change during a storm does not mean the orbit was undisturbed. Where Orbit holds
+        no Kp value for part of a change's span, the row says the span was not checked. The test is on the
+        <a href="sources.html#storm-mark">Sources page</a>. A change measured across two days or more without an element set is labelled with that gap: it
         happened somewhere inside it. Quiet watched objects are counted, not named.</p>
       <p class="muted">For a geostationary satellite the row also says what the element sets show: the
         longitude before and after, and the drift, which is how many degrees of longitude a day it moves along the
@@ -99,10 +108,11 @@
     CC BY-NC 4.0, reformatted by Orbit, and rendezvous and proximity operations from the same report's
     (<a href="https://docs.google.com/spreadsheets/d/1pHzvC-zGjF34Jrd6TdmM4odTL_MinBBoS_ld9X3jsW4/">sheet</a>),
     CC BY-NC 4.0, dates read by Orbit. Satellite element sets from Space-Track.org, United States Space Command
-    (USSPACECOM), 18th Space Defense Squadron; orbit-change analysis is Orbit's own. Map: <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3-Clause,
+    (USSPACECOM), 18th Space Defense Squadron; orbit-change analysis is Orbit's own. Space weather: read from <a href="https://noisefloor.theintelligence.company/sun">Noisefloor</a> (The Intelligence Company), contract nf-swx/1; planetary K index, A index, F10.7 and GOES particle flux are NOAA Space Weather Prediction Center's. Map: <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3-Clause,
     <a href="vendor/maplibre-gl/LICENSE.txt">licence</a>), land from Natural Earth, detail from OpenFreeMap,
     &copy; OpenMapTiles, &copy; OpenStreetMap contributors. Publicly available information only.</p>
 </footer>
+<script src="swx.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

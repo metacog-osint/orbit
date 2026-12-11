@@ -301,11 +301,11 @@
       "name": "Noisefloor (The Intelligence Company's spectrum program): its space weather files, contract nf-swx/1 (current.json, days/, index.json)",
       "url": "https://noisefloor.theintelligence.company/data/swx/",
       "licence": "The suite's own program, published openly. Each value keeps its source's terms, listed in the file's own `sources` block: the planetary K index, A index, F10.7 and GOES particle flux are NOAA Space Weather Prediction Center's (US Government work; credit 'NOAA Space Weather Prediction Center', as the file gives it on 11 Dec 2026). Orbit did not read NOAA's terms itself: Noisefloor's register holds them.",
-      "use": "link",
+      "use": "ingest",
       "grade": "B2",
       "independence_group": "noaa-swpc",
       "commercial_ok": "unknown",
-      "note": "orbit-2.82 (11 Dec 2026): read by orbit/swx.py; no lane ingests it yet, so the use is 'link' until one does. Orbit never asks NOAA or any other space weather source. Grade is Orbit's call: Noisefloor's method is published and tested (B); the values are NOAA's own, some estimated until NOAA's observed value replaces them (2)."
+      "note": "orbit-2.82 (11 Dec 2026): read by orbit/swx.py; lane `swx` from the same version, one read of current.json a run, the index at most once a UTC day and at most three day files a run. The pages also read current.json from the reader's browser for the newest reading. Orbit never asks NOAA or any other space weather source. Grade is Orbit's call: Noisefloor's method is published and tested (B); the values are NOAA's own, some estimated until NOAA's observed value replaces them (2)."
     },
     {
       "id": "noaa-swpc-dgd-archive",

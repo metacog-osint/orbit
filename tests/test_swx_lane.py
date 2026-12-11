@@ -1,0 +1,273 @@
+"""The `swx` lane and what the pages get from it (orbit-2.82): one read of Noisefloor's space weather file a run,
+the stored Kp history, the storm mark on low-orbit changes, the launch-time reading, and the rule that none of it
+reaches the feed. Offline: Noisefloor's files are the fixtures of tests/test_swx.py."""
+import copy
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
+
+import test_orbit as base  # noqa: E402  (its stand-in for Space-Track drives the manoeuvre lane here too)
+from orbit import feed, notable, swx  # noqa: E402
+
+cli = base.cli  # tools/orbit.py, as tests/test_orbit.py loads it
+
+FIX = ROOT / "tests" / "fixtures"
+NOW = datetime(2026, 12, 11, 2, 30, tzinfo=timezone.utc)
+
+
+def load(name):
+    return json.loads((FIX / name).read_text(encoding="utf-8"))
+
+
+def day_doc(day):
+    """Noisefloor's day file for another UTC day: the fixture's shape with that day's own interval starts."""
+    doc = load("nf_swx_day_20261210.json")
+    doc["day"] = day
+    doc["complete"] = True
+    for r in doc["kp"]:
+        r["start"] = day + r["start"][10:]
+    return doc
+
+
+class Lane(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        shutil.copytree(ROOT / "doctrine", self.tmp / "doctrine")
+        self.calls, self.down, self.current = [], False, load("nf_swx_current_20261211.json")
+        self.now = [NOW]
+
+        def getter(url, timeout=60):
+            self.calls.append(url)
+            if self.down or not url.startswith(swx.BASE):
+                raise OSError("offline")
+            if url == swx.CURRENT_URL:
+                return json.dumps(self.current).encode()
+            if url == swx.INDEX_URL:
+                return (FIX / "nf_swx_index_20261211.json").read_bytes()
+            return json.dumps(day_doc(url.rsplit("/", 1)[1][:10])).encode()
+
+        self.getter = getter
+        self.patches = [mock.patch.object(cli, "ST_NOW", lambda: self.now[0]),
+                        mock.patch.object(cli.fetch, "now_utc", lambda: self.now[0].strftime("%Y-%m-%dT%H:%M:%SZ")),
+                        mock.patch.object(cli.spacetrack, "credentials", return_value=None)]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def run_lane(self):
+        self.calls.clear()
+        return cli.collect(self.tmp, getter=self.getter, header=lambda u: None, only=["swx"])
+
+    def swx_calls(self):
+        return [u for u in self.calls if u.startswith(swx.BASE)]
+
+    def history(self):
+        return json.loads((self.tmp / "data" / cli.SWX_HISTORY).read_text(encoding="utf-8"))
+
+    def test_one_read_of_the_file_and_the_block_the_pages_draw(self):
+        snap = self.run_lane()
+        self.assertEqual(snap["lanes"]["swx"]["status"], "ok")
+        b = snap["swx"]
+        self.assertEqual((b["contract"], b["current"], b["generated"]), ("nf-swx/1", True, "2026-12-11T01:53:23Z"))
+        self.assertEqual(b["valid_for_s"], 10800)
+        self.assertEqual(b["kp_3h"][-1], {"t": "2026-12-11T00:00:00Z", "kp": 1.67, "status": "estimated"})
+        self.assertTrue(all(r["status"] == "forecast" for r in b["kp_forecast"]))
+        self.assertEqual(b["ap"]["2026-12-09"], {"ap": 7.0, "status": "observed"})
+        self.assertEqual(b["particles"]["electrons_alert_pfu"], 1000)
+        self.assertEqual(b["windows"], [])  # a quiet week in the fixture: no interval at G1 or above
+        self.assertEqual(b["mark"]["min_g"], 3)
+        self.assertIn("NOAA", b["credit"])
+        self.assertEqual(self.swx_calls().count(swx.CURRENT_URL), 1)
+        self.assertEqual(snap["lanes"]["swx"]["fetches"][0]["url"], swx.CURRENT_URL)
+
+    def test_history_fill_is_capped_and_asked_once_a_day(self):
+        self.run_lane()
+        calls = self.swx_calls()
+        days = [u for u in calls if "/days/" in u]
+        self.assertEqual(calls.count(swx.INDEX_URL), 1)
+        self.assertLessEqual(len(days), swx.DAY_READS)
+        self.assertFalse(any("noaa.gov" in u for u in self.calls))  # Orbit asks NOAA nothing
+        self.assertEqual(self.history()["index_read"], "2026-12-11")
+        self.now[0] = NOW + timedelta(hours=1)
+        self.run_lane()
+        self.assertEqual(self.swx_calls(), [swx.CURRENT_URL])  # same UTC day: the index is not asked again
+
+    def test_history_is_kept_and_observed_values_win(self):
+        self.run_lane()
+        first = self.history()
+        t = "2026-12-04T00:00:00Z"
+        self.assertEqual(first["kp_3h"][t][1], "observed")
+        for r in self.current["indices"]["kp_3h"]:
+            if r["start"] == t:
+                r["kp"], r["kind"] = 8.0, "estimated"
+        self.current["indices"]["kp_3h"] = self.current["indices"]["kp_3h"][:9]  # a shorter file drops nothing held
+        self.now[0] = NOW + timedelta(hours=1)
+        self.run_lane()
+        again = self.history()
+        self.assertEqual(again["kp_3h"][t], first["kp_3h"][t])
+        self.assertGreaterEqual(len(again["kp_3h"]), len(first["kp_3h"]))
+
+    def test_a_failed_read_keeps_the_last_block_and_an_old_file_is_not_current(self):
+        good = self.run_lane()["swx"]
+        self.down = True
+        self.now[0] = NOW + timedelta(hours=6)
+        snap = self.run_lane()
+        self.assertEqual(snap["lanes"]["swx"]["status"], "failed")
+        self.assertTrue(snap["lanes"]["swx"]["from_previous"])
+        self.assertEqual(snap["swx"]["generated"], good["generated"])  # the page reads its age and says "no current reading"
+        self.down = False
+        snap = self.run_lane()  # Noisefloor's file itself is now six hours old
+        self.assertEqual(snap["lanes"]["swx"]["status"], "ok")
+        self.assertFalse(snap["swx"]["current"])
+        self.assertEqual(len(snap["swx"]["kp_3h"]), len(good["kp_3h"]))  # past values stay
+
+    def test_a_file_that_is_not_the_contract_fails_the_lane(self):
+        self.current = {"contract": "something-else/1"}
+        snap = self.run_lane()
+        self.assertEqual(snap["lanes"]["swx"]["status"], "failed")
+        self.assertEqual(snap["swx"], {})
+
+    def test_launch_time_reading(self):
+        rows = swx.kp_rows(self.current["indices"]["kp_3h"])
+        got = swx.launch_readings([{"launch_tag": "2026-200", "time": "2026-12-10T22:15:00Z"},
+                                   {"launch_tag": "2026-199", "time": None, "date": "2026-12-09"},
+                                   {"launch_tag": "2026-150", "time": "2026-10-01T00:00:00Z"}], rows)
+        self.assertEqual(list(got), ["2026-200"])  # no time, or no Kp held for it: no reading, never a zero
+        self.assertEqual(got["2026-200"]["t"], "2026-12-10T21:00:00Z")
+        self.assertEqual(got["2026-200"]["g"], 0)
+
+
+class Tolerant(unittest.TestCase):
+    """Fields asked of Noisefloor and not in the file yet (ideas for the contract): read when present, in the shapes
+    the contract's other series use, and absent without error."""
+
+    def test_daily_ap_and_a_flux_series(self):
+        doc = load("nf_swx_current_20261211.json")
+        doc["indices"]["ap"]["daily"] = [{"day": "2026-12-07", "ap": 4}, {"day": "2026-12-12", "ap": 9, "kind": "forecast"}]
+        doc["particles"]["electrons_2mev_series"] = [{"time": "2026-12-11T00:00:00Z", "pfu": 400.5},
+                                                     {"time": "2026-12-10T23:00:00Z", "pfu": 380.0}]
+        r = swx.read_current(doc, NOW)
+        self.assertEqual(r["ap"]["2026-12-07"], {"ap": 4.0, "status": "observed"})
+        self.assertNotIn("2026-12-12", r["ap"])
+        self.assertEqual(r["particles"]["electrons_2mev"]["series"],
+                         [["2026-12-10T23:00:00Z", 380.0], ["2026-12-11T00:00:00Z", 400.5]])
+        self.assertEqual(r["particles"]["protons_10mev"]["series"], [])
+        day = load("nf_swx_day_20261210.json")
+        day["ap"] = 6
+        self.assertEqual(swx.read_day(day)["ap"], {"2026-12-10": {"ap": 6.0, "status": "estimated"}})
+
+
+def storm_rows():
+    """A week of Kp with a G4 storm on 9 December 2026 (synthetic values, to drive the mark)."""
+    rows, t = [], datetime(2026, 12, 4, tzinfo=timezone.utc)
+    while t < datetime(2026, 12, 11, 3, tzinfo=timezone.utc):
+        storm = datetime(2026, 12, 9, 6, tzinfo=timezone.utc) <= t < datetime(2026, 12, 9, 18, tzinfo=timezone.utc)
+        rows.append({"t": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "kp": 8.0 if storm else 2.0, "status": "observed"})
+        t += timedelta(hours=3)
+    return rows
+
+
+class PageOnly(unittest.TestCase):
+    """The storm mark and the launch reading are on the pages and in the snapshot. The feed and notable.json carry
+    neither: both are byte for byte the same with and without them."""
+
+    def test_feed_and_notable_are_unchanged_by_the_mark(self):
+        lane = base.ManeuverLane("test_held_lane_stays_off_the_snapshot")
+        lane.setUp()
+        try:
+            snap = lane.run_lane()
+            events = snap["maneuvers"]["events"]
+            self.assertTrue(events)
+            for e in events:  # place the synthetic changes in low orbit, inside the storm
+                e["regime"] = "LEO"
+                e["from"], e["to"] = "2026-12-09T08:00:00Z", "2026-12-09T20:00:00Z"
+            snap["launches"] = [{"launch_tag": "2026-200", "time": "2026-12-09T07:00:00Z", "date": "2026-12-09"}]
+            plain = copy.deepcopy(snap)
+            store = swx.merge_history({}, {"kp_3h": storm_rows(), "ap": {}, "f107": {}})
+            data = lane.tmp / "data"
+            (data / "state").mkdir(parents=True, exist_ok=True)
+            (data / cli.SWX_HISTORY).write_text(json.dumps(store), encoding="utf-8")
+            snap["swx"] = {"contract": "nf-swx/1"}
+            cli._space_environment(data, snap)
+            self.assertTrue(all(e["storm"]["g"] == 4 and e["storm_checked"] for e in events))
+            self.assertEqual(snap["swx"]["mark"]["marked"], len(events))
+            self.assertEqual(snap["swx"]["launches"]["2026-200"]["g"], 4)
+
+            def out(s):
+                return (json.dumps(feed.build_feed(s), sort_keys=True),
+                        json.dumps(notable.public(s, cli._roles(ROOT), feed.SITE), sort_keys=True))
+            self.assertEqual(out(snap), out(plain))
+            self.assertNotIn("storm", out(snap)[0])
+        finally:
+            lane.tearDown()
+
+    def test_no_history_marks_nothing_and_says_not_checked(self):
+        events = [{"regime": "LEO", "from": "2026-12-09T08:00:00Z", "to": "2026-12-09T20:00:00Z"},
+                  {"regime": "GEO", "from": "2026-12-09T08:00:00Z", "to": "2026-12-09T20:00:00Z"}]
+        snap = {"maneuvers": {"events": events}, "swx": {}}
+        with tempfile.TemporaryDirectory() as d:
+            cli._space_environment(Path(d), snap)
+        self.assertEqual(events[0], {**events[0], "storm_checked": False})
+        self.assertNotIn("storm", events[0])
+        self.assertNotIn("storm_checked", events[1])  # drag does not reach GEO: never marked, never "checked"
+        self.assertEqual(snap["swx"], {})
+
+
+class Pages(unittest.TestCase):
+    def read(self, name):
+        return (ROOT / "site_src" / name).read_text(encoding="utf-8")
+
+    def test_panels_script_and_credit(self):
+        for page, mount in (("reentries.html", 'id="swx-reentry"'), ("geo.html", 'id="swx-geo"')):
+            html = self.read(page)
+            self.assertIn(mount, html)
+            self.assertIn('src="swx.js"', html)
+        for page in ("reentries.html", "changes.html", "launches.html", "geo.html", "sources.html"):
+            html = " ".join(self.read(page).split())
+            self.assertIn("Space weather: read from", html)
+            self.assertIn("NOAA Space Weather Prediction Center's", html)
+        for page in ("reentries.html", "changes.html", "launches.html"):  # swx.js loads before app.js hands it the snapshot
+            html = self.read(page)
+            self.assertLess(html.index('src="swx.js"'), html.index('src="app.js"'))
+
+    def test_the_browser_may_read_noisefloor_and_nothing_else_new(self):
+        csp = self.read("_headers")
+        self.assertIn("connect-src 'self' https://cop.theintelligence.company https://noisefloor.theintelligence.company ", csp)
+        js = self.read("swx.js")
+        self.assertIn("https://noisefloor.theintelligence.company/data/swx/current.json", js)
+        self.assertNotIn("noaa.gov", js)
+        self.assertNotIn(' style="', js)
+        self.assertNotIn("innerHTML", js)
+
+    def test_wording(self):
+        changes, sources, geo = (" ".join(self.read(p).split()) for p in ("changes.html", "sources.html", "geo.html"))
+        app, js = self.read("app.js"), self.read("swx.js")
+        self.assertIn('"During a G" + e.storm.g + " storm', app)
+        self.assertIn("not given as the cause", app)
+        self.assertIn("Storm span not checked", app)
+        self.assertIn("the G5 of May 2024, drew the fewest listings", changes)
+        self.assertIn("how long a storm lasted mattered more than its G level", changes)
+        self.assertIn("The strongest storm drew the fewest listings", sources)
+        self.assertIn("A storm's length mattered more than its G level", sources)
+        self.assertIn("Orbit attributes no effect to any satellite", geo)
+        self.assertIn("No current reading", js)
+        for text in (app, js, changes, sources, geo):  # the reading is never given as a cause
+            for bad in ("caused by the storm", "because of the storm", "due to the storm", "explains the change"):
+                self.assertNotIn(bad, text)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -69,6 +69,10 @@
       <p class="muted">Orbits are GCAT's (perigee x apogee, inclination), one line for payloads that share one.
         "Paths on the globe" draws the payloads CelesTrak has element sets for. The launch itself (its time, pad,
         vehicle and the closures around it) is on Launch, under the same GCAT tag.</p>
+      <p class="muted">"Kp at launch" is the planetary K index, a 0 to 9 measure of how disturbed the Earth's
+        magnetic field was, for the 3-hour interval that holds the launch time; NOAA's geomagnetic storm scale
+        starts at Kp 5 (G1). The values are NOAA's, read from Noisefloor. A fact on the record, not a judgment
+        about the launch.</p>
       </details>
     </div>
     <div class="tbl-wrap" id="launch-table"></div>
@@ -120,10 +124,11 @@
     CC BY-NC 4.0, reformatted by Orbit, and rendezvous and proximity operations from the same report's
     (<a href="https://docs.google.com/spreadsheets/d/1pHzvC-zGjF34Jrd6TdmM4odTL_MinBBoS_ld9X3jsW4/">sheet</a>),
     CC BY-NC 4.0, dates read by Orbit. Satellite element sets from Space-Track.org, United States Space Command
-    (USSPACECOM), 18th Space Defense Squadron; orbit-change analysis is Orbit's own. Payload element sets from CelesTrak (18th Space Defense Squadron data);
+    (USSPACECOM), 18th Space Defense Squadron; orbit-change analysis is Orbit's own. Space weather: read from <a href="https://noisefloor.theintelligence.company/sun">Noisefloor</a> (The Intelligence Company), contract nf-swx/1; planetary K index, A index, F10.7 and GOES particle flux are NOAA Space Weather Prediction Center's. Payload element sets from CelesTrak (18th Space Defense Squadron data);
     globe by <a href="https://cesium.com/platform/cesiumjs/">CesiumJS</a>, positions by satellite.js. Publicly available
     information only.</p>
 </footer>
+<script src="swx.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

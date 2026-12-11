@@ -414,3 +414,44 @@ table.folded tr.more { display: none; }
 /* Sources page: worked examples (orbit/examples.py), one rule each. */
 .how-item h3 { font-size: 1rem; margin: 1rem 0 0.3rem; }
 .how-item .how-worked { border-left: 3px solid var(--line, #444); padding-left: 0.6rem; }
+
+/* The space environment panels (swx.js, orbit-2.82). Bars under storm level are the neutral grey and bars at G1 or
+   above the warning colour; the pair passes the dataviz validator's separation checks on both panels (the grey is
+   neutral by design). The G level is also written over each storm's peak, so colour is never the only sign. */
+.swx-chart-wrap { position: relative; }
+.swx-chart { display: block; max-width: 100%; height: auto; }
+.swx-chart text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+.swx-chart .swx-title { fill: var(--text); font-size: 12px; font-weight: 600; }
+.swx-chart .swx-lab { fill: var(--text); }
+.swx-chart .swx-lab.strong { font-weight: 700; }
+.swx-grid { stroke: var(--border); stroke-width: 1; opacity: 0.6; }
+.swx-axis { stroke: var(--muted); stroke-width: 1; }
+.swx-nowline { stroke: var(--text); stroke-width: 1; stroke-dasharray: 2 3; }
+.swx-thresh { stroke: var(--warn); stroke-width: 1; stroke-dasharray: 5 3; }
+.swx-cross { stroke: var(--text); stroke-width: 1; opacity: 0.5; pointer-events: none; }
+.swx-kp { fill: var(--g-other); }
+.swx-kp.storm { fill: var(--warn); }
+.swx-kp.est { opacity: 0.6; }
+.swx-kp.fc { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; }
+.swx-kp.fc.storm { stroke: var(--warn); }
+.swx-ap { fill: var(--g-other); }
+.swx-ap.est { opacity: 0.6; }
+.swx-f107 { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; }
+.swx-f107-dot { fill: var(--muted); stroke: var(--panel); stroke-width: 2; }
+.swx-tipspan { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; opacity: 0.55; }
+.swx-tipdot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+.swx-tip { position: absolute; z-index: 2; width: 250px; padding: 6px 8px; background: var(--panel); color: var(--text);
+  border: 1px solid var(--border); border-radius: 4px; font-size: 0.78rem; pointer-events: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
+.swx-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; }
+.swx-key-item { display: inline-flex; align-items: center; gap: 5px; }
+.swx-k { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--g-other); }
+.swx-k.storm { background: var(--warn); }
+.swx-k.est { opacity: 0.6; }
+.swx-k.fc { background: none; border: 1px dashed var(--muted); }
+.swx-stale { border-left: 3px solid var(--warn); background: var(--warn-bg); padding: 6px 10px; border-radius: 4px; }
+.swx-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 0 0 10px; }
+.swx-tile { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
+.swx-tile-h { font-size: 0.85rem; font-weight: 600; }
+.swx-tile-v { font-size: 1.5rem; font-weight: 600; line-height: 1.3; }
+.swx-flux { margin-top: 6px; width: 100%; }
+.storm-note { border-left: 2px solid var(--warn); padding-left: 6px; margin-top: 2px; max-width: 30rem; }
