@@ -1,6 +1,6 @@
 """The `swx` lane and what the pages get from it (orbit-2.82): one read of Noisefloor's space weather file a run,
-the stored Kp history, the storm mark on low-orbit changes, the launch-time reading, and the rule that none of it
-reaches the feed. Offline: Noisefloor's files are the fixtures of tests/test_swx.py."""
+the stored Kp history, the storm mark on low-orbit changes, the launch-time reading, and what the feed carries of
+them (orbit-2.84). Offline: Noisefloor's files are the fixtures of tests/test_swx.py."""
 import copy
 import json
 import shutil
@@ -183,11 +183,11 @@ def storm_rows():
     return rows
 
 
-class PageOnly(unittest.TestCase):
-    """The storm mark and the launch reading are on the pages and in the snapshot. The feed and notable.json carry
-    neither: both are byte for byte the same with and without them."""
+class InTheFeed(unittest.TestCase):
+    """orbit-2.84: the storm mark and the launch reading are in the feed's summaries and measures, and change nothing
+    else there. notable.json carries neither."""
 
-    def test_feed_and_notable_are_unchanged_by_the_mark(self):
+    def test_the_mark_adds_a_sentence_and_measures_and_nothing_else(self):
         lane = base.ManeuverLane("test_held_lane_stays_off_the_snapshot")
         lane.setUp()
         try:
@@ -209,13 +209,49 @@ class PageOnly(unittest.TestCase):
             self.assertEqual(snap["swx"]["mark"]["marked"], len(events))
             self.assertEqual(snap["swx"]["launches"]["2026-200"]["g"], 4)
 
-            def out(s):
-                return (json.dumps(feed.build_feed(s), sort_keys=True),
-                        json.dumps(notable.public(s, cli._roles(ROOT), feed.SITE), sort_keys=True))
-            self.assertEqual(out(snap), out(plain))
-            self.assertNotIn("storm", out(snap)[0])
+            def note(s):
+                return json.dumps(notable.public(s, cli._roles(ROOT), feed.SITE), sort_keys=True)
+            self.assertEqual(note(snap), note(plain))
+            a, b = feed.build_feed(snap), feed.build_feed(plain)
+            self.assertEqual(len(a["features"]), len(b["features"]))
+            seen = 0
+            for fa, fb in zip(a["features"], b["features"]):
+                pa, pb = fa["properties"], fb["properties"]
+                self.assertEqual({k for k in pa if pa[k] != pb[k]} - {"summary", "measures"}, set())
+                if pa["id"].startswith("orbit:maneuver:"):
+                    seen += 1
+                    self.assertTrue(pa["measures"]["storm_checked"])
+                    self.assertEqual(pa["measures"]["storm"], {
+                        "g_level": 4, "kp_max": 8.0, "from": "2026-12-09T06:00:00Z", "to": "2026-12-09T18:00:00Z",
+                        "estimated": False, "kp_source": "noaa-swpc"})
+                    self.assertIn("during a G3 or stronger geomagnetic storm", pa["summary"])
+                    self.assertIn("not given as the cause", pa["summary"])
+                    self.assertNotIn("storm", pb["summary"])
+                    self.assertEqual([s["id"] for s in pa["sources"]], [s["id"] for s in pb["sources"]])
+            self.assertEqual(seen, len(events))
+            self.assertIn("Planetary Kp index: NOAA", a["attribution"])
+            self.assertNotIn("Kp", b["attribution"])
+            self.assertNotIn("GFZ", a["attribution"])
         finally:
             lane.tearDown()
+
+    def test_words_for_each_case(self):
+        self.assertEqual(feed._storm({"regime": "GEO"}), ("", {}))
+        self.assertEqual(feed._storm({"storm_checked": True}), ("", {"storm_checked": True}))
+        text, m = feed._storm({"storm_checked": False})
+        self.assertIn("was not checked", text)
+        self.assertEqual(m, {"storm_checked": False})
+        text, m = feed._storm({"storm_checked": True, "storm": {
+            "g": 3, "kp_max": 7.0, "from": "2026-11-20T00:00:00Z", "to": "2026-11-20T06:00:00Z", "estimated": True, "gfz": True}})
+        self.assertIn("GFZ Helmholtz Centre for Geosciences", text)
+        self.assertEqual((m["storm"]["kp_source"], m["storm"]["estimated"]), ("gfz-kp", True))
+        at = {"t": "2026-12-09T06:00:00Z", "kp": 2.33, "status": "observed", "g": 0}
+        text, m = feed._launch_kp(at)
+        self.assertIn("was 2.33, below NOAA's first storm level, G1", text)
+        self.assertEqual(m, {"kp_at_launch": 2.33, "g_level_at_launch": 0, "kp_source": "noaa-swpc"})
+        self.assertEqual(feed._launch_kp({**at, "status": "nowcast", "source": "gfz"})[1]["kp_source"], "gfz-kp")
+        self.assertEqual(feed._launch_kp({**at, "status": "estimated"}), ("", {}))  # the observed value follows
+        self.assertEqual(feed._launch_kp(None), ("", {}))
 
     def test_no_history_marks_nothing_and_says_not_checked(self):
         events = [{"regime": "LEO", "from": "2026-12-09T08:00:00Z", "to": "2026-12-09T20:00:00Z"},

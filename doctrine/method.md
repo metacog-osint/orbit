@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.83`, 16 Dec 2026)
+# Orbit method (`orbit-2.84`, 16 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -27,7 +27,7 @@ history" below). Orbit makes no warnings.
 | `counterspace` (`orbit-2.3`) | Secure World Foundation, "History of ASAT Testing in Space" sheet (Global Counterspace Capabilities 2026, CC BY-NC 4.0), CSV export | Every anti-satellite test in space SWF lists since 1959, with debris created, re-entered and still on orbit; tests new since Orbit's last reading |
 | `decay` (`orbit-2.13`) | Space-Track.org TIP messages (USSPACECOM, 18th Space Defense Squadron), class `tip` | The newest reentry prediction for each object messaged in the last 5 days: predicted time, window, the object's place at that time, next report |
 | `rpo` (`orbit-2.7`, matching `orbit-2.16`) | Secure World Foundation, "History of Robotic Rendezvous and Proximity Operations in Space" sheet (same report, CC BY-NC 4.0), CSV export of three data tabs and the About tab | Every rendezvous and proximity operation SWF lists (Commercial/Civil, Military/Intelligence, Planned), in SWF's words, with Orbit's reading of each date and GCAT matches |
-| `swx` (`orbit-2.82`) | Noisefloor, the suite's spectrum program: its published space weather file, contract `nf-swx/1` (the values are NOAA Space Weather Prediction Center's) | Kp, Ap and F10.7 into a stored history, the reading as it stands, GOES particle flux; storm windows and the storm mark on low-orbit changes (pages only, not in the feed) |
+| `swx` (`orbit-2.82`) | Noisefloor, the suite's spectrum program: its published space weather file, contract `nf-swx/1` (the values are NOAA Space Weather Prediction Center's) | Kp, Ap and F10.7 into a stored history, the reading as it stands, GOES particle flux; storm windows and the storm mark on low-orbit changes (on the pages; in the feed's items from `orbit-2.84`) |
 
 GCAT republishes about once a day, at no fixed time (file headers seen 13 Nov 2026 00:21 UTC and 15 Nov 10:18
 UTC), so a run reads it within six hours of an update. A run asks each file's Last-Modified date first and downloads
@@ -1851,9 +1851,8 @@ replaces them). Code: `orbit/swx.py`, lane `swx` in `tools/orbit.py`, `site_src/
 8. **Launches.** Each launch of the last 7 days that GCAT gives a time for shows the Kp, and NOAA's G level, of the
    3-hour interval that holds that time, from the stored history; a launch dated to the day only, or one whose
    interval the history lacks, says there is no reading.
-9. **Page only.** The mark and the launch reading are in the snapshot and on the pages. The feed
-   (`/data/feed.geojson`) and `/data/notable.json` carry neither; a test holds the feed byte for byte the same
-   with and without them.
+9. **Where they show.** The mark and the launch reading are in the snapshot and on the pages, and from `orbit-2.84`
+   in the feed's items (below). `/data/notable.json` carries neither.
 
 Tests: `tests/test_swx.py`, `tests/test_swx_lane.py`, `tools/storm_test.py`.
 
@@ -1879,3 +1878,18 @@ Corrections to how Orbit reads Noisefloor's file (the section above), and one ad
    0.67, and none of the 51 fell on a different G level; an interval near a level could.
 
 Tests: `tests/test_swx.py` (a cut of the live files of 16 Dec 2026), `tests/test_swx_lane.py`.
+
+## The storm mark and the launch's Kp in the feed (`orbit-2.84`, 16 Dec 2026)
+1. **Orbit changes** (`orbit:maneuver:*`, low orbit only). `measures.storm_checked` says whether Orbit's Kp history
+   covers the change's whole span. When the change falls during a G3 or stronger storm or the 24 hours after one,
+   `measures.storm` gives `g_level`, `kp_max`, `from`, `to`, `estimated` and `kp_source`, and the summary says so in
+   one sentence: when, and not the cause. A span that was not checked says that, never "no storm". Changes in other
+   regimes carry neither field.
+2. **What was cataloged from a launch** (`orbit:launch:*`). `measures.kp_at_launch`, `g_level_at_launch` and
+   `kp_source` give the Kp of the 3 hours that hold the launch's time, with one sentence. A launch dated to the day
+   only, one with no Kp held, and one whose value is still NOAA's first estimate carry none of the three.
+3. **`kp_source`** is `noaa-swpc` or `gfz-kp`. The credit is in the sentence and the feed's `attribution`. An item's
+   `sources` stay the sources of the orbit record: a Kp value does not corroborate an orbit change or a launch.
+4. **Nothing else moves.** Tier, title, id, dates and requirements are the same with and without the reading.
+
+Tests: `tests/test_swx_lane.py` (`InTheFeed`).
