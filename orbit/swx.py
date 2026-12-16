@@ -371,7 +371,8 @@ def gap_days(store: dict | None, now: datetime, days: int = SNAPSHOT_DAYS) -> li
 def snapshot_block(reading: dict, store: dict, now: datetime, days: int = SNAPSHOT_DAYS) -> dict:
     """What Orbit's snapshot carries of a reading and the stored history: the reading itself (G level, particles,
     forecast, Noisefloor's own line on spacecraft, its sources), the last `days` days of Kp with the storm windows
-    in them, and the Ap and F10.7 of those days. The page draws from this; nothing here reaches the feed."""
+    in them, and the Ap and F10.7 of those days. The page draws from this. Of it, the feed takes only the Kp at a
+    launch's time (orbit-2.84)."""
     since = now - timedelta(days=days)
     first = since.strftime("%Y-%m-%d")
     rows = history_rows(store, since)

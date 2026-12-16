@@ -34,10 +34,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 
-from orbit import maneuver, names, notable  # noqa: E402
+from orbit import maneuver, names, notable, swx  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.83"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.84"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -150,7 +150,44 @@ def _orbit_groups(pls: list[dict]) -> tuple[list[str], int]:
     return out, without
 
 
-def _launch_item(x: dict, generated: str, accessed: str) -> dict | None:
+def _kp_credit(gfz: bool) -> str:
+    """Whose Kp a sentence rests on. It goes in the text and the feed's attribution, never in an item's `sources`:
+    those are the sources of the orbit record, and a Kp value does not corroborate one (orbit-2.84)."""
+    return ("GFZ Helmholtz Centre for Geosciences" if gfz else "NOAA Space Weather Prediction Center") + ", read from Noisefloor"
+
+
+def _launch_kp(at: dict | None) -> tuple[str, dict]:
+    """(sentence, measures) for the Kp of the 3 hours that hold a launch's time (orbit-2.84). Nothing for a launch
+    with no reading, or while NOAA's value is still its first estimate: the observed one follows within hours."""
+    if not at or at.get("status") == "estimated":
+        return "", {}
+    gfz, g = at.get("source") == "gfz", at["g"]
+    level = f"NOAA storm level G{g}" if g else "below NOAA's first storm level, G1"
+    return (f" In the 3 hours from {at['t'][:16].replace('T', ' ')} UTC that hold the launch time, the planetary Kp index "
+            f"was {at['kp']:g}, {level} (Kp: {_kp_credit(gfz)}); a fact about the time, not about the launch."), {
+        "kp_at_launch": at["kp"], "g_level_at_launch": g, "kp_source": "gfz-kp" if gfz else "noaa-swpc"}
+
+
+def _storm(e: dict) -> tuple[str, dict]:
+    """(sentence, measures) for the storm mark of a low-orbit change (orbit/swx.py; in the feed from orbit-2.84). The
+    mark says when, not why. A change outside low orbit carries nothing; a low-orbit one whose span the Kp history
+    does not cover says it was not checked, never "no storm"."""
+    if "storm_checked" not in e:
+        return "", {}
+    s, t = e.get("storm"), lambda x: x[:16].replace("T", " ")
+    if not s:
+        return ("" if e["storm_checked"] else " Whether it fell during a geomagnetic storm was not checked: Orbit holds "
+                "no Kp value for part of its span."), {"storm_checked": e["storm_checked"]}
+    gfz = bool(s.get("gfz"))
+    return (f" It fell during a G{swx.MARK_G} or stronger geomagnetic storm or the {swx.TAIL_H} hours after one: NOAA level "
+            f"G{s['g']}, Kp up to {s['kp_max']:g}, {t(s['from'])} to {t(s['to'])} UTC (Kp: {_kp_credit(gfz)}). A storm "
+            "raises drag on low orbits; this says when, and is not given as the cause."), {
+        "storm_checked": e["storm_checked"],
+        "storm": {"g_level": s["g"], "kp_max": s["kp_max"], "from": s["from"], "to": s["to"],
+                  "estimated": bool(s.get("estimated")), "kp_source": "gfz-kp" if gfz else "noaa-swpc"}}
+
+
+def _launch_item(x: dict, generated: str, accessed: str, at: dict | None = None) -> dict | None:
     """What GCAT has cataloged from one launch (orbit-2.74): its payloads, their owners and orbits, off-map. The
     launch itself (time, pad, vehicle, closures) is Launch's item; this one names it only to say where the objects
     came from, and links Launch's record. None until GCAT lists a payload from the launch."""
@@ -178,6 +215,7 @@ def _launch_item(x: dict, generated: str, accessed: str) -> dict | None:
     if len(pls) < n:
         orbit_text += f" Orbits are read for the first {len(pls)} of {n}."
     outcome = "" if x["outcome"] == "success" else f" GCAT gives the launch's outcome as {x['outcome']}."
+    kp_text, kp_measures = _launch_kp(at)
     props = {
         **_base(generated),
         "id": f"orbit:launch:{tag.lower().replace(' ', '-')}",
@@ -188,7 +226,7 @@ def _launch_item(x: dict, generated: str, accessed: str) -> dict | None:
         "title": (f"In orbit from launch {tag} ({label}): {n} payload{'s' if n != 1 else ''}, "
                   f"owner{'s' if len(states) != 1 else ''} {', '.join(states[:6])}{' and more' if len(states) > 6 else ''}"),
         "summary": (f"GCAT has cataloged {n} payload{'s' if n != 1 else ''} from launch {tag} ({x['vehicle']}, {label}, "
-                    f"{x['date']}): {names}.{orbit_text}{outcome} The launch itself (its time, pad, vehicle and "
+                    f"{x['date']}): {names}.{orbit_text}{outcome}{kp_text} The launch itself (its time, pad, vehicle and "
                     f"closures) is on the suite's Launch program: {launch_record(tag)}"),
         "data_as_of": accessed,
         "countries": _countries(*(p.get("country") for p in pls)),   # the payloads' owners, named
@@ -196,7 +234,7 @@ def _launch_item(x: dict, generated: str, accessed: str) -> dict | None:
         "requirement_ids": ["OR-PIR-2"],
         "coverage_fraction": 1.0,
         "precision_class": "none",
-        "measures": {"payloads_cataloged": n, "gcat_tag": tag, "owner_states": states},
+        "measures": {"payloads_cataloged": n, "gcat_tag": tag, "owner_states": states, **kp_measures},
         "visual": {"type": "table", "url": f"{SITE}/launches#launch-{tag.replace(' ', '-')}"},
         "sources": [{**SRC_GCAT, "accessed_at": accessed}],
     }
@@ -476,6 +514,7 @@ def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str, eid:
             when += f"; the change as measured spans {t(e['from'])} to {t(e['to'])} UTC"
     else:
         when = f"between {t(e['from'])} and {t(e['to'])} UTC"
+    storm_text, storm_measures = _storm(e)
     g = e.get("geo")
     geo_text = (f" Geostationary longitude {_lon(g['lon_before'])} before and {_lon(g['lon_after'])} after, drift "
                 f"{g['drift_before']:+.3f} to {g['drift_after']:+.3f} deg/day." if g else "")
@@ -511,7 +550,7 @@ def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str, eid:
                     f"about {e['dv_ms']:g} m/s, mostly {e['dominant']}, semi-major axis {e['da_km']:+g} km"
                     + (f" (about {e['dv_sma_ms']:g} m/s from that change alone)" if e.get("dv_sma_ms") is not None else "")
                     + ", "
-                    f"inclination {e['di_deg']:+g} deg, {when}.{geo_text} A listed change means the object's "
+                    f"inclination {e['di_deg']:+g} deg, {when}.{geo_text}{storm_text} A listed change means the object's "
                     "published orbit moved more than its element sets usually move; it is not a confirmed manoeuvre, "
                     "a statement of intent or a warning. Velocities are differences between published orbits, not "
                     "burn records. " + attribution),
@@ -522,7 +561,7 @@ def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str, eid:
         "precision_class": "none",
         "measures": {"dv_ms": e["dv_ms"], "da_km": e["da_km"], "di_deg": e["di_deg"],
                      **({"dv_sma_ms": e["dv_sma_ms"]} if e.get("dv_sma_ms") is not None else {}),
-                     **({"gap_hours": gap["hours"]} if gap else {}),
+                     **({"gap_hours": gap["hours"]} if gap else {}), **storm_measures,
                      **({"lon_before_deg": g["lon_before"], "lon_after_deg": g["lon_after"],
                          "drift_before_deg_day": g["drift_before"], "drift_after_deg_day": g["drift_after"]} if g else {}),
                      **({"alt_after_km": g["alt_km_after"]} if g and "alt_km_after" in g else {})},
@@ -805,8 +844,9 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
     features = []
 
     launch_since = (now - timedelta(days=LAUNCH_DAYS)).date().isoformat()
+    at_launch = (snap.get("swx") or {}).get("launches") or {}
     for x in snap.get("launches") or []:
-        if x["date"] >= launch_since and (item := _launch_item(x, generated, cat_at)):
+        if x["date"] >= launch_since and (item := _launch_item(x, generated, cat_at, at_launch.get(x["launch_tag"]))):
             features.append(item)
 
     re_since = (now - timedelta(days=REENTRY_DAYS)).date().isoformat()
@@ -831,6 +871,13 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
         features.append(_maneuver_item(e, generated, man.get("read_at") or generated, man["attribution"], eid))
     credit = (". Satellite element sets from Space-Track.org, United States Space Command (USSPACECOM), 18th Space "
               "Defense Squadron; orbit-change analysis is Orbit's own" if man.get("events") else "")  # disclaimer section 4
+    kp_used = {src for f in features if (m := f["properties"].get("measures") or {})
+               for src in (m.get("kp_source"), (m.get("storm") or {}).get("kp_source")) if src}
+    if "noaa-swpc" in kp_used:
+        credit += ". Planetary Kp index: NOAA Space Weather Prediction Center, read from Noisefloor"
+    if "gfz-kp" in kp_used:
+        credit += (". Kp where NOAA's is not held: GFZ Helmholtz Centre for Geosciences, Matzka et al., 2021, "
+                   "https://doi.org/10.1029/2020SW002641, CC BY 4.0, read from Noisefloor")
     imaged = imaging_features(imaging_doc, generated)
     features += imaged
     if imaged:

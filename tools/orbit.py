@@ -615,8 +615,8 @@ def _space_environment(data_dir: Path, snap: dict) -> None:
     """End of every collect (orbit-2.82, orbit/swx.py): from Orbit's stored Kp history, mark each listed orbit change
     in low orbit that falls inside the drag span of a G3 or stronger storm (`storm`; `storm_checked` says whether the
     history covers the change's whole span), and note the Kp interval that holds each recent launch's time. No
-    request. With no history, no change is marked and every low-orbit change reads as not checked. Page only: the
-    feed and notable.json take neither field."""
+    request. With no history, no change is marked and every low-orbit change reads as not checked. The feed's items
+    carry both from orbit-2.84 (orbit/feed.py); notable.json carries neither."""
     path = data_dir / SWX_HISTORY
     try:
         store = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
