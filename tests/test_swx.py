@@ -1,6 +1,7 @@
 """The space weather reader (orbit/swx.py): Noisefloor's contract nf-swx/1, storm windows and the storm mark.
 
-Fixtures: `nf_swx_*` are the contract as Noisefloor's own writer builds it from NOAA's files of 11 Dec 2026;
+Fixtures: `nf_swx_*` of 11 Dec 2026 are the contract as Noisefloor's own writer builds it from NOAA's files, those of 16 Dec
+are cut from the live files (the Kp in the history file: GFZ Helmholtz Centre for Geosciences, CC BY 4.0);
 `noaa_dgd_2024Q*.txt` are NOAA SWPC's archived Daily Geomagnetic Data for April to December 2024 (US Government
 work). The back test on stored Space-Track sets runs only where the case file is present (never committed)."""
 import json
@@ -96,6 +97,77 @@ class Reader(unittest.TestCase):
         self.assertNotIn("2026-12-10", need)  # held in full
         self.assertNotIn("2026-12-11", need)  # today comes from current.json
         self.assertEqual(need, sorted(need, reverse=True))
+
+
+class LiveCut(unittest.TestCase):
+    """orbit-2.83, on a cut of Noisefloor's live files of 16 Dec 2026 (indices, scales, particles, two source rows;
+    GFZ's days from November)."""
+    NOW = datetime(2026, 12, 16, 10, 50, tzinfo=timezone.utc)
+
+    def setUp(self):
+        self.doc = load("nf_swx_current_20261216.json")
+        self.hist = load("nf_swx_history_20261216.json")
+
+    def test_each_particle_names_its_own_satellite(self):
+        p = swx.read_current(self.doc, self.NOW)["particles"]
+        self.assertEqual((p["electrons_2mev"]["satellite"], p["protons_10mev"]["satellite"]), ("GOES-19", "GOES-18"))
+        self.assertEqual(p["electrons_2mev"]["satellites"], ["GOES-19"])
+        del self.doc["particles"]["electrons_satellite"]  # an older file: the one key it had
+        self.assertEqual(swx.read_current(self.doc, self.NOW)["particles"]["electrons_2mev"]["satellite"], "GOES-18")
+
+    def test_the_hourly_series_is_read_for_both_particles(self):
+        p = swx.read_current(self.doc, self.NOW)["particles"]
+        e, pr = p["electrons_2mev"]["series"], p["protons_10mev"]["series"]
+        self.assertEqual((len(e), len(pr)), (169, 169))
+        self.assertEqual((e[0], pr[0]), (["2026-12-09T10:00:00Z", 2750.0], ["2026-12-09T10:00:00Z", 0.336]))
+        self.doc["particles"]["series"][5]["electrons_2mev_max"] = None  # an hour with no value is left out, never 0
+        e = swx.read_current(self.doc, self.NOW)["particles"]["electrons_2mev"]["series"]
+        self.assertEqual(len(e), 168)
+
+    def test_daily_ap_is_an_estimate_and_today_is_part_of_a_day(self):
+        ap = swx.read_current(self.doc, self.NOW)["ap"]
+        self.assertEqual(ap["2026-11-18"], {"ap": 10.0, "status": "estimated"})
+        self.assertEqual(ap["2026-12-14"], {"ap": 10.0, "status": "observed"})  # the one day NOAA calls observed
+        self.assertEqual(ap["2026-12-15"], {"ap": 13.0, "status": "estimated"})  # the daily row, not the early estimate
+        self.assertEqual(ap["2026-12-16"], {"ap": 10.0, "status": "estimated", "partial": True})
+
+    def test_an_older_store_is_relabelled_once(self):
+        store = {"ap": {"2026-12-01": {"ap": 3.0, "status": "observed"}}}
+        swx.merge_history(store, {"ap": {"2026-12-14": {"ap": 10.0, "status": "observed"}}})
+        self.assertEqual(store["ap"]["2026-12-01"], {"ap": 3.0, "status": "estimated"})
+        swx.merge_history(store, {})
+        self.assertEqual(store["ap"]["2026-12-14"]["status"], "observed")
+
+    def test_gfz_fills_what_noaa_does_not_hold_and_says_so(self):
+        store = swx.merge_history({}, swx.read_current(self.doc, self.NOW))
+        self.assertTrue(swx.wants_history(store, self.NOW))
+        store["kp_gfz"] = swx.read_history(self.hist, self.NOW)
+        rows = {r["t"]: r for r in swx.history_rows(store)}
+        self.assertEqual(rows["2026-11-20T00:00:00Z"]["source"], "gfz")
+        self.assertIn(rows["2026-11-20T00:00:00Z"]["status"], ("definitive", "nowcast"))
+        self.assertNotIn("source", rows["2026-12-15T00:00:00Z"])  # both hold it: NOAA's is the one shown
+        self.assertEqual(rows["2026-12-15T00:00:00Z"]["kp"], store["kp_3h"]["2026-12-15T00:00:00Z"][0])
+        self.assertEqual(min(rows)[:10], "2026-11-11")  # 35 days, no more
+        e = {"from": "2026-11-20T02:00:00Z", "to": "2026-11-20T14:00:00Z", "regime": "LEO"}
+        swx.mark_events([e], list(rows.values()))
+        self.assertTrue(e["storm_checked"])
+        for v in store["kp_gfz"].values():
+            v[1] = "definitive"
+        self.assertFalse(swx.wants_history(store, self.NOW))  # every day filled and settled: nothing to ask for
+
+    def test_a_window_on_gfz_values_says_so(self):
+        rows = [{"t": "2026-11-20T00:00:00Z", "kp": 7.0, "status": "definitive", "source": "gfz"},
+                {"t": "2026-11-20T03:00:00Z", "kp": 7.0, "status": "definitive", "source": "gfz"}]
+        w = swx.storm_windows(rows)[0]
+        self.assertEqual((w["gfz"], w["estimated"]), (True, False))
+        self.assertTrue(swx.storm_for("2026-11-20T01:00:00Z", "2026-11-20T05:00:00Z", [w])["gfz"])
+
+    def test_the_history_file_must_be_gfz(self):
+        self.hist["source"]["id"] = "someone-else"
+        with self.assertRaises(ValueError):
+            swx.read_history(self.hist, self.NOW)
+        with self.assertRaises(ValueError):
+            swx.read_history({"contract": "other/1"}, self.NOW)
 
 
 class Storms(unittest.TestCase):

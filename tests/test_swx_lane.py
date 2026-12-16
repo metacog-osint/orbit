@@ -53,6 +53,8 @@ class Lane(unittest.TestCase):
                 return json.dumps(self.current).encode()
             if url == swx.INDEX_URL:
                 return (FIX / "nf_swx_index_20261211.json").read_bytes()
+            if url == swx.HISTORY_URL:
+                return (FIX / "nf_swx_history_20261216.json").read_bytes()
             return json.dumps(day_doc(url.rsplit("/", 1)[1][:10])).encode()
 
         self.getter = getter
@@ -87,7 +89,9 @@ class Lane(unittest.TestCase):
         self.assertTrue(all(r["status"] == "forecast" for r in b["kp_forecast"]))
         self.assertEqual(b["ap"]["2026-12-09"], {"ap": 7.0, "status": "observed"})
         self.assertEqual(b["particles"]["electrons_alert_pfu"], 1000)
-        self.assertEqual(b["windows"], [])  # a quiet week in the fixture: no interval at G1 or above
+        self.assertTrue(all(w["gfz"] for w in b["windows"]))  # NOAA's week in the fixture is quiet: none at G1 or above
+        self.assertEqual([(w["from"], w["g"]) for w in b["windows"]], [
+            ("2026-11-07T18:00:00Z", 1), ("2026-11-19T00:00:00Z", 1), ("2026-11-28T18:00:00Z", 1)])
         self.assertEqual(b["mark"]["min_g"], 3)
         self.assertIn("NOAA", b["credit"])
         self.assertEqual(self.swx_calls().count(swx.CURRENT_URL), 1)
@@ -101,6 +105,8 @@ class Lane(unittest.TestCase):
         self.assertLessEqual(len(days), swx.DAY_READS)
         self.assertFalse(any("noaa.gov" in u for u in self.calls))  # Orbit asks NOAA nothing
         self.assertEqual(self.history()["index_read"], "2026-12-11")
+        self.assertEqual(calls.count(swx.HISTORY_URL), 1)  # GFZ's Kp for the days before Noisefloor's files
+        self.assertEqual(self.history()["history_read"], "2026-12-11")
         self.now[0] = NOW + timedelta(hours=1)
         self.run_lane()
         self.assertEqual(self.swx_calls(), [swx.CURRENT_URL])  # same UTC day: the index is not asked again
@@ -132,7 +138,8 @@ class Lane(unittest.TestCase):
         snap = self.run_lane()  # Noisefloor's file itself is now six hours old
         self.assertEqual(snap["lanes"]["swx"]["status"], "ok")
         self.assertFalse(snap["swx"]["current"])
-        self.assertEqual(len(snap["swx"]["kp_3h"]), len(good["kp_3h"]))  # past values stay
+        start = snap["swx"]["kp_3h"][0]["t"]  # the 35-day window moved on six hours; past values inside it stay
+        self.assertEqual([r for r in snap["swx"]["kp_3h"]], [r for r in good["kp_3h"] if r["t"] >= start])
 
     def test_a_file_that_is_not_the_contract_fails_the_lane(self):
         self.current = {"contract": "something-else/1"}
@@ -151,23 +158,19 @@ class Lane(unittest.TestCase):
 
 
 class Tolerant(unittest.TestCase):
-    """Fields asked of Noisefloor and not in the file yet (ideas for the contract): read when present, in the shapes
-    the contract's other series use, and absent without error."""
+    """A file without the hourly flux, and the daily rows' kinds, read without error."""
 
-    def test_daily_ap_and_a_flux_series(self):
+    def test_daily_ap_and_no_flux_series(self):
         doc = load("nf_swx_current_20261211.json")
         doc["indices"]["ap"]["daily"] = [{"day": "2026-12-07", "ap": 4}, {"day": "2026-12-12", "ap": 9, "kind": "forecast"}]
-        doc["particles"]["electrons_2mev_series"] = [{"time": "2026-12-11T00:00:00Z", "pfu": 400.5},
-                                                     {"time": "2026-12-10T23:00:00Z", "pfu": 380.0}]
         r = swx.read_current(doc, NOW)
-        self.assertEqual(r["ap"]["2026-12-07"], {"ap": 4.0, "status": "observed"})
+        self.assertEqual(r["ap"]["2026-12-07"], {"ap": 4.0, "status": "estimated"})
         self.assertNotIn("2026-12-12", r["ap"])
-        self.assertEqual(r["particles"]["electrons_2mev"]["series"],
-                         [["2026-12-10T23:00:00Z", 380.0], ["2026-12-11T00:00:00Z", 400.5]])
+        self.assertEqual(r["particles"]["electrons_2mev"]["series"], [])
         self.assertEqual(r["particles"]["protons_10mev"]["series"], [])
         day = load("nf_swx_day_20261210.json")
         day["ap"] = 6
-        self.assertEqual(swx.read_day(day)["ap"], {"2026-12-10": {"ap": 6.0, "status": "estimated"}})
+        self.assertEqual(swx.read_day(day)["ap"], {"2026-12-10": {"ap": 6.0, "status": "estimated", "partial": True}})
 
 
 def storm_rows():
@@ -239,6 +242,9 @@ class Pages(unittest.TestCase):
             html = " ".join(self.read(page).split())
             self.assertIn("Space weather: read from", html)
             self.assertIn("NOAA Space Weather Prediction Center's", html)
+            if page != "geo.html":  # the pages a Kp value can reach carry GFZ's credit too
+                self.assertIn("GFZ Helmholtz Centre for Geosciences", html)
+                self.assertIn("https://creativecommons.org/licenses/by/4.0/", html)
         for page in ("reentries.html", "changes.html", "launches.html"):  # swx.js loads before app.js hands it the snapshot
             html = self.read(page)
             self.assertLess(html.index('src="swx.js"'), html.index('src="app.js"'))

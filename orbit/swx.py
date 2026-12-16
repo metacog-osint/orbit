@@ -4,7 +4,12 @@ Orbit owns objects in orbit. The space environment is Noisefloor's (github.com/m
 collects it from NOAA and others and publishes it under contract `nf-swx/1` at
 https://noisefloor.theintelligence.company/data/swx/ . Orbit reads that file and nothing else: no request here
 goes to NOAA or to any other space weather source. One GET of `current.json` a run; `index.json` at most once a UTC
-day while the stored history has gaps, and then at most DAY_READS day files a run to fill them.
+day while the stored history has gaps, and then at most DAY_READS day files a run to fill them; `history.json` at
+most once a UTC day while days before Noisefloor's own files are missing (orbit-2.83).
+
+Two Kp series, kept apart (orbit-2.83). NOAA's estimated planetary K is the one shown. Where Orbit holds none of it,
+the Kp of GFZ Helmholtz Centre for Geosciences fills the interval and the row says so (`source: "gfz"`, status
+"definitive" or "nowcast"). The two can differ by a third or two of a unit, so a fill is never passed off as NOAA's.
 
 What Orbit takes from it, and why each sits beside an orbit record:
   - the planetary K index (Kp, 3-hour values) and NOAA's G level for it, with the daily A index (Ap) and the 10.7 cm
@@ -39,6 +44,7 @@ CONTRACT = "nf-swx/1"
 BASE = "https://noisefloor.theintelligence.company/data/swx/"
 CURRENT_URL = BASE + "current.json"
 INDEX_URL = BASE + "index.json"
+HISTORY_URL = BASE + "history.json"  # GFZ's Kp by UTC day, as Noisefloor keeps it (orbit-2.83)
 DAY_URL = BASE + "days/{day}.json"
 PAGE = "https://noisefloor.theintelligence.company/sun"
 STALE_H = 3        # the contract's own rule: older than this is no current reading
@@ -48,7 +54,10 @@ TAIL_H = 24        # the drag span runs this long past a window's last interval 
 MARK_G = 3         # the lowest G level whose window marks a change (back test: storm-mark.md)
 SNAPSHOT_DAYS = 35  # days of Kp history the snapshot carries (the orbit-change list covers 30)
 CREDIT = ("Space weather: read from Noisefloor (The Intelligence Company), contract nf-swx/1; planetary K index, "
-          "A index, F10.7 and GOES particle flux are NOAA Space Weather Prediction Center's.")
+          "A index, F10.7 and GOES particle flux are NOAA Space Weather Prediction Center's. Where NOAA's Kp is not "
+          "held: Kp of GFZ Helmholtz Centre for Geosciences (Matzka et al., 2021, "
+          "https://doi.org/10.1029/2020SW002641), CC BY 4.0.")
+FINAL = ("observed", "definitive")  # the Kp statuses no later value is expected to replace
 
 
 def _dt(s) -> datetime | None:
@@ -132,20 +141,27 @@ def daily_rows(items, key: str) -> dict[str, float]:
     return out
 
 
-def ap_rows(ap) -> dict[str, dict]:
-    """The contract's `ap` ({observed: {day, ap}, estimated: {day, ap}, forecast: [...]}) to {UTC day: {ap, status}}.
-    A `daily` list ([{day, ap, kind}]) is taken too when the file carries one. NOAA's forecast days are left out:
-    they are not history."""
+def ap_rows(ap, today: str | None = None) -> dict[str, dict]:
+    """The contract's `ap` ({observed: {day, ap}, estimated: {day, ap}, forecast: [...], daily: [{day, ap}]}) to
+    {UTC day: {ap, status}}. The `daily` rows carry no kind and are NOAA's estimated index (the file's `daily_note`),
+    so a row without one reads "estimated", never "observed" (orbit-2.83); the one day NOAA calls observed wins over
+    them. A day that was not over when the file was written (`today`, the UTC day of `generated`) carries `partial`.
+    NOAA's forecast days are left out: they are not history."""
     out: dict[str, dict] = {}
+    est = ap.get("estimated") if isinstance(ap, dict) else None
+    if isinstance(est, dict) and isinstance(est.get("day"), str) and _num(est.get("ap")) is not None:
+        out[est["day"][:10]] = {"ap": _num(est["ap"]), "status": "estimated"}  # issued before the day ended: daily wins
     for it in (ap.get("daily") if isinstance(ap, dict) and isinstance(ap.get("daily"), list) else []):
         if isinstance(it, dict) and isinstance(it.get("day"), str) and _num(_first(it, "ap", "value")) is not None:
-            status = str(_first(it, "kind", "status") or "observed").lower()
+            status = str(_first(it, "kind", "status") or "estimated").lower()
             if status != "forecast":
                 out[it["day"][:10]] = {"ap": _num(_first(it, "ap", "value")), "status": status}
-    for status in ("estimated", "observed"):
-        it = ap.get(status) if isinstance(ap, dict) else None
-        if isinstance(it, dict) and isinstance(it.get("day"), str) and _num(it.get("ap")) is not None:
-            out[it["day"][:10]] = {"ap": _num(it["ap"]), "status": status}
+    it = ap.get("observed") if isinstance(ap, dict) else None
+    if isinstance(it, dict) and isinstance(it.get("day"), str) and _num(it.get("ap")) is not None:
+        out[it["day"][:10]] = {"ap": _num(it["ap"]), "status": "observed"}
+    for day, row in out.items():
+        if today and day >= today:
+            row["partial"] = True
     return out
 
 
@@ -165,17 +181,26 @@ def _series(items) -> list[list]:
 
 
 def _flat_particle(part: dict, value_key: str, time_key: str) -> dict | None:
-    """The contract's flat particle keys (`electrons_2mev_pfu`, `electrons_time`, `satellite`) as one reading, with
-    the series beside it when the file carries one (`electrons_2mev_series`, or `series: {electrons_2mev: [...]}`)."""
+    """The contract's flat particle keys (`electrons_2mev_pfu`, `electrons_time`, `electrons_satellite`) as one
+    reading, with the hourly series beside it: `series` is one list of hours, each with the highest value of both
+    particles ({start, protons_10mev_max, electrons_2mev_max}). NOAA's primary satellite is set per instrument, so
+    each particle has its own (orbit-2.83); the older key `satellite` is the proton satellite and stands in only where
+    the particle's own key is missing. `satellites` names every satellite the series was read from."""
     v = _num(part.get(value_key))
     t = _dt(part.get(time_key))
     stem = value_key[:-4] if value_key.endswith("_pfu") else value_key
-    nested = part.get("series") if isinstance(part.get("series"), dict) else {}
-    series = _series(_first(part, stem + "_series", stem + "_hourly") or _first(nested, stem, value_key))
+    series = _series([{"t": r.get("start"), "pfu": r.get(stem + "_max")} for r in part["series"] if isinstance(r, dict)]
+                     if isinstance(part.get("series"), list) else None)
+    spans = part.get("series_satellites") if isinstance(part.get("series_satellites"), dict) else {}
+    sats = []
+    for x in spans.get(stem) if isinstance(spans.get(stem), list) else []:
+        if isinstance(x, dict) and x.get("satellite") and x["satellite"] not in sats:
+            sats.append(x["satellite"])
     if v is None and not series:
         return None
     return {"value": v if v is not None else series[-1][1], "t": _iso(t) if t else (series[-1][0] if series else None),
-            "unit": "pfu", "satellite": part.get("satellite"), "series": series}
+            "unit": "pfu", "satellite": _first(part, time_key.split("_")[0] + "_satellite", "satellite"),
+            "series": series, "satellites": sats}
 
 
 def _particle(x) -> dict | None:
@@ -234,7 +259,7 @@ def read_current(doc, now: datetime) -> dict:
               "max_24h": _num(g.get("max_24h")), "forecast": forecast},
         "kp_3h": kp_rows(ind.get("kp_3h")),
         "kp_forecast": [{**r, "status": "forecast"} for r in kp_rows(ind.get("kp_forecast"))],
-        "ap": ap_rows(ind.get("ap")), "f107": daily_rows(ind.get("f107"), "f107"),
+        "ap": ap_rows(ind.get("ap"), _iso(gen)[:10] if gen else None), "f107": daily_rows(ind.get("f107"), "f107"),
         "particles": {"protons_10mev": _flat_particle(part, "protons_10mev_pfu", "protons_time")
                       or _particle(_first(part, "protons_10mev", "protons")),
                       "electrons_2mev": _flat_particle(part, "electrons_2mev_pfu", "electrons_time")
@@ -252,8 +277,13 @@ def read_current(doc, now: datetime) -> dict:
 def merge_history(store: dict | None, reading: dict) -> dict:
     """Add a reading's Kp, Ap and F10.7 to Orbit's stored history {kp_3h: {start: [kp, status]}, ap: {day: v},
     f107: {day: v}}. An observed Kp is never replaced by an estimated one; nothing is ever dropped (8 values a day).
-    Forecasts are not history and are not stored."""
+    Forecasts are not history and are not stored. A store written before orbit-2.83 called every daily Ap observed;
+    those rows are relabelled estimated once (`ap_rule`), their values untouched."""
     store = store if isinstance(store, dict) else {}
+    if store.get("ap_rule") != 2:
+        for row in (store.get("ap") or {}).values():
+            row["status"] = "estimated"
+        store["ap_rule"] = 2
     kp = store.setdefault("kp_3h", {})
     for r in reading.get("kp_3h") or []:
         if r.get("status") == "forecast":
@@ -273,21 +303,55 @@ def merge_history(store: dict | None, reading: dict) -> dict:
 
 def read_day(doc) -> dict:
     """One of Noisefloor's day files (`days/<YYYY-MM-DD>.json`) as a reading merge_history takes: the day's Kp
-    intervals and its F10.7. Raises ValueError when it is not the contract."""
+    intervals, its F10.7 and its Ap (no kind in the file, so NOAA's estimate). Raises ValueError when it is not the
+    contract."""
     if not isinstance(doc, dict) or str(doc.get("contract") or "").split("/")[0] != CONTRACT.split("/")[0]:
         raise ValueError("space weather day file: not the contract")
     day, f, a = doc.get("day"), _num(doc.get("f107")), _num(doc.get("ap"))
     ok = isinstance(day, str) and len(day) >= 10
     return {"kp_3h": kp_rows(doc.get("kp")),
-            "ap": {day[:10]: {"ap": a, "status": "observed" if doc.get("complete") else "estimated"}}
+            "ap": {day[:10]: {"ap": a, "status": "estimated", **({} if doc.get("complete") else {"partial": True})}}
             if ok and a is not None else {},
             "f107": {day[:10]: f} if ok and f is not None else {}}
 
 
+def read_history(doc, now: datetime, days: int = SNAPSHOT_DAYS) -> dict[str, list]:
+    """Noisefloor's `history.json` to GFZ's Kp of the last `days` days: {interval start: [kp, "definitive"|"nowcast"]}.
+    Its rows are UTC days with eight 3-hour values, null where GFZ has none. Raises ValueError when the file is not
+    the contract, or names another source than GFZ: the credit would then be wrong."""
+    if not isinstance(doc, dict) or str(doc.get("contract") or "").split("/")[0] != CONTRACT.split("/")[0]:
+        raise ValueError("space weather history file: not the contract")
+    src = doc.get("source") if isinstance(doc.get("source"), dict) else {}
+    if src.get("id") != "gfz-kp":
+        raise ValueError(f"space weather history file: source {src.get('id')!r}, expected 'gfz-kp'")
+    first, out = (now - timedelta(days=days)).strftime("%Y-%m-%d"), {}
+    for d in doc.get("days") if isinstance(doc.get("days"), list) else []:
+        day = d.get("day") if isinstance(d, dict) else None
+        kp = d.get("kp") if isinstance(d, dict) else None
+        if not isinstance(day, str) or day < first or _dt(day) is None or not isinstance(kp, list) or len(kp) != 8:
+            continue
+        for k, v in enumerate(kp):
+            t, v = _dt(day) + timedelta(hours=3 * k), _num(v)
+            if v is not None and 0 <= v <= 9.01 and t <= now:
+                out[_iso(t)] = [round(v, 2), "definitive" if d.get("definitive") is True else "nowcast"]
+    return out
+
+
 def history_rows(store: dict | None, since: datetime | None = None) -> list[dict]:
-    cut = _iso(since) if since else ""
-    return [{"t": t, "kp": v[0], "status": v[1]} for t, v in sorted(((store or {}).get("kp_3h") or {}).items())
-            if t >= cut]
+    """The stored Kp history as rows, oldest first: NOAA's value where Orbit holds one, else GFZ's, which carries
+    `source: "gfz"`."""
+    cut, store = _iso(since) if since else "", store or {}
+    rows = {t: {"t": t, "kp": v[0], "status": v[1], "source": "gfz"} for t, v in (store.get("kp_gfz") or {}).items()}
+    rows.update({t: {"t": t, "kp": v[0], "status": v[1]} for t, v in (store.get("kp_3h") or {}).items()})
+    return [rows[t] for t in sorted(rows) if t >= cut]
+
+
+def wants_history(store: dict | None, now: datetime, days: int = SNAPSHOT_DAYS) -> bool:
+    """Whether GFZ's Kp is worth a read: a day of the last `days` (today left out) has an interval neither source
+    fills, or a GFZ value in use is still the nowcast one."""
+    first, today = (now - timedelta(days=days)).strftime("%Y-%m-%d"), now.strftime("%Y-%m-%d")
+    rows = [r for r in history_rows(store) if first <= r["t"][:10] < today]
+    return len(rows) < 8 * days or any(r["status"] == "nowcast" for r in rows)
 
 
 def gap_days(store: dict | None, now: datetime, days: int = SNAPSHOT_DAYS) -> list[str]:
@@ -352,7 +416,8 @@ def missing_days(store: dict | None, index, now: datetime, days: int = SNAPSHOT_
 def storm_windows(rows: list[dict], min_g: int = 1, join_h: float = JOIN_H) -> list[dict]:
     """Storm windows in a Kp series ([{t, kp, status}], `t` the start of each 3-hour interval): runs at `min_g` or
     above, joined when less than join_h hours apart. Each: from, to (the end of its last interval), g (highest
-    level), kp_max, intervals, and `estimated` when any of its values is not yet the observed one."""
+    level), kp_max, intervals, `estimated` when any of its values is not yet a final one, and `gfz` when any is
+    GFZ's (orbit-2.83)."""
     out: list[dict] = []
     for r in sorted(rows, key=lambda r: r["t"]):
         g = g_level(r.get("kp"))
@@ -360,13 +425,14 @@ def storm_windows(rows: list[dict], min_g: int = 1, join_h: float = JOIN_H) -> l
             continue
         t0 = _dt(r["t"])
         t1 = t0 + timedelta(hours=3)
-        est = r.get("status") != "observed"
+        est, gfz = r.get("status") not in FINAL, r.get("source") == "gfz"
         if out and (t0 - _dt(out[-1]["to"])).total_seconds() < join_h * 3600:
             w = out[-1]
             w.update({"to": _iso(t1), "g": max(w["g"], g), "kp_max": max(w["kp_max"], r["kp"]),
-                      "intervals": w["intervals"] + 1, "estimated": w["estimated"] or est})
+                      "intervals": w["intervals"] + 1, "estimated": w["estimated"] or est, "gfz": w["gfz"] or gfz})
         else:
-            out.append({"from": _iso(t0), "to": _iso(t1), "g": g, "kp_max": r["kp"], "intervals": 1, "estimated": est})
+            out.append({"from": _iso(t0), "to": _iso(t1), "g": g, "kp_max": r["kp"], "intervals": 1, "estimated": est,
+                        "gfz": gfz})
     return out
 
 
@@ -384,7 +450,7 @@ def storm_for(span_from: str, span_to: str, windows: list[dict], tail_h: float =
         if a <= _dt(w["to"]) + timedelta(hours=tail_h) and b >= _dt(w["from"]):
             if best is None or (w["g"], w["kp_max"]) > (best["g"], best["kp_max"]):
                 best = w
-    return {k: best[k] for k in ("from", "to", "g", "kp_max", "estimated")} if best else None
+    return {k: best[k] for k in ("from", "to", "g", "kp_max", "estimated", "gfz")} if best else None
 
 
 def covered(span_from: str, span_to: str, rows: list[dict]) -> bool:

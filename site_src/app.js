@@ -265,7 +265,7 @@
         var at = (sw.launches || {})[x.launch_tag];
         whenCell.appendChild(el("div", "pl swx-at", at ? "Kp at launch: " + swxKp(at.kp) + ", " +
           (at.g > 0 ? "NOAA storm level G" + at.g : "below storm level") +
-          (at.status === "observed" ? "" : " (NOAA's " + at.status + " value)") :
+          (at.source === "gfz" ? " (GFZ's " + at.status + " value)" : at.status === "observed" ? "" : " (NOAA's " + at.status + " value)") :
           x.time ? "Kp at launch: no value held for that time" : "Kp at launch: no reading, GCAT gives the day only"));
       }
       var what = el("div");
@@ -400,7 +400,7 @@
       }
       if (e.storm) {  // orbit-2.82: a fact about when, never the reason given
         when.appendChild(el("div", "pl storm-note", "During a G" + e.storm.g + " storm: Kp reached " + swxKp(e.storm.kp_max) +
-          " between " + fmt(e.storm.from) + " and " + fmt(e.storm.to) + (e.storm.estimated ? " (some values NOAA's first estimate)" : "") +
+          " between " + fmt(e.storm.from) + " and " + fmt(e.storm.to) + (e.storm.estimated ? " (some values not yet final)" : "") + (e.storm.gfz ? " (Kp from GFZ where NOAA's is not held)" : "") +
           ". Measured at the same time; not given as the cause."));
       } else if (e.regime === "LEO" && e.storm_checked === false && (snap.swx || {}).contract) {
         when.appendChild(el("div", "pl", "Storm span not checked: Orbit holds no Kp value for part of this change's span."));

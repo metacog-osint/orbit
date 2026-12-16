@@ -471,7 +471,8 @@ def _lane_swx(raw_dir: Path, prev: dict, getter, **_):
     """The space environment (orbit/swx.py, orbit-2.82): one read of Noisefloor's published space weather file, and
     nothing from NOAA or any other source. The reading's Kp, Ap and F10.7 join Orbit's stored history
     (data/state/swx_history.json, nothing ever dropped). Days of the last 35 the history lacks are asked of
-    Noisefloor's index once a UTC day, at most three day files a run. A file that is not the contract fails the lane
+    Noisefloor's index once a UTC day, at most three day files a run; GFZ's Kp, from Noisefloor's history file, fills
+    what is still missing and is labelled (orbit-2.83). A file that is not the contract fails the lane
     and keeps the last block; a file past its own validity is kept as history and reads "no current reading"."""
     data_dir = raw_dir.parent
     now = ST_NOW()
@@ -493,6 +494,15 @@ def _lane_swx(raw_dir: Path, prev: dict, getter, **_):
             store["index_read"] = today
         except Exception as exc:  # noqa: BLE001
             store["index_error"] = f"{today}: {type(exc).__name__}: {exc}"[:200]
+    if swx.wants_history(store, now) and store.get("history_read") != today:
+        try:  # GFZ's Kp for the days NOAA's is not held (orbit-2.83): also an extra, also once a UTC day
+            body, r = fetch.fetch("tic-noisefloor-swx", swx.HISTORY_URL, raw_dir, "json", timeout=60, getter=getter)
+            recs.append(r)
+            store.setdefault("kp_gfz", {}).update(swx.read_history(json.loads(body.decode("utf-8")), now))
+            store["history_read"] = today
+            store.pop("history_error", None)
+        except Exception as exc:  # noqa: BLE001
+            store["history_error"] = f"{today}: {type(exc).__name__}: {exc}"[:200]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(store, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     return {"swx": {"read_at": rec["fetched_at"], **swx.snapshot_block(reading, store, now)}}, recs, None

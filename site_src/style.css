@@ -422,7 +422,7 @@ table.folded tr.more { display: none; }
 .swx-chart { display: block; max-width: 100%; height: auto; }
 .swx-chart text { fill: var(--muted); font-size: 11px; font-family: inherit; }
 .swx-chart .swx-title { fill: var(--text); font-size: 12px; font-weight: 600; }
-.swx-chart .swx-lab { fill: var(--text); }
+.swx-chart .swx-lab { fill: var(--text); stroke: var(--panel); stroke-width: 3px; paint-order: stroke; }
 .swx-chart .swx-lab.strong { font-weight: 700; }
 .swx-grid { stroke: var(--border); stroke-width: 1; opacity: 0.6; }
 .swx-axis { stroke: var(--muted); stroke-width: 1; }
