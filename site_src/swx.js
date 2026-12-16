@@ -1,4 +1,4 @@
-/* Orbit: the space environment beside the records (orbit-2.82, orbit/swx.py).
+/* Orbit: the space environment beside the records (orbit-2.82, readers orbit-2.83, orbit/swx.py).
 
    The values are Noisefloor's, the suite's spectrum program, which collects them from NOAA and publishes them under
    contract nf-swx/1. This script never asks NOAA or any other source. It reads two files:
@@ -76,32 +76,36 @@
           { t: isoOf(t), kp: kp, status: forecast ? "forecast" : String(r.kind || r.status || "observed").toLowerCase() };
       }).filter(Boolean);
     }
-    var ap = {}, a = ind.ap || {};
+    var ap = {}, a = ind.ap || {}, genDay = String(doc.generated || "").slice(0, 10);
+    // the daily rows carry no kind and are NOAA's estimates; the one day NOAA calls observed wins (ap_rows in swx.py)
+    if (a.estimated && a.estimated.day && num(a.estimated.ap) !== null)
+      ap[String(a.estimated.day).slice(0, 10)] = { ap: a.estimated.ap, status: "estimated" };
     (Array.isArray(a.daily) ? a.daily : []).forEach(function (r) {
       if (r && r.day && num(r.ap) !== null && String(r.kind || r.status || "") !== "forecast")
-        ap[String(r.day).slice(0, 10)] = { ap: r.ap, status: String(r.kind || r.status || "observed") };
+        ap[String(r.day).slice(0, 10)] = { ap: r.ap, status: String(r.kind || r.status || "estimated") };
     });
-    ["estimated", "observed"].forEach(function (k) {
-      if (a[k] && a[k].day && num(a[k].ap) !== null) ap[String(a[k].day).slice(0, 10)] = { ap: a[k].ap, status: k };
-    });
+    if (a.observed && a.observed.day && num(a.observed.ap) !== null)
+      ap[String(a.observed.day).slice(0, 10)] = { ap: a.observed.ap, status: "observed" };
+    Object.keys(ap).forEach(function (day) { if (genDay && day >= genDay) ap[day].partial = true; });
     var f107 = {};
     (((ind.f107 || {}).daily) || []).forEach(function (r) {
       if (r && r.day && num(r.sfu) !== null) f107[String(r.day).slice(0, 10)] = r.sfu;
     });
-    function series(stem) {
-      var nested = p.series && typeof p.series === "object" ? p.series : {};
-      var list = p[stem + "_series"] || p[stem + "_hourly"] || nested[stem] || [];
-      return (Array.isArray(list) ? list : []).map(function (r) {
-        var t = ms(Array.isArray(r) ? r[0] : r && (r.t || r.time || r.start));
-        var v = num(Array.isArray(r) ? r[1] : r && (r.pfu !== undefined ? r.pfu : r.value !== undefined ? r.value : r.max));
+    function series(stem) {  // one list of hours, each with the highest value of both particles
+      return (Array.isArray(p.series) ? p.series : []).map(function (r) {
+        var t = ms(r && r.start), v = num(r && r[stem + "_max"]);
         return t === null || v === null || v < 0 ? null : [isoOf(t), v];
       }).filter(Boolean).sort(function (x, y) { return x[0] < y[0] ? -1 : 1; });
     }
     function part(stem, timeKey) {
       var v = num(p[stem + "_pfu"]), ser = series(stem);
       if (v === null && !ser.length) return null;
+      var spans = (p.series_satellites || {})[stem], sats = [];
+      (Array.isArray(spans) ? spans : []).forEach(function (x) {
+        if (x && x.satellite && sats.indexOf(x.satellite) < 0) sats.push(x.satellite);
+      });
       return { value: v !== null ? v : ser[ser.length - 1][1], t: p[timeKey] || (ser.length ? ser[ser.length - 1][0] : null),
-               unit: "pfu", satellite: p.satellite || null, series: ser };
+               unit: "pfu", satellite: p[timeKey.split("_")[0] + "_satellite"] || p.satellite || null, series: ser, satellites: sats };
     }
     var stale = (doc.sources || []).some(function (x) { return x && x.stale && /noaa/i.test(String(x.id)); });
     var eff = (doc.effects || {}).spacecraft;
@@ -151,6 +155,17 @@
     };
   }
 
+  function finalKp(r) { return r.status === "observed" || r.status === "definitive"; }
+  function kpNote(r) {  // whose value it is, and how settled
+    if (r.status === "forecast") return " (NOAA's forecast)";
+    if (r.source === "gfz") return " (GFZ's " + r.status + " value)";
+    return r.status === "observed" ? "" : " (" + r.status + ")";
+  }
+  function apText(a) {
+    if (!a) return "no value held";
+    var note = [a.status === "observed" ? "" : a.status, a.partial ? "part of the day" : ""].filter(Boolean).join(", ");
+    return a.ap + (note ? " (" + note + ")" : "");
+  }
   function staleLine(v) {
     return "No current reading: Noisefloor's newest file is from " + fmt(v.generated) + ", older than the three hours it " +
       "is valid for. What follows is what that file held, not the present.";
@@ -229,8 +244,8 @@
     var lanes = Math.min(preds.length, 6);
     var yTip = 16, hTip = lanes ? lanes * 16 + 6 : 18;
     var yKp = yTip + hTip + 26, hKp = 112;
-    var yAp = yKp + hKp + 30, hAp = 50;
-    var yF = yAp + hAp + 30, hF = 50;
+    var yAp = yKp + hKp + 34, hAp = 50;
+    var yF = yAp + hAp + 36, hF = 50;
     var Hh = yF + hF + 26;
     function x(t) { return L + (t - t0) / (t1 - t0) * PW; }
     var svg = s("svg", { viewBox: "0 0 " + W + " " + Hh, width: W, height: Hh, class: "swx-chart", role: "img",
@@ -282,7 +297,7 @@
       svg.appendChild(s("rect", { x: x(ms(r.t)) + 1, y: yKp + hKp - h, width: bw, height: h, rx: Math.min(2, bw / 2),
         class: cls + (g > 0 ? " storm" : "") }));
     }
-    kp.forEach(function (r) { bar(r, "swx-kp" + (r.status === "observed" ? "" : " est")); });
+    kp.forEach(function (r) { bar(r, "swx-kp" + (finalKp(r) ? "" : " est")); });
     fcast.forEach(function (r) { bar(r, "swx-kp fc"); });
     // one label per storm window: its level over its highest bar
     var wins = [], cur = null;
@@ -300,7 +315,7 @@
 
     // rows 3 and 4: daily Ap and F10.7 (UTC days, as NOAA gives them)
     function daily(y0, h, title, vals, cls, line) {
-      svg.appendChild(s("text", { x: L, y: y0 - 8, class: "swx-title" }, title));
+      svg.appendChild(s("text", { x: L, y: y0 - 15, class: "swx-title" }, title));
       svg.appendChild(s("line", { x1: L, x2: W - R, y1: y0 + h, y2: y0 + h, class: "swx-axis" }));
       var pts = [];
       for (var d = Math.floor(t0 / DAY) * DAY; d < t1; d += DAY) {
@@ -342,10 +357,9 @@
       var row = kp.concat(fcast).filter(function (r) { return r.t === key; })[0];
       tip.textContent = "";
       tip.appendChild(el("strong", "", fmt(key) + " to " + fmt(isoOf(slot + H3), { date: false })));
-      tip.appendChild(el("div", "", row ? "Kp " + kpText(row.kp) + ", " + gText(gLevel(row.kp)) + (row.status === "forecast" ? " (NOAA's forecast)" :
-        row.status === "observed" ? "" : " (" + row.status + ")") : "Kp: no value held"));
+      tip.appendChild(el("div", "", row ? "Kp " + kpText(row.kp) + ", " + gText(gLevel(row.kp)) + kpNote(row) : "Kp: no value held"));
       var a = v.ap[day], f = v.f107[day];
-      tip.appendChild(el("div", "", "UTC day " + day + ": Ap " + (a ? a.ap + (a.status === "observed" ? "" : " (" + a.status + ")") : "no value held") +
+      tip.appendChild(el("div", "", "UTC day " + day + ": Ap " + apText(a) +
         ", F10.7 " + (f !== undefined ? f : "no value held")));
       preds.forEach(function (p) {
         var c = ms(p.decay_epoch), half = (p.window_min || 0) * 60000;
@@ -366,7 +380,7 @@
 
     var key = el("p", "small muted swx-key");
     [["swx-k grey", "Kp below storm level"], ["swx-k storm", "Kp at G1 or above (NOAA's G level written over the peak)"],
-     ["swx-k est", "paler: NOAA's estimated value, replaced when the observed one arrives"],
+     ["swx-k est", "paler: an estimated value (NOAA's newest Kp, and most daily Ap)"],
      ["swx-k fc", "outline: NOAA's forecast, not a measurement"]].forEach(function (k) {
       var sp = el("span", "swx-key-item"); sp.appendChild(el("i", k[0])); sp.appendChild(document.createTextNode(k[1])); key.appendChild(sp);
     });
@@ -389,7 +403,7 @@
       tr.appendChild(el("td", "", day + (obs.length ? "" : fc2.length ? " (forecast)" : "")));
       tr.appendChild(el("td", "num", obs.length || fc2.length ? kpText(top) + (obs.length && obs.length < 8 ? " (" + obs.length + " of 8 values)" : "") : "no value held"));
       tr.appendChild(el("td", "num", obs.length || fc2.length ? gText(gLevel(top)) : ""));
-      tr.appendChild(el("td", "num", v.ap[day] ? v.ap[day].ap + (v.ap[day].status === "observed" ? "" : " (" + v.ap[day].status + ")") : "no value held"));
+      tr.appendChild(el("td", "num", apText(v.ap[day])));
       tr.appendChild(el("td", "num", v.f107[day] !== undefined ? String(v.f107[day]) : "no value held"));
       body.appendChild(tr);
     }
@@ -401,7 +415,7 @@
 
   /* ---- GEO belt: GOES particle flux, NOAA's measurements at geostationary orbit ---------------------------- */
   function fluxChart(series, level, label) {  // hourly values on a log scale against NOAA's level
-    var W = 520, Hh = 150, L = 46, R = 10, T0 = 12, B = 24, PW = W - L - R, PH = Hh - T0 - B;
+    var W = 520, Hh = 166, L = 46, R = 10, T0 = 28, B = 24, PW = W - L - R, PH = Hh - T0 - B;
     var ts = series.map(function (p) { return ms(p[0]); }), t0 = ts[0], t1 = ts[ts.length - 1];
     if (!(t1 > t0)) return null;
     var vals = series.map(function (p) { return Math.max(p[1], 0.01); });
@@ -414,8 +428,9 @@
       svg.appendChild(s("text", { x: L - 6, y: y(Math.pow(10, e)) + 4, class: "swx-tick", "text-anchor": "end" }, Math.pow(10, e).toLocaleString()));
     }
     svg.appendChild(s("line", { x1: L, x2: W - R, y1: y(level), y2: y(level), class: "swx-thresh" }));
-    svg.appendChild(s("text", { x: W - R, y: y(level) - 4, class: "swx-tick", "text-anchor": "end" }, "NOAA's level, " + level.toLocaleString() + " pfu"));
-    svg.appendChild(s("path", { class: "swx-f107", d: series.map(function (p, i) { return (i ? "L" : "M") + x(ms(p[0])).toFixed(1) + " " + y(p[1]).toFixed(1); }).join("") }));
+    svg.appendChild(s("text", { x: L, y: 12, class: "swx-tick" }, "Dashed line: NOAA's level, " + level.toLocaleString() + " pfu"));
+    // an hour with no value breaks the line rather than being drawn across
+    svg.appendChild(s("path", { class: "swx-f107", d: series.map(function (p, i) { return (i && ts[i] - ts[i - 1] < 1.5 * 3600000 ? "L" : "M") + x(ms(p[0])).toFixed(1) + " " + y(p[1]).toFixed(1); }).join("") }));
     svg.appendChild(s("text", { x: L, y: Hh - 6, class: "swx-tick" }, fmt(series[0][0])));
     svg.appendChild(s("text", { x: W - R, y: Hh - 6, class: "swx-tick", "text-anchor": "end" }, fmt(series[series.length - 1][0])));
     return svg;
@@ -445,9 +460,13 @@
         t.appendChild(el("div", "pl", (r.value >= level ? above : "Below " + levelText) + " (" + level.toLocaleString() + " pfu)."));
         if (r.series && r.series.length > 3) {
           var ch = fluxChart(r.series, level, title + ", hourly values against NOAA's level of " + level + " pfu");
-          if (ch) t.appendChild(ch);
+          if (ch) {
+            t.appendChild(ch);
+            t.appendChild(el("div", "pl", "Highest value in each hour" + (r.satellites && r.satellites.length ? ", by " + r.satellites.join(" then ") : "") +
+              "; logarithmic scale."));
+          }
         } else {
-          t.appendChild(el("div", "pl", "One reading: Noisefloor's file does not carry the series of past hours yet."));
+          t.appendChild(el("div", "pl", "One reading: this file holds no series of past hours."));
         }
       }
       tiles.appendChild(t);

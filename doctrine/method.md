@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.82`, 11 Dec 2026)
+# Orbit method (`orbit-2.83`, 16 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1856,3 +1856,26 @@ replaces them). Code: `orbit/swx.py`, lane `swx` in `tools/orbit.py`, `site_src/
    with and without them.
 
 Tests: `tests/test_swx.py`, `tests/test_swx_lane.py`, `tools/storm_test.py`.
+
+## Whose reading it is: satellites, Ap and the older Kp (`orbit-2.83`, 16 Dec 2026)
+Corrections to how Orbit reads Noisefloor's file (the section above), and one addition.
+
+1. **The satellite, per particle.** NOAA's primary GOES satellite is set per instrument and can differ between protons
+   and electrons. Each tile names its own, from `particles.electrons_satellite` and `particles.protons_satellite`.
+   Until this version both tiles named the proton satellite, so the electron flux was credited to GOES-18 while it was
+   GOES-19's measurement. The values were right.
+2. **The hourly flux.** `particles.series` is one list of hours with the highest value of each particle. Orbit looked
+   for a list per particle, found none, and said the file had no past hours; it now draws the seven days. An hour
+   with no value breaks the line.
+3. **Daily Ap is NOAA's estimate.** The file's daily rows carry no kind and its note calls them estimated. They now
+   read "estimated"; only the one day NOAA lists as observed reads "observed". A day that was not over when the file
+   was written reads "part of the day". Rows already in Orbit's stored history were relabelled, their values unchanged.
+4. **Kp before Noisefloor's own files: GFZ's.** The orbit-change list looks back 30 days and Noisefloor's NOAA Kp
+   starts on 4 December 2026. For the days of the last 35 that NOAA's Kp is not held, Orbit takes the Kp of GFZ
+   Helmholtz Centre for Geosciences from Noisefloor's `history.json` (CC BY 4.0; Matzka et al., 2021), at most once a
+   UTC day. The two series are stored apart. NOAA's value is always the one shown where it is held; a GFZ value is
+   labelled as GFZ's, "definitive" or "nowcast", on the launch line and in the chart. A storm window that rests on any
+   GFZ value says so (`gfz`). Over the 51 intervals that both held on 15 December 2026 the two differed by at most
+   0.67, and none of the 51 fell on a different G level; an interval near a level could.
+
+Tests: `tests/test_swx.py` (a cut of the live files of 16 Dec 2026), `tests/test_swx_lane.py`.
