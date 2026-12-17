@@ -64,6 +64,13 @@ class Items(unittest.TestCase):
         self.assertEqual(f["measures"]["landsat_next_due"], "2026-12-12")
         self.assertTrue(f["title"].endswith("Landsat next due 2026-12-12"))
 
+    def test_data_as_of_never_after_published_at(self):
+        doc = dict(self.doc, read_at="2026-11-28T07:00:00Z")                      # read after the snapshot time
+        f = feed.imaging_features(doc, GEN)[0]["properties"]
+        self.assertEqual(f["published_at"], GEN)
+        self.assertEqual(f["data_as_of"], GEN)
+        self.assertEqual(lint_errors(feed.imaging_features(doc, GEN)[0]), [])
+
     def test_never_claims(self):
         text = (self.p["title"] + " " + self.p["summary"]).lower()
         self.assertIn("say nothing about imaging outside these catalogues", text)
