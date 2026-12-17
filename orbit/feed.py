@@ -762,7 +762,7 @@ def _imaging_item(row: dict, doc: dict, generated: str) -> dict:
                     "Copernicus Data Space catalogue listings only: they say nothing about imaging outside these "
                     "catalogues or by other satellites, a due day is a nominal calendar day, not a promise of a scene "
                     "or a clear sky, and nothing here says who asked for a scene or why. Not for planning."),
-        "data_as_of": read_at,
+        "data_as_of": generated if _dt(read_at) > _dt(generated) else read_at,
         "countries": _countries(row.get("country")),
         **({"place_basis": "location"} if _countries(row.get("country")) else {}),
         "requirement_ids": ["OR-PIR-4"],
