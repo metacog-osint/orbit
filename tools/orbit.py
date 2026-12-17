@@ -802,7 +802,7 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
 # The kinds of feed item (the second part of an item id) that get a feed of their own even when none is in the feed
 # this run, so a subscription never breaks; and the kinds in the "changes" feed.
 FEED_KINDS = ("launch", "late-object", "reentries", "breakup", "relocation", "maneuver", "owner-change", "baseline",
-              "imaging")
+              "imaging", "reentry-forecast")
 FEED_CHANGE_KINDS = ("relocation", "maneuver", "breakup")
 
 
