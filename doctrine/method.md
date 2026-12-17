@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.84`, 16 Dec 2026)
+# Orbit method (`orbit-2.85`, 17 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -663,8 +663,8 @@ blanket approval, conditioned on citation (`spacetrack-disclaimer.md`); the card
    object circles the Earth several times inside it. Not on the flat map or in COP (decision 7: reentries stay
    off the map). From `orbit-2.15`, on the globe only and only when picked: the ground track over the window
    (item 6).
-4. USSPACECOM's predictions, quoted as issued: Orbit adds no probability, warning or judgment. Not in the feed;
-   whether to add it, and under which requirement, is a separate decision.
+4. USSPACECOM's predictions, quoted as issued: Orbit adds no probability, warning or judgment. In the feed from
+   `orbit-2.85` ("Reentry predictions in the feed").
 5. Checked on the reply of 17 Nov 2026 03:3x UTC: 191 messages over 14 days, 7 objects with an open window
    (fixture `tests/fixtures/spacetrack_tip_20261117.json`). Early messages give the next report in 72 h, hence
    5 days and not 3.
@@ -1893,3 +1893,31 @@ Tests: `tests/test_swx.py` (a cut of the live files of 16 Dec 2026), `tests/test
 4. **Nothing else moves.** Tier, title, id, dates and requirements are the same with and without the reading.
 
 Tests: `tests/test_swx_lane.py` (`InTheFeed`).
+
+## Reentry predictions in the feed (`orbit-2.85`, 17 Dec 2026)
+One feed item per object that USSPACECOM's newest TIP message predicts to reenter and whose window has not closed, from
+the same reading as the reentries card ("Predicted reentries"). No new request.
+1. **The item.** `orbit:reentry-forecast:<norad>`, the id and subject the same for every message about the object, so a
+   newer message updates the item in place. Off-map, tier routine, requirement OR-EEI-6. `event_start` and
+   `event_end` are the predicted window; the predicted time is `measures.predicted_at`, with `window_min`,
+   `message_at`, `object_type` (`payload` true, false, or null when GCAT does not list the object yet), `owner_state`,
+   `launch_tag`, `next_report_h` and `high_interest`. `data_as_of` is the message's own time.
+2. **A prediction, not an observed reentry.** The title opens "Predicted reentry", the summary says it was not
+   observed, and `measures` carry `record_type` "prediction" and `observed` false. `kind` is `observation` because the
+   item quotes a prediction another body issued; the contract's `forecast` is a program's own judgment with its own
+   probability and confidence, and Orbit makes none here.
+3. **How such predictions have done.** `measures.tip_record` and one sentence give the row of "How far off TIP's
+   predictions were" for the time between the message and its predicted time: how many earlier predictions, how many had the reentry inside
+   the window, and the median miss. Left out when the row holds fewer than 10. A count of the past, not a
+   probability for this object.
+4. **When an item leaves.** When its window closes; when TIP's message after the reentry arrives, or GCAT dates the
+   reentry; or when the prediction was last read 24 hours ago or more. `valid_until` is the earlier of the window's end
+   and 24 hours after the reading. The reentries GCAT has dated stay in `orbit:reentries:*`.
+5. **Health.** The feed's `health` block has an entry `space-track-tip` for this lane, apart from `space-track`
+   (element sets), and the items' source names it in `lane`: a failed TIP reading never ends or renews an item on
+   the strength of the element sets' reading.
+6. **Not every reentry has one.** Of 114 objects GCAT dated as reentered from 18 November to 17 December 2026, 65 had a
+   TIP message in Orbit's archive: 57 of 72 payloads, 8 of 25 rocket stages, none of 17 components and pieces of
+   debris. An object missing from these items is not a sign that it stays up.
+
+Tests: `tests/test_reentry_forecast.py`.

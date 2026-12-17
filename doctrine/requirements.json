@@ -92,6 +92,16 @@
       ]
     },
     {
+      "id": "OR-EEI-6",
+      "type": "eei",
+      "parent": "OR-PIR-2",
+      "question": "Which objects do USSPACECOM's newest TIP messages predict to reenter, when, and within what window?",
+      "series": [
+        "spacetrack_tip"
+      ],
+      "note": "Live from orbit-2.85 (17 Dec 2026): one off-map feed item per object with an open window (method.md, Reentry predictions in the feed). USSPACECOM's predictions, quoted; Orbit adds no probability."
+    },
+    {
       "id": "OR-PIR-4",
       "type": "pir",
       "parent": "OR-REQ-1",

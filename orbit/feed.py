@@ -10,6 +10,8 @@ from the reading that first listed it. Items:
   - reentries GCAT dates in the last 7 days (one summary item, off-map);
   - catalog changes since Orbit's previous reading: new objects from launches more than 30 days old (one item
     per launch), and owner or state changes (one item);
+  - reentries predicted by Space-Track's TIP messages (orbit-2.85): one item per object whose predicted window is
+    still open, off-map, USSPACECOM's prediction quoted and never an observed reentry (reentry_forecast_features);
   - orbit changes in watched objects listed on the page (Space-Track element sets, last 30 days; one item each,
     off-map), kind "maneuver" (14 Nov 2026). COP's gate holds this kind as military context;
   - 30-day counts outside every prior window (orbit-2.49; one item per series, off-map, tier anomaly);
@@ -34,10 +36,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 
-from orbit import maneuver, names, notable, swx  # noqa: E402
+from orbit import gcat, maneuver, names, notable, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.84"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.85"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -273,6 +275,103 @@ def _reentry_item(rows: list[dict], generated: str, accessed: str, since: str) -
         "sources": [{**SRC_GCAT, "accessed_at": accessed}],
     }
     return {"type": "Feature", "geometry": None, "properties": props}
+
+
+FORECAST_METHOD = "orbit-2.85"
+FORECAST_PREFIX = "orbit:reentry-forecast:"
+FORECAST_READ_HOURS = 24   # a prediction not read again for this long leaves the feed: TIP revises them every few hours
+TIP_LANE = "space-track-tip"                     # the health entry of the lane `decay`, apart from the element sets'
+SRC_TIP = {**SRC_ST, "title": "Tracking and Impact Prediction (TIP) messages", "lane": TIP_LANE}
+
+
+def _span(minutes: int) -> str:
+    """Minutes as a reader says them: 45 min, 9 h, 13.5 h."""
+    return f"{minutes} min" if minutes < 120 else f"{minutes / 60:.1f}".removesuffix(".0") + " h"
+
+
+def _tip_record(lead_h: float, errors: dict | None) -> tuple[str, dict]:
+    """(sentence, measures): how earlier TIP predictions issued about this long before the reentry turned out, from
+    Orbit's own count (tip.errors). Nothing when the row holds fewer than tip.P90_MIN predictions."""
+    row = next((b for b in (errors or {}).get("bins") or []
+                if b["from_h"] <= lead_h and (b["to_h"] is None or lead_h < b["to_h"])), None)
+    if not row or (row.get("predictions") or 0) < tip.P90_MIN:
+        return "", {}
+    span = (f"{row['from_h']} hours or more" if row["to_h"] is None else f"{row['from_h']} to {row['to_h']} hours")
+    return (f" Orbit's count of earlier TIP predictions issued {span} before the reentry: {row['inside']} of "
+            f"{row['predictions']} had the reentry inside their window, and the median miss was "
+            f"{_span(row['median_miss_min'])}."), {
+        "tip_record": {"from_h": row["from_h"], "to_h": row["to_h"], "predictions": row["predictions"],
+                       "inside_window": row["inside"], "median_miss_min": row["median_miss_min"],
+                       "p90_miss_min": row.get("p90_miss_min")}}
+
+
+def _reentry_forecast_item(o: dict, opens: datetime, closes: datetime, generated: str, read_at: str,
+                           attribution: str, errors: dict | None) -> dict:
+    norad, at, win = o["norad"], o["decay_epoch"], o.get("window_min")
+    name = o.get("name") or f"NORAD {norad}"
+    kind = gcat.TYPE_NAMES.get((o.get("type") or "")[:1])
+    owner = o.get("state")
+    what = ", ".join(x for x in (kind or "type not listed", owner) if x)
+    t = lambda x: x[:16].replace("T", " ")
+    lead_h = (_dt(at) - _dt(o["msg_epoch"])).total_seconds() / 3600
+    record, measures = _tip_record(lead_h, errors) if lead_h >= 0 else ("", {})
+    window = (f"The message gives a window of {win} minutes, which Orbit reads as that long either side: "
+              f"{t(_iso(opens))} to {t(_iso(closes))} UTC." if win else "The message gives no window.")
+    props = {
+        **_base(generated),
+        "method_version": FORECAST_METHOD,
+        "valid_until": _iso(min(closes, _dt(read_at) + timedelta(hours=FORECAST_READ_HOURS))),
+        "id": f"{FORECAST_PREFIX}{norad}",
+        "subject_id": f"{FORECAST_PREFIX}{norad}",       # one object; each newer message updates the item in place
+        "event_start": _iso(opens),                      # the predicted window, not an observed time
+        "event_end": _iso(closes),
+        **_change("new" if o.get("messages") == 1 else "changed", o["msg_epoch"], generated),
+        "title": (f"Predicted reentry: {name} ({what}), {t(at)} UTC" + (f" ± {_span(win)}" if win else "")
+                  + " (USSPACECOM)"),
+        "summary": (f"USSPACECOM's newest TIP message for {name} (NORAD {norad}, {what}), issued {t(o['msg_epoch'])} "
+                    f"UTC, predicts its reentry at {t(at)} UTC. {window} This is a prediction, not an observed "
+                    f"reentry, and it moves as new messages arrive.{record} No place is given: inside a window of "
+                    "hours the object circles the Earth several times."
+                    + (" USSPACECOM flags the object as high interest." if o.get("high_interest") else "")
+                    + " " + attribution),
+        "data_as_of": min(o["msg_epoch"], generated),
+        "countries": _countries(o.get("cc")),
+        **({"place_basis": "named"} if _countries(o.get("cc")) else {}),
+        "requirement_ids": ["OR-EEI-6"],
+        "coverage_fraction": 1.0,
+        "precision_class": "none",
+        "measures": {"record_type": "prediction", "observed": False, "norad": norad, "object_name": o.get("name"),
+                     "object_type": kind, "payload": kind == "payload" if kind else None, "owner_state": owner,
+                     "launch_tag": o.get("launch_tag"), "predicted_at": at, "window_min": win,
+                     "window_opens": _iso(opens), "window_closes": _iso(closes), "message_at": o["msg_epoch"],
+                     "next_report_h": o.get("next_report_h"), "high_interest": bool(o.get("high_interest")), **measures},
+        "visual": {"type": "table", "url": f"{SITE}/reentries#decay"},
+        "sources": [{**SRC_TIP, "licence": attribution, "accessed_at": read_at}],
+    }
+    return {"type": "Feature", "geometry": None, "properties": props}
+
+
+def reentry_forecast_features(snap: dict, generated: str) -> list[dict]:
+    """One item per object whose newest TIP prediction is still ahead or inside its window (orbit-2.85), from the
+    block the reentries card shows, soonest first. Left out: a window that has closed; an object whose reentry is
+    confirmed, by TIP's message after it (tip._after, tip_check) or by a reentry GCAT has dated; and a prediction
+    last read more than FORECAST_READ_HOURS ago, since newer messages would have replaced it."""
+    dc = snap.get("decay") or {}
+    read_at, now = dc.get("read_at"), _dt(generated)
+    if not read_at or now - _dt(read_at) >= timedelta(hours=FORECAST_READ_HOURS):
+        return []
+    down = {str(r["norad"]) for r in snap.get("reentries") or [] if r.get("norad")}
+    down |= {str(r["norad"]) for r in (snap.get("tip_check") or {}).get("objects") or [] if r.get("after")}
+    out = []
+    for o in sorted(dc.get("objects") or [], key=lambda x: (x["decay_epoch"], x["norad"])):
+        half = timedelta(minutes=o.get("window_min") or 0)
+        opens, closes = _dt(o["decay_epoch"]) - half, _dt(o["decay_epoch"]) + half
+        after = tip._after([o["norad"], o["msg_epoch"], o["decay_epoch"], o.get("window_min"), None])
+        if closes <= now or after or str(o["norad"]) in down:
+            continue
+        out.append(_reentry_forecast_item(o, opens, closes, generated, read_at, dc.get("attribution") or tip.ATTRIBUTION,
+                                          snap.get("tip_error")))
+    return out
 
 
 BREAKUP_WORD = {"E": "exploded (broke up in orbit)", "C": "collided"}
@@ -792,13 +891,13 @@ def imaging_features(doc: dict | None, generated: str) -> list[dict]:
     return [_imaging_item(row, doc, generated) for row in doc["places"]]
 
 
-SOURCE_LANES = {"gcat-mcdowell": "catalog", "space-track": "maneuver", "usgs-landsatlook-stac": "imaging",
+SOURCE_LANES = {"gcat-mcdowell": "catalog", "space-track": "maneuver", TIP_LANE: "decay", "usgs-landsatlook-stac": "imaging",
                 "cdse-stac": "imaging"}
 
 
 def source_health(snap: dict, features: list | None = None) -> dict:
     """The feed's per-source `health` block (the doctrine kit's form, as Headwind's and Blackout's): one entry per
-    source id the items carry, from the snapshot's lane records. A source counts as read when last_ok equals
+    source id the items carry (or the lane their first source names), from the snapshot's lane records. A source counts as read when last_ok equals
     checked_at and the state is up: its lane was fetched, or GCAT said its files had not changed (as
     archive._fresh). A failed lane (its items are the last good copy), an unconfigured one (off), one not run this
     time, or one carried from an earlier run (--only) is not read, so COP's ledger neither ends its items nor counts
@@ -808,7 +907,7 @@ def source_health(snap: dict, features: list | None = None) -> dict:
     newest: dict[str, str] = {}
     for f in features or []:
         p = f["properties"]
-        sid = p["sources"][0]["id"]
+        sid = p["sources"][0].get("lane") or p["sources"][0]["id"]
         newest[sid] = max(newest.get(sid, ""), min(p["data_as_of"], p["published_at"]))
     out = {}
     for src, lane in SOURCE_LANES.items():
@@ -856,6 +955,8 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
     for b in (snap.get("breakups") or [])[:10]:   # GCAT E and C, last 30 days (gcat.recent_breakups)
         features.append(_breakup_item(b, generated, cat_at, snap.get("baseline")))
     features += baseline_features(snap.get("baseline") or {}, generated, cat_at)
+    forecasts = reentry_forecast_features(snap, generated)
+    features += forecasts
 
     changes = snap.get("catalog_changes") or {}
     # Change items stay in the feed for two days after the reading that found them.
@@ -871,6 +972,9 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
         features.append(_maneuver_item(e, generated, man.get("read_at") or generated, man["attribution"], eid))
     credit = (". Satellite element sets from Space-Track.org, United States Space Command (USSPACECOM), 18th Space "
               "Defense Squadron; orbit-change analysis is Orbit's own" if man.get("events") else "")  # disclaimer section 4
+    if forecasts:
+        credit += (". Reentry predictions: Space-Track.org TIP messages, United States Space Command (USSPACECOM), 18th "
+                   "Space Defense Squadron, quoted as issued")
     kp_used = {src for f in features if (m := f["properties"].get("measures") or {})
                for src in (m.get("kp_source"), (m.get("storm") or {}).get("kp_source")) if src}
     if "noaa-swpc" in kp_used:
@@ -895,6 +999,10 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
         "licence": "GCAT data CC BY 4.0 (J. McDowell, planet4589.org/space/gcat)" + (
                        "; Space-Track element sets redistributed under USSPACECOM's blanket approval for basic SSA "
                        "data, with citation" if man.get("events") else "") + (
+                       "; Space-Track reentry predictions redistributed under the same approval, with citation"
+                       if forecasts and man.get("events") else
+                       "; Space-Track reentry predictions redistributed under USSPACECOM's blanket approval for basic "
+                       "SSA data, with citation" if forecasts else "") + (
                        "; Landsat scene listings USGS public domain; Sentinel scene listings under the Legal Notice "
                        "on the use of Copernicus Sentinel Data" if imaged else ""),
         "attribution": "Orbit, The Intelligence Company. Data from GCAT (J. McDowell, planet4589.org/space/gcat)" + credit,
