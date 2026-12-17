@@ -98,6 +98,8 @@ jobs:
       - name: Feed check
         id: check
         run: python tools/orbit.py check
+      - name: Lint the feed (kit linter)
+        run: python doctrine/kit/tic.py lint site/data/feed.geojson --doctrine doctrine
       - name: Deploy site/ to Cloudflare Pages
         id: deploy
         timeout-minutes: 5
