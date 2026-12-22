@@ -10,7 +10,8 @@
   var KEY = (q.get("n") || q.get("j") || "").trim().toUpperCase().replace(/^S0*(?=\d)/, "").replace(/^0+(?=\d)/, "");
   var NUMBERED = /^\d+$/.test(KEY);
   var shard = null, rules = null, man = null, snap = null, arc = null, obj = null, movers = null, itu = null, unreg = null;
-  var nbrs = null, sso = null;
+  var nbrs = null, sso = null, fleet = null;
+  var BLACKOUT = "https://blackout.theintelligence.company";
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -398,6 +399,20 @@
       lines.forEach(function (t) { sg.appendChild(el("p", "", t)); });
       sg.appendChild(link("Pass-by dates and stops on the GEO page", "geo.html#movers"));
     }
+    // Blackout's GEO operator map (data/satcom-geo-fleet.json, blackout-satcom-geo-fleet/1): only the NORAD numbers it lists
+    var ops = n && fleet && fleet.format === "blackout-satcom-geo-fleet/1" ? (fleet.fleets || []).filter(function (f) {
+      return (f.satellites || []).some(function (s) { return String(s.norad) === n; });
+    }) : [];
+    if (ops.length) {
+      any = true;
+      var sb = sub(box, "Operator's traffic on Blackout", "Blackout's list of GEO satellites it maps to an operator (its own reading; " +
+        "Orbit does not set it). The page shows that operator's internet-traffic and status reports beside Orbit's region events.");
+      ops.forEach(function (f) {
+        var p = el("p", "");
+        p.appendChild(link(f.operator + " on Blackout's Satellite tab", BLACKOUT + "/#satcom/geo-" + encodeURIComponent(f.id), true));
+        sb.appendChild(p);
+      });
+    }
     var rpo = (((snap.rpo || {}).rows) || []).filter(function (r) {
       var g = r.gcat || {};
       return (g.target || []).concat(g.chaser || []).some(mine);
@@ -721,8 +736,9 @@
   }
   Promise.all([getJson("data/catalog/" + shardName(KEY)), getJson("data/catalog/rules.json"), getJson("data/catalog/index.json"),
     getJson("data/snapshot.json"), getJson("data/archive.json"), getJson("data/geo/movers.json"), getJson("data/itu-links.json"), getJson("data/un-register.json"),
-    getJson("data/neighbours.json"), NUMBERED ? getJson("data/sso.json") : null]).then(function (r) {
-    rules = r[1]; man = r[2]; snap = r[3]; arc = r[4]; movers = r[5]; itu = r[6]; unreg = r[7]; nbrs = r[8]; sso = r[9];
+    getJson("data/neighbours.json"), NUMBERED ? getJson("data/sso.json") : null,
+    NUMBERED ? getJson(BLACKOUT + "/data/satcom-geo-fleet.json") : null]).then(function (r) {
+    rules = r[1]; man = r[2]; snap = r[3]; arc = r[4]; movers = r[5]; itu = r[6]; unreg = r[7]; nbrs = r[8]; sso = r[9]; fleet = r[10];
     shard = r[0] && rules ? r[0] : r[0] === null && rules && man ? { missing: true, sources: {}, swaps: [] } : null;
     obj = shard && !shard.missing ? (shard.objects || {})[KEY] || null : null;
     if (shard && !obj) shard.missing = true;  // the shard is here but this key is not in it

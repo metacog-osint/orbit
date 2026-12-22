@@ -1369,6 +1369,12 @@ Index, so Orbit publishes no register table and imports nothing in bulk.
    Register, with the document symbol, a link to the document and the date read. It is the name at registration, never
    shown as the current name, and it changes no catalog name or number.
 
+**Operator's traffic on Blackout.** An object page for a NORAD number that Blackout's published GEO operator map lists
+(`https://blackout.theintelligence.company/data/satcom-geo-fleet.json`, format `blackout-satcom-geo-fleet/1`, read in
+the visitor's browser) shows "Operator's traffic on Blackout" with a link to `#satcom/geo-<fleet id>` on Blackout's
+Satellite tab for each fleet that lists it. Operators are matched by NORAD number from that file only, never by name;
+a number it does not list shows nothing, and so does a failed read. Blackout's origin is in `connect-src`.
+
 ## Imaging: last acquired and Landsat next due (`orbit-2.52`, 27 Nov 2026)
 The newest Landsat 8/9, Sentinel-2 and Sentinel-1 scene that a public catalogue lists over each place in
 `orbit/data/imaging-places.json`, and the days Landsat is next due over it (`orbit/imaging.py`, lane `imaging`, page

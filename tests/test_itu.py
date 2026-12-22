@@ -264,5 +264,20 @@ class Page(unittest.TestCase):
         self.assertIn("itu.link_note", js)
 
 
+class BlackoutLink(unittest.TestCase):
+    def test_object_page_links_operator_traffic_from_blackouts_own_list(self):
+        js = (ROOT / "site_src" / "object.js").read_text(encoding="utf-8")
+        self.assertIn('getJson(BLACKOUT + "/data/satcom-geo-fleet.json")', js)
+        self.assertIn('fleet.format === "blackout-satcom-geo-fleet/1"', js)
+        self.assertIn('String(s.norad) === n', js)              # matched by NORAD number, never by name
+        self.assertIn("Operator's traffic on Blackout", js)
+        self.assertIn('"/#satcom/geo-" + encodeURIComponent(f.id)', js)
+        self.assertIn("NUMBERED ? getJson(BLACKOUT", js)         # no read for an object with no NORAD number
+
+    def test_csp_allows_blackout(self):
+        headers = (ROOT / "site_src" / "_headers").read_text(encoding="utf-8")
+        self.assertIn("https://blackout.theintelligence.company", headers.split("connect-src", 1)[1].split(";", 1)[0])
+
+
 if __name__ == "__main__":
     unittest.main()
