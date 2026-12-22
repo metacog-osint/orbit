@@ -203,7 +203,7 @@ jobs:
         run: |
           if out=$(python tools/tic_archive.py restore --program orbit --lane cases --dest data/state/spacetrack 2>&1); then
             echo "$out"
-            ORBIT_CASES_REQUIRED=1 python -m unittest tests.test_maneuver_cases
+            ORBIT_CASES_REQUIRED=1 python -m unittest tests.test_maneuver_cases tests.test_swx.BackTest
           else
             echo "::warning::the known-case checks did not run: $(echo "$out" | tail -1 | sed 's/^::error:://')"
           fi
