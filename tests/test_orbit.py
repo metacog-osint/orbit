@@ -899,8 +899,8 @@ class Registers(unittest.TestCase):
                 "maneuvers": {"attribution": maneuver.ATTRIBUTION, "read_at": "2026-10-14T00:56:26Z",
                               "events": [later, other, first]}}
         ids = [f["properties"]["id"] for f in feed.build_feed(snap)["features"]]
-        self.assertEqual(ids, ["orbit:maneuver:41744:2026-10-12:2", "orbit:maneuver:41745:2026-10-12",
-                               "orbit:maneuver:41744:2026-10-12"])
+        self.assertEqual(ids, ["orbit:maneuver:41744:2026-10-12:2", "orbit:maneuver:41744:2026-10-12",
+                               "orbit:maneuver:41745:2026-10-12"])   # notable first from orbit-2.89, then as built
         self.assertEqual([i["id"] for i in notable.public(snap)["items"]],
                          ["orbit:maneuver:41744:2026-10-12:2", "orbit:maneuver:41744:2026-10-12"])
         dup = {"features": [{"properties": {"id": "a"}}, {"properties": {"id": "a"}}, {"properties": {"id": "b"}}]}

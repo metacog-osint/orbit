@@ -36,10 +36,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 
-from orbit import gcat, maneuver, names, notable, stcat, swx, tip  # noqa: E402
+from orbit import gcat, maneuver, names, notable, satmap, stcat, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.88"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.89"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -104,6 +104,47 @@ def object_url(norad=None, jcat=None) -> str | None:
     """An object's own page: by catalog number, else by GCAT's id (orbit-2.20); None with neither."""
     n = str(norad or "").lstrip("0")
     return f"{SITE}/object?n={n}" if n.isdigit() else f"{SITE}/object?j={quote(jcat, safe='')}" if jcat else None
+
+
+# orbit-2.89: which items come first. A label for order only: it says nothing about tier, likelihood or importance to a reader.
+PROMINENCE = ("lead", "standard", "background")
+# Constellations whose satellites come down many a week, so one more predicted reentry is routine (satmap.CONSTELLATIONS'
+# keys). GCAT names Guowang's satellites "WHDW nn-nn" or "Xingwang Digui nn-nn", CelesTrak HULIANWANG DIGUI-nn.
+BIG_CONSTELLATIONS = ("starlink", "oneweb", "kuiper", "guowang", "qianfan", "iridium")
+GCAT_GUOWANG = re.compile(r"^(WHDW|XINGWANG DIGUI)\b")
+
+
+def constellation(name: str | None, object_type: str | None) -> str | None:
+    """The big constellation a payload belongs to, by its GCAT or CelesTrak name; None for anything else."""
+    if object_type != "payload" or not name:
+        return None
+    up = name.upper()
+    key = "guowang" if GCAT_GUOWANG.search(up) else satmap.constellation(up)
+    return key if key in BIG_CONSTELLATIONS else None
+
+
+def prominence(p: dict) -> str:
+    """lead, standard or background, from an item's own properties (doctrine/method.md, orbit-2.89)."""
+    kind, m = p["id"].split(":")[1], p.get("measures") or {}
+    if p.get("tier", "routine") != "routine" or kind == "breakup":
+        return "lead"
+    if kind == "relocation":
+        return "standard" if m.get("stale") else "lead"
+    if kind == "maneuver":
+        return "lead" if m.get("notable") else "standard"
+    if kind == "reentry-forecast":
+        return "lead" if m.get("high_interest") else "background" if m.get("constellation") else "standard"
+    return "background" if kind == "imaging" else "standard"
+
+
+def order(feed_doc: dict) -> dict:
+    """Label every item, put lead before standard before background, and count each in the header. Inside a label the
+    items keep the order they were built in; none is dropped."""
+    for f in feed_doc["features"]:
+        f["properties"]["prominence"] = prominence(f["properties"])
+    feed_doc["features"].sort(key=lambda f: PROMINENCE.index(f["properties"]["prominence"]))
+    feed_doc["prominence"] = {k: sum(f["properties"]["prominence"] == k for f in feed_doc["features"]) for k in PROMINENCE}
+    return feed_doc
 
 
 def _base(generated: str, kind: str, valid_hours: int = 48) -> dict:
@@ -378,6 +419,7 @@ def _reentry_forecast_item(o: dict, opens: datetime, closes: datetime, generated
         "precision_class": "none",
         "measures": {"record_type": "prediction", "observed": False, "norad": norad, "object_name": o.get("name"),
                      "object_type": kind, "payload": kind == "payload" if kind else None, "owner_state": owner,
+                     "constellation": constellation(o.get("name"), kind),
                      "launch_tag": o.get("launch_tag"), "predicted_at": at, "window_min": win,
                      "window_opens": _iso(opens), "window_closes": _iso(closes), "message_at": o["msg_epoch"],
                      "next_report_h": o.get("next_report_h"), "high_interest": bool(o.get("high_interest")), **measures},
@@ -700,7 +742,7 @@ def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str, eid:
         "requirement_ids": ["OR-PIR-1", "OR-EEI-1"] + (["OR-EEI-2"] if gap else []),
         "coverage_fraction": 1.0,
         "precision_class": "none",
-        "measures": {"dv_ms": e["dv_ms"], "da_km": e["da_km"], "di_deg": e["di_deg"],
+        "measures": {"dv_ms": e["dv_ms"], "da_km": e["da_km"], "di_deg": e["di_deg"], "notable": bool(note),
                      **({"dv_sma_ms": e["dv_sma_ms"]} if e.get("dv_sma_ms") is not None else {}),
                      **({"gap_hours": gap["hours"]} if gap else {}), **storm_measures,
                      **({"lon_before_deg": g["lon_before"], "lon_after_deg": g["lon_after"],
@@ -840,7 +882,7 @@ def merge_relocations(feed_doc: dict, tracker: dict, owners: dict | None = None)
                                     "(USSPACECOM), 18th Space Defense Squadron; relocation arithmetic is Orbit's own")
         feed_doc["licence"] += ("; Space-Track element sets redistributed under USSPACECOM's blanket approval for "
                                 "basic SSA data, with citation")
-    return feed_doc
+    return order(feed_doc)
 
 
 # Each item's first source id and the collect lane that reads it. A lane that fails keeps its last good copy in the
@@ -1046,7 +1088,7 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
         credit += (". Scene listings: U.S. Geological Survey (Landsat); Copernicus Sentinel data "
                    + imaging_doc["read_at"][:4])
 
-    return {
+    return order({
         "type": "FeatureCollection",
         "contract": CONTRACT,
         "contract_rev": "2.2",
@@ -1067,4 +1109,4 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
         "language_key": LANGUAGE_KEY,
         "health": source_health(snap, features),
         "features": features,
-    }
+    })
