@@ -543,7 +543,15 @@ def add_relocations(site, tracker):
     from orbit import feed
     with open(path, encoding="utf-8") as f:
         doc = json.load(f)
-    feed.merge_relocations(doc, tracker or {})
+    owners = {}                                        # GCAT's owner country by catalog number, where the site has it
+    try:
+        with open(os.path.join(site, "data", "sats.json"), encoding="utf-8") as f:
+            sats = json.load(f)
+        n, cc = sats["fields"].index("norad"), sats["fields"].index("cc")
+        owners = {int(r[n]): r[cc] for r in sats["rows"] if r[cc]}
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
+        print(f"relocation items: no owner countries from sats.json ({type(e).__name__}); owner codes used")
+    feed.merge_relocations(doc, tracker or {}, owners)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
 
