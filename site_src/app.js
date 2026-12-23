@@ -81,7 +81,7 @@
     globe: "launches", "launch-": "launches",
     reentries: "reentries", decay: "reentries", "decay-h": "reentries", "tipcheck-h": "reentries", "tiperror-h": "reentries", "re-": "reentries",
     catalog: "catalog", breakups: "catalog", baseline: "catalog", "breakup-": "catalog",
-    maneuvers: "changes", rpo: "rpo-asat", asat: "rpo-asat", "mv-": "changes",
+    maneuvers: "changes", corrections: "changes", rpo: "rpo-asat", asat: "rpo-asat", "mv-": "changes",
     sources: "sources", "data-files": "sources", how: "sources", "how-h": "sources",
     // the other ids of the single page before the split (orbit-2.22) that are still on a page, so an old /#id link
     // lands (tests/test_orbit.py holds the old page's list)
@@ -347,6 +347,30 @@
     if (Math.abs(x) < 0.005) return "holding station";
     return "drifting " + Math.abs(x).toFixed(2) + "\u00b0/day " + (x < 0 ? "west" : "east");
   }
+  function correctionsCard() {  // orbit-2.88: listed changes that left the list early (orbit/archive.py)
+    var box = document.getElementById("corrections-body");
+    if (!box) return;
+    box.textContent = "";
+    var c = (snap && snap.corrections) || {}, items = c.items || [];
+    if (!c.schema) return empty(box, "Not built yet: the log appears with Orbit's next run.");
+    if (!items.length) return empty(box, "No listed change has been withdrawn or re-dated.");
+    var at = function (s) { return s && s.length > 10 ? fmt(s) : dayOnly(s); };
+    box.appendChild(el("p", "small", "Of " + c.listed + " listed since 16 November 2026: " + c.withdrawn + " withdrawn, " +
+      c.re_dated + " re-dated."));
+    var rows = items.map(function (x) {
+      var tr = el("tr"), who = el("div");
+      who.appendChild(objA(x.name || ("NORAD " + x.norad), x.norad));
+      cell(tr, who);
+      cell(tr, el("span", "", fmt(x.from) + " to " + fmt(x.to) + ", about " + (x.dv_ms || 0).toFixed(2) + " m/s, mostly " +
+        (DOMINANT[x.dominant] || x.dominant)));
+      cell(tr, el("span", "", at(x.first_listed) + " to " + at(x.last_listed)));
+      cell(tr, el("span", "", x.outcome === "re-dated" ? "Re-dated: listed under another start date" : "Withdrawn"));
+      return tr;
+    });
+    box.appendChild(table(["Object", "Change as listed", "On the list", "Outcome"], rows));
+    fold(rows);
+  }
+
   function maneuverCard() {
     var box = document.getElementById("maneuver-body");
     if (!box) return;
@@ -1559,7 +1583,7 @@
     if (asof) asof.textContent = "Built " + fmt(snap.generated_at) + ".";
     if (meth) meth.textContent = snap.method_version || "";
     if (window.OrbitSwx) window.OrbitSwx.setSnapshot(snap);
-    tiles(); leadCard(); nextDown(); related(); launchTable(); maneuverCard(); baselineCard(); archiveNote(); counterspaceCard(); rpoCard(); reentryTable(); breakupTable(); decayCard(); tipCheckCard(); tipErrorCard(); catalogBody(); lanes(); howBox();
+    tiles(); leadCard(); nextDown(); related(); launchTable(); maneuverCard(); correctionsCard(); baselineCard(); archiveNote(); counterspaceCard(); rpoCard(); reentryTable(); breakupTable(); decayCard(); tipCheckCard(); tipErrorCard(); catalogBody(); lanes(); howBox();
     if (document.getElementById("map-card")) {
       viewControls();
       var tr = /[?&]track=(re-\d+|launch-[\w-]+)/.exec(location.search);

@@ -119,5 +119,45 @@ class StaleRelocation(unittest.TestCase):
             self.assertEqual([m for _, sev, m in contract.check(f, regs) if sev == "error"], [])
 
 
+class Corrections(unittest.TestCase):
+    """orbit-2.88: the log of listed changes that left the list before their 30 days were up."""
+    def setUp(self):
+        d = copy.deepcopy(DOC)
+        self.snap, self.arc = d["snapshot"], d["archive"]
+
+    def test_withdrawn_and_re_dated_changes_of_december(self):
+        c = archive.corrections(self.arc, self.snap)
+        got = {x["id"]: x for x in c["items"]}
+        off = got["orbit:maneuver:55841:2026-12-20"]              # four sets off the orbit, 20 to 22 Dec
+        self.assertEqual((off["outcome"], off["dv_ms"], off["first_listed"], off["last_listed"]),
+                         ("withdrawn", 1.941, "2026-12-22", "2026-12-23"))
+        self.assertEqual(got["orbit:maneuver:55841:2026-11-21"]["outcome"], "re-dated")
+        self.assertEqual(got["orbit:maneuver:55841:2026-10-15"]["listed_as"], "orbit:maneuver:55841:2026-11-22")
+        self.assertEqual((c["withdrawn"], c["re_dated"]), (len(c["items"]) - 2, 2))
+        self.assertEqual(c["items"][0]["id"], off["id"])           # newest first
+
+    def test_a_change_that_aged_out_is_not_a_correction(self):
+        row = {"norad": 1, "from": "2026-11-01T00:00:00Z", "to": "2026-11-02T06:00:00Z", "dominant": "in-track"}
+        for last, n in (("2026-12-02", 0), ("2026-12-01", 0), ("2026-11-28", 1)):
+            arc = {"days": {last: {"maneuver": {"listed": {"1:2026-11-01": row}}}}}
+            self.assertEqual(archive.corrections(arc, self.snap)["withdrawn"], n, last)
+
+    def test_a_change_listed_again_leaves_the_log(self):
+        self.snap["maneuvers"]["events"].append({"norad": 55841, "from": "2026-12-20T12:09:11Z",
+                                                 "to": "2026-12-20T21:12:58Z", "dominant": "cross-track"})
+        self.assertNotIn("orbit:maneuver:55841:2026-12-20", [x["id"] for x in archive.corrections(self.arc, self.snap)["items"]])
+
+    def test_nothing_is_said_when_the_changes_were_never_read(self):
+        c = archive.corrections(self.arc, {**self.snap, "maneuvers": {}})
+        self.assertEqual((c["read_at"], c["items"]), (None, []))
+
+    def test_the_last_listing_time_moves_with_each_run(self):
+        doc = archive.record(archive.record(None, self.snap), {**self.snap, "generated_at": "2026-12-23T23:55:00Z"})
+        gone = {**self.snap, "generated_at": "2026-12-24T06:55:00Z", "maneuvers": {**self.snap["maneuvers"], "events": []}}
+        rows = archive.corrections(archive.record(doc, gone), gone)["items"]
+        self.assertEqual({r["last_listed"] for r in rows}, {"2026-12-23T23:55:00Z"})
+        self.assertEqual({r["first_listed"] for r in rows}, {"2026-12-23T18:55:58Z"})
+
+
 if __name__ == "__main__":
     unittest.main()

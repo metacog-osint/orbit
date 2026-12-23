@@ -660,6 +660,7 @@ def _archive_run(data_dir: Path, snap: dict, getter=None) -> dict:
     # the GEO element-set line comes later in the run (tools/geo_page.py, orbit-2.40); until then the lead says so
     snap["lead"] = lead.merge_geo(lead.build(snap, doc), dict(lead.GEO_PENDING))
     archive.keep_lead(doc, snap["lead"])
+    snap["corrections"] = archive.corrections(doc, snap)  # orbit-2.88: listed changes that were withdrawn or re-dated
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     out = archive.summary(doc, at.date())
@@ -737,6 +738,8 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     files["data/cesium.json"] = dump({"token": os.environ.get("CESIUM_ION_TOKEN") or None})
     # Notable orbit changes (orbit-2.26), for readers and tools that want only those: orbit/notable.py.
     files["data/notable.json"] = dump(notable.public(snapshot, _roles(root), feed.SITE))
+    # Listed changes that left the list early (orbit-2.88): orbit/archive.py's corrections log.
+    files["data/corrections.json"] = dump(snapshot.get("corrections") or {})
     # ITU filings linked to objects by review (orbit-2.42, doctrine/itu-filings.md): reviewed entries of
     # orbit/data/catalog/itu-links.yml only, per object; no ITU table is published. A bad entry stops the build.
     from orbit import itu

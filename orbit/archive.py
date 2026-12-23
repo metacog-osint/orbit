@@ -26,7 +26,7 @@ cache does not start the archive over.
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 SCHEMA = "orbit-archive/1"
 PUBLIC_URL = "https://orbit.theintelligence.company/data/archive.json"
@@ -78,11 +78,15 @@ def record(doc: dict | None, snap: dict) -> dict:
         mv["counted_not_listed"] = m.get("counted_not_listed") or {}
         for e in m.get("events") or []:
             key = f"{e.get('norad')}:{(e.get('from') or '')[:10]}"
+            row = mv["listed"].get(key)
+            if row is not None:
+                row["last_listed_at"] = stamp  # the day's last run that listed it (orbit-2.88)
             mv["listed"].setdefault(key, {"norad": e.get("norad"), "name": e.get("gcat_name") or e.get("name"),
                                           "regime": e.get("regime"), "from": e.get("from"), "to": e.get("to"),
                                           "dv_ms": e.get("dv_ms"), "dominant": e.get("dominant"),
                                           "country": e.get("cc") or e.get("country"),
-                                          "listed_at": stamp})   # the day's first run that listed it (orbit-2.86)
+                                          "listed_at": stamp,    # the day's first run that listed it (orbit-2.86)
+                                          "last_listed_at": stamp})
             if e.get("notable"):  # orbit-2.26 (orbit/notable.py): kept from the run that first marks it
                 mv["listed"][key].setdefault("notable", e["notable"].get("kind"))
 
@@ -122,6 +126,48 @@ def record(doc: dict | None, snap: dict) -> dict:
 
     doc["updated_at"] = stamp
     return doc
+
+
+CORRECTIONS = "orbit-corrections/1"
+CORRECTIONS_RULE = ("A listed orbit change that left the list before its 30 days were up. Withdrawn: on the newer element "
+                    "sets, or under a changed rule, it no longer meets the listing rule. Re-dated: the same change is "
+                    "listed under another start date. A change that aged out of the 30-day list is not a correction.")
+
+
+def corrections(doc: dict | None, snap: dict) -> dict:
+    """The corrections log (orbit-2.88): every listed orbit change in the archive that is not listed now and left
+    before the window did, newest first. Worked out afresh from the archive on each run, so nothing is stored twice.
+    A change is known by its object and start day, as in the archive. A time is given where the archive kept one
+    (from 23 Dec 2026), else the day."""
+    m = snap.get("maneuvers") or {}
+    out = {"schema": CORRECTIONS, "at": snap.get("generated_at"), "read_at": m.get("read_at"), "rule": CORRECTIONS_RULE,
+           "attribution": m.get("attribution"), "listed": 0, "withdrawn": 0, "re_dated": 0, "items": []}
+    window = m.get("window_days")
+    if not m.get("read_at") or not window:
+        return out
+    seen: dict[str, dict] = {}
+    for day in sorted((doc or {}).get("days") or {}):
+        for k, x in ((doc["days"][day].get("maneuver") or {}).get("listed") or {}).items():
+            row = seen.setdefault(k, {"first": x.get("listed_at") or day})
+            row.update(x, last=x.get("last_listed_at") or day)
+    now = {f"{e.get('norad')}:{(e.get('from') or '')[:10]}": e for e in m.get("events") or []}
+    out["listed"] = len(set(seen) | set(now))
+    for k, x in seen.items():
+        if k in now or not x.get("to"):
+            continue
+        leaves = datetime.fromisoformat(x["to"].replace("Z", "+00:00")) + timedelta(days=window)
+        if x["last"][:10] >= (leaves - timedelta(days=1)).date().isoformat():
+            continue                                       # still listed on its last day or the one before: it aged out
+        same = [(j, y) for j, y in [*now.items(), *((j, y) for j, y in seen.items() if y["last"] > x["last"])]
+                if j != k and j.split(":")[0] == k.split(":")[0] and y.get("dominant") == x.get("dominant")
+                and (y.get("from") or "") < x["to"] and (x.get("from") or "") < (y.get("to") or "")]
+        out["re_dated" if same else "withdrawn"] += 1
+        out["items"].append({"id": f"orbit:maneuver:{k}", **{f: x.get(f) for f in (
+            "norad", "name", "country", "regime", "from", "to", "dv_ms", "dominant")},
+            "first_listed": x["first"], "last_listed": x["last"], "outcome": "re-dated" if same else "withdrawn",
+            **({"listed_as": f"orbit:maneuver:{same[0][0]}"} if same else {})})
+    out["items"].sort(key=lambda r: (r["last_listed"], r["id"]), reverse=True)
+    return out
 
 
 def keep_lead(doc: dict, lead: dict) -> dict:

@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.87`, 23 Dec 2026)
+# Orbit method (`orbit-2.88`, 23 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1966,3 +1966,23 @@ Tests: `tests/test_change_truth.py`.
    `CIS`, which covers the Soviet Union and Russia, with no GCAT entry to tell them apart. The item's text still gives the owner code.
 
 Tests: `tests/test_feed_links_tags.py`.
+
+## Listed changes that were withdrawn or re-dated (`orbit-2.88`, 23 Dec 2026)
+A listed orbit change can leave the list before its 30 days are up. The log says which did.
+1. **The case.** On 22 December Orbit listed 1.94 m/s cross-track for Luch (Olymp) 2, and on 23 December the change was gone. Orbit's GEO
+   files show why. Four sets from 20 December 21:12 UTC to 22 December 05:10 UTC, after some at 0.047 deg inclination and 9.97 E, gave
+   0.011 deg and 10.05 E; the set of 23 December 08:34 UTC gave 0.049 deg and 9.98 E again. The orbit had not stayed changed, so those sets lay off it.
+   The rule of `orbit-2.47` drops one set off the orbit, and the episode rule of `orbit-2.60` waits for three sets after a
+   change; a run this long passed both. The return on 23 December fell within two days, joined the episode, and the
+   episode went back to waiting. No threshold changes here.
+2. **The log.** `archive.corrections` compares the archive's listed changes with the current list. Withdrawn: gone before the window would
+   drop it. Re-dated: the same object's change is listed under another start date with an overlapping span and the same main
+   direction. A change last listed on its last day or the day before aged out and is no correction. A change listed again leaves the log.
+3. **Where.** `/data/corrections.json` (`orbit-corrections/1`), the snapshot's `corrections`, and the changes page. From
+   this version the archive keeps the time a change was last listed on each day; before it, only the day is known.
+4. **What it holds at the start.** Of 7 changes listed since 16 November 2026, 2 were withdrawn: the one above, and
+   USA 270's 0.89 m/s of 12 October to 2 November, last listed on 28 November, four days early. The cause of the second is not on record;
+   the confirming-set rule (`orbit-2.47`) had come in the day before. The re-dated ones are the window's cut that `orbit-2.86` ended.
+5. **What it can't see.** A listing that was wrong and never withdrawn, and a change that was never listed.
+
+Tests: `tests/test_change_truth.py` (`Corrections`).
