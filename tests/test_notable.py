@@ -124,7 +124,7 @@ class WhatHappened(unittest.TestCase):
         self.assertEqual(
             GCAT_NAME + " " + notable.text(self.e["what"]),
             "Luch-5Kh No. 3 left 62.00°E, where it had held position in every element set Orbit holds since "
-            "2026-07-01, and is drifting west at 2.47° a day, about 193 km above geostationary altitude; at 58.19°E "
+            "2026-07-01, and was drifting west at 2.47° a day, about 193 km above geostationary altitude; at 58.19°E "
             "by the element set of 2026-11-22 15:37 UTC")
         for p in self.e["what"]:
             self.assertTrue(isinstance(p, str) or set(p) <= {"t", "d"}, p)
@@ -142,7 +142,7 @@ class WhatHappened(unittest.TestCase):
         self.assertTrue(edge.startswith("began to drift from 125.47°E east at 0.12° a day, about 9 km below"), edge)
         stop = notable.describe(ev(-2.47, -0.02))
         self.assertEqual(stop["kind"], "stopped drifting")
-        self.assertIn("was drifting west at 2.47° a day and now holds 9.02°E", notable.text(stop["parts"]))
+        self.assertIn("was drifting west at 2.47° a day and then held 9.02°E", notable.text(stop["parts"]))
         slow = notable.describe(ev(-2.47, -1.2))
         self.assertEqual(slow["kind"], "drift rate changed")
         self.assertIn("slowed its drift west from 2.47° to 1.20° a day", notable.text(slow["parts"]))
@@ -151,7 +151,7 @@ class WhatHappened(unittest.TestCase):
                       notable.text(notable.describe(ev(-0.5, 0.4))["parts"]))
         kept = notable.describe(ev(0.01, -0.02, 62.0, 62.01))
         self.assertEqual(kept["kind"], "station-keeping")
-        self.assertTrue(notable.text(kept["parts"]).startswith("holds 62.01°E"))
+        self.assertTrue(notable.text(kept["parts"]).startswith("held 62.01°E"))
         self.assertIsNone(notable.describe({"from": "x", "to": "y"}))   # not geostationary: nothing added
 
     def test_a_carried_change_keeps_its_description_when_the_store_is_not_there(self):

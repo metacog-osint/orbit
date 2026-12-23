@@ -96,7 +96,9 @@ def _height(x: float) -> str:
 
 def describe(ev: dict, sets: list | None = None) -> dict | None:
     """The block added to a listed GEO change: {"kind", "alt_km_before", "alt_km_after", "held"?, "parts"}. `parts`
-    is a predicate with no subject ("left 62.00°E ... and is drifting west ..."), so a line can put the name first."""
+    is a predicate with no subject ("left 62.00°E ... and was drifting west ..."), so a line can put the name first.
+    Past tense throughout (orbit-2.86): it says what the sets either side of the change show, and a change stays
+    listed for 30 days, so "now holds" would be read as today's position."""
     g = ev.get("geo")
     if not g:
         return None
@@ -115,9 +117,9 @@ def describe(ev: dict, sets: list | None = None) -> dict | None:
         if out.get("held"):
             parts += [", where it had held position " + ("in every element set Orbit holds since " if h["first_held"]
                                                          else "since "), {"d": h["since"][:10]}, ","]
-        parts += [(" and is drifting " if gone else " ") + f"{_rate(a)}, {_height(out['alt_km_after'])}; at "] + at
+        parts += [(" and was drifting " if gone else " ") + f"{_rate(a)}, {_height(out['alt_km_after'])}; at "] + at
     elif k == STOPPED:
-        parts = [f"was drifting {_rate(b)} and now holds "] + at + [f" (drift under {DRIFT_KEPT:g}° a day)"]
+        parts = [f"was drifting {_rate(b)} and then held "] + at + [f" (drift under {DRIFT_KEPT:g}° a day)"]
     elif k == RATE:
         if (a > 0) != (b > 0):
             change = f"reversed its drift, from {_rate(b)} to {_rate(a)}"
@@ -127,7 +129,7 @@ def describe(ev: dict, sets: list | None = None) -> dict | None:
         parts = [f"{change}, {_height(out['alt_km_after'])}; at "] + at
     else:
         moved = abs(maneuver._wrap180(g["lon_after"] - g["lon_before"])) >= DRIFT_KEPT
-        parts = ([f"moved from {_lon(g['lon_before'])} to "] if moved else ["holds "]) + at + \
+        parts = ([f"moved from {_lon(g['lon_before'])} to "] if moved else ["held "]) + at + \
                 [f" (station-keeping: drift under {DRIFT_KEPT:g}° a day before and after)"]
     out["parts"] = parts
     return out
