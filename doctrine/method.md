@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.88`, 23 Dec 2026)
+# Orbit method (`orbit-2.89`, 23 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1986,3 +1986,20 @@ A listed orbit change can leave the list before its 30 days are up. The log says
 5. **What it can't see.** A listing that was wrong and never withdrawn, and a change that was never listed.
 
 Tests: `tests/test_change_truth.py` (`Corrections`).
+
+## Which items come first in the feed (`orbit-2.89`, 23 Dec 2026)
+On 23 December 31 of the feed's 44 items were scene listings or predicted reentries of Starlink satellites, mixed in with the rest. Every item now
+carries `prominence`, and the feed is ordered by it. No item is left out.
+1. **`lead`.** An item whose tier is not `routine`; a breakup or collision; an orbit change of a satellite with a listed role on the GEO page
+   that is not station-keeping (`measures.notable`); a GEO relocation whose newest element set is at most 3 days old; a predicted reentry
+   USSPACECOM flags as high interest.
+2. **`background`.** The scene listings of the imaging lane, and a predicted reentry of a payload of Starlink, OneWeb, Kuiper, Guowang,
+   Qianfan or Iridium. `measures.constellation` names it, from the object's GCAT name; GCAT calls Guowang's satellites `WHDW nn-nn` or
+   `Xingwang Digui nn-nn`.
+3. **`standard`.** Everything else: launches, the reentry summary, catalog changes, other orbit changes, relocations with an old newest set,
+   and predictions for rocket stages and other satellites.
+4. **Order and counts.** Lead, then standard, then background; inside a label, the order the items were built in. The header's
+   `prominence` counts each. The relocations join after the build, so the order is set again then.
+5. **What it is not.** It is an order for reading. It is no tier, no likelihood and no warning, and it changes no item's text.
+
+Tests: `tests/test_feed_prominence.py`.
