@@ -144,3 +144,12 @@ and KA-SAT sit at 9.04°E. Its 2023 stop was at 8.93°E. One set under 0.1°/day
   from 4 Dec.
 - The move: 52.0° west from 61.99°E, at most about 21 days from the estimated start (about 19 Nov) to the first set
   at the stop (9 Dec 16:10Z).
+
+## The stop, confirmed (23 Dec 2026)
+**Sets.** Nine sets from 17 Dec 21:13Z to 22 Dec 05:10Z, all under 0.02°/day (0.002 to 0.013°/day west), in
+`geo-elements-2026-12.json.gz`. With the 9 and 10 Dec sets (0.007 and 0.011°/day), the object has held under
+0.1°/day for 13 days, past the 2-day rule, so the stop is confirmed. The live `movers.json` (23 Dec 14:20Z) no
+longer lists it as a mover.
+
+**Gap.** No public set between 10 Dec 16:07Z and 17 Dec 21:13Z (7.2 days). The longitude was not re-measured in
+that gap.
