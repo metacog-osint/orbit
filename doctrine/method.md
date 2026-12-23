@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.85`, 17 Dec 2026)
+# Orbit method (`orbit-2.86`, 23 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -711,8 +711,8 @@ snapshot and the daily archive, no request, at the end of each run (`_archive_ru
 1. **Lines, in this order, each only when it has something:** objects TIP predicts to reenter in the next 24 hours
    (USSPACECOM's high-interest flags first); objects TIP's messages after the reentry, issued in the last 24 hours,
    put down, with the offset from the last prediction (item 7 of "Predicted reentries"); orbit changes first listed
-   in the last 24 hours (first day in the archive's `maneuver.listed`; without an archive, every listed change is
-   new); GCAT breakups dated in the last 7 days (GCAT dates them late, so the line says 7 days); GCAT's new copy when
+   in the last 24 hours (by the archive's `maneuver.listed`; without an archive, every listed change is
+   new; the rule since `orbit-2.86` is in "Old changes and old sets"); GCAT breakups dated in the last 7 days (GCAT dates them late, so the line says 7 days); GCAT's new copy when
    its satcat stamp is under 24 hours old (new entries, late ones, changed, owner changes, the largest late group);
    orbital launches of the last 24 hours (until launches move to Launch); and the last 30 days against the two
    years before, only where a count falls outside every earlier 30-day window (`gcat._position`'s above or below).
@@ -1927,3 +1927,26 @@ the same reading as the reentries card ("Predicted reentries"). No new request.
    debris. An object missing from these items is not a sign that it stays up.
 
 Tests: `tests/test_reentry_forecast.py`.
+
+## Old changes and old sets (`orbit-2.86`, 23 Dec 2026)
+On 23 December 2026 the lead opened "The last 24 hours" with Luch (Olymp) 2 at 23.46 E, a change measured to 30 November,
+although the archive had held its stop at 9.97 E since 9 December. The feed said USA 271 was "moving west at 8.86 deg/day"
+from a set of 26 November. The causes, and the rules now:
+1. **The window lists whole changes.** The 30-day window dropped the older sets' pairs of a change before grouping them.
+   A change of several pairs therefore lost its first pairs one by one: the change of 15 October to 30 November
+   (16.1 m/s) became one of 21 to 30 November on 21 December, then one of 22 to 30 November (8.0 m/s), each with a new id. A change
+   is now listed whole while its last set is inside the window. Marks, thresholds and the grouping rule are unchanged. Replayed every
+   second day over the stored Luch (Olymp) 2 record, January to May 2024 and January to May 2025: before, 6 of 38 changes
+   changed their start day and 4 ids first appeared 20 days or more after the change ended; after, none of either.
+2. **New in the lead means first listed in the last 24 hours.** The archive keeps the time of a day's first listing
+   (`listed_at`); until now only the day was kept, so a change could stay in the lead for up to 47 hours. A change that overlaps one the
+   archive already lists for the same object, in the same main direction, is not new. A notable change whose last set is under 24 hours
+   old is also shown, as before.
+3. **A late listing says so.** A change first listed more than 72 hours after its last set opens "first listed in the last
+   24 hours, measured to" its date, and when the object has a newer listed change the line names that one too.
+4. **Past tense.** The sentence about a change says what the sets either side of it show ("was drifting", "then held"),
+   because a change stays listed for 30 days.
+5. **A relocation on old sets.** When the newest set is over 3 days old, the item's title gives the rate as "last
+   measured", with the set's date, and "no newer public set". `measures` gain `newest_set_at` and `stale`.
+
+Tests: `tests/test_change_truth.py`.

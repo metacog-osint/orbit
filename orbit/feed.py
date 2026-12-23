@@ -39,7 +39,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from orbit import gcat, maneuver, names, notable, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.85"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.86"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -670,7 +670,7 @@ def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str, eid:
     return {"type": "Feature", "geometry": None, "properties": props}
 
 
-RELOCATION_METHOD = "orbit-2.78"                 # 2.30, departure as the move left it from 2.55, unconfirmed stop 2.78
+RELOCATION_METHOD = "orbit-2.86"                 # 2.30, departure as the move left it 2.55, unconfirmed stop 2.78, stale 2.86
 RELOCATION_PREFIX = "orbit:relocation:"
 RELOCATION_NOTE = ("Arithmetic on the last public element sets, at the last measured rate: not a forecast, and no "
                    "statement of why the satellite moves or where it is going.")
@@ -719,8 +719,9 @@ def _relocation_item(m: dict, generated: str, read_at: str, attribution: str, st
         parts.append(f"From the set dated {t(stop['arrival'])} UTC its drift is under 0.1 deg/day, at "
                      f"{_lon(stop['lon'])} ({n} set{'s' if n != 1 else ''} so far). The stop rule needs 2 days of "
                      f"sets under that line, so the stop is not yet confirmed.")
-    elif m.get("stale"):
-        pass                                 # said after the newest set, below
+    elif m.get("stale"):                     # orbit-2.86: a rate from an old set is never said in the present tense
+        title_what = (f"last measured moving {m['direction']} at {abs(new['drift']):.2f} deg/day on {new['t'][:10]}, "
+                      f"after leaving {_lon(dep['lon'])}; no newer public set")
     elif brake.get("state") in ("braking seen", "steady"):
         steps["braking"] = {"state": brake["state"], "at": brake["at"], "sets": brake.get("sets")}
         if brake["state"] == "steady":
@@ -754,6 +755,7 @@ def _relocation_item(m: dict, generated: str, read_at: str, attribution: str, st
         "precision_class": "none",
         "steps": steps,
         "measures": {"from_lon_deg": dep["lon"], "drift_deg_day": new["drift"], "newest_set_age_h": new["age_h"],
+                     "newest_set_at": new["t"], "stale": bool(m.get("stale")),
                      "moving_sets": m.get("moving_sets"),
                      **({"stop_lon_deg": m["stop"]["lon"]} if stopped else {})},
         "visual": {"type": "table", "url": f"{SITE}/geo#movers"},

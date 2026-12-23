@@ -81,7 +81,8 @@ def record(doc: dict | None, snap: dict) -> dict:
             mv["listed"].setdefault(key, {"norad": e.get("norad"), "name": e.get("gcat_name") or e.get("name"),
                                           "regime": e.get("regime"), "from": e.get("from"), "to": e.get("to"),
                                           "dv_ms": e.get("dv_ms"), "dominant": e.get("dominant"),
-                                          "country": e.get("cc") or e.get("country")})
+                                          "country": e.get("cc") or e.get("country"),
+                                          "listed_at": stamp})   # the day's first run that listed it (orbit-2.86)
             if e.get("notable"):  # orbit-2.26 (orbit/notable.py): kept from the run that first marks it
                 mv["listed"][key].setdefault("notable", e["notable"].get("kind"))
 

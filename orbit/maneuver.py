@@ -41,6 +41,12 @@ The method, for each watched object, over its stored Space-Track element sets (G
      episode whose net size is under the GEO floor is counted (`episode_below_report`), not listed; one with fewer
      than 3 sets after it waits (`awaiting_settle`). In-track and eccentricity changes are listed as before.
 
+ 10. The window lists whole changes (orbit-2.86). A change is listed while its last set is inside the last
+     WINDOW_DAYS, with every marked pair that belongs to it, also those that ended before the window. Until then the
+     window cut the pairs first, so a change of several pairs lost its oldest ones as it aged: its start date, its
+     size and its id moved, and what was left read as a change nobody had listed before (Luch (Olymp) 2, 22 Dec
+     2026: the change of 15 Oct to 30 Nov, 16.1 m/s, became one of 22 to 30 Nov, 8.0 m/s).
+
 What a mark means: the published orbit moved by more than this object's element sets usually move. Most such
 marks are manoeuvres; a re-fit after a tracking gap, a single element set fitted off the orbit, a mis-tagged set,
 or (in low orbit) a geomagnetic storm's drag can give the same. Orbit says which object, when and how much; never why, and never a warning. What the
@@ -91,6 +97,7 @@ MIN_RATE_DT = 0.1   # days: pairs closer than this do not set the steady-drift r
 WINDOW_DAYS = 30    # changes reported from the last 30 days
 KEEP_DAYS = 120     # the analysis reads the sets of the last 120 days (view()); the store keeps every set
 STALE_DAYS = 3      # no new set for this long is named: an untracked object looks exactly like a quiet one
+WINDOW_MARGIN_DAYS = 10  # changes this much older than the window are still worked out, so an episode keeps its start
 GAP_LABEL_H = 48    # a change measured across a gap this long or longer is labelled: it happened somewhere inside it
 CONFIRM_REGIMES = ("GEO",)  # a change is listed once the next set confirms it (orbit-2.47); see confirmed()
 EPISODE_REGIMES = ("GEO",)  # cross-track changes close together are one episode at its net size (orbit-2.60)
@@ -259,12 +266,15 @@ def detect(obj: dict, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
             break
         off.append(sets[drop][0])
         sets = sets[:drop] + sets[drop + 1:]
+    cutoff = _iso(now - timedelta(days=window_days))
     if out["regime"] in CONFIRM_REGIMES:
         out["sets"] = len(sets) + len(off)
+        off = [e for e in off if e >= cutoff]
         out["one_set"] = len(off)          # changes the next set did not confirm: counted, not listed
         out["one_set_epochs"] = off
     if out["regime"] in EPISODE_REGIMES and out["events"]:
-        episodes(out, sets)
+        episodes(out, sets, cutoff)
+    out["events"] = [e for e in out["events"] if e["to"] >= cutoff]   # whole changes that end inside the window
     return out
 
 
@@ -318,13 +328,13 @@ def _window(t: list, start: int, step: int, bound: int) -> tuple[list[int], bool
     return sorted(w), end
 
 
-def episodes(out: dict, sets: list) -> None:
+def episodes(out: dict, sets: list, cutoff: str = "") -> None:
     """Step 9 (orbit-2.60): the listed cross-track changes of a GEO object, grouped into episodes (less than
     EPISODE_DAYS from the end of one to the start of the next), each listed once at its net size. A change measured
     across a tracking gap (`gap`, GAP_LABEL_H) is left as listed: sparse sets give no settled orbit either side, and
     chained gap changes would make one episode of weeks. So is an episode with fewer than EPISODE_SETS sets before
     it (the start of the record). Changes in place in out["events"]; counts in out["episode_merged"],
-    out["episode_below_report"] and out["awaiting_settle"]."""
+    out["episode_below_report"] and out["awaiting_settle"], of the episodes that end at `cutoff` or later."""
     t = [_dt(s[0]) for s in sets]
     idx = {s[0]: k for k, s in enumerate(sets)}
     rated = [(p, q, (tq - tp).total_seconds() / 86400.0) for p, q, tp, tq in zip(sets, sets[1:], t, t[1:])]
@@ -359,16 +369,16 @@ def episodes(out: dict, sets: list) -> None:
             continue
         if len(after) < EPISODE_SETS:
             if at_end:   # more sets may come: it waits for them
-                out["awaiting_settle"] += 1
+                out["awaiting_settle"] += last["to"] >= cutoff
                 out.setdefault("awaiting", []).append({"from": first["from"], "to": last["to"]})
             else:        # a change or a gap comes first: as listed
                 keep.extend(g)
             continue
         total, di = _net(sets, t, before, after, rate)  # the plane change alone: an in-track burn is listed apart
         if total < floor:
-            out["episode_below_report"] += 1
+            out["episode_below_report"] += last["to"] >= cutoff
             continue
-        out["episode_merged"] += len(g) - 1
+        out["episode_merged"] += len(g) - 1 if last["to"] >= cutoff else 0
         ev = {"from": first["from"], "to": last["to"], "dv_ms": round(total, 3),
               "dv_sma_ms": round(sum(e["dv_sma_ms"] for e in g), 3),
               "dominant": "cross-track", "da_km": round(sum(e["da_km"] for e in g), 2),
@@ -439,7 +449,7 @@ def _detect(sets: list, now: datetime, window_days: int) -> tuple[dict, int | No
             if p["to"] >= cutoff:
                 out["implausible"] += 1  # counted, never listed: no burn changes velocity by the orbital speed
             continue
-        if max(z.values()) >= Z and p["total"] >= FLOOR_MS and p["to"] >= cutoff:
+        if max(z.values()) >= Z and p["total"] >= FLOOR_MS:
             marked.append(p)
     groups: list[list[dict]] = []
     for p in marked:
@@ -453,15 +463,19 @@ def _detect(sets: list, now: datetime, window_days: int) -> tuple[dict, int | No
     if confirm:
         out["awaiting_next_set"] = 0
         idx = {s[0]: k for k, s in enumerate(sets)}
+    reach = _iso(now - timedelta(days=window_days + WINDOW_MARGIN_DAYS))
     for g in groups:
+        if g[-1]["to"] < reach:
+            continue
+        inside = g[-1]["to"] >= cutoff  # the counts are the window's; older changes only keep an episode whole
         total = sum(p["total"] for p in g)
         if total < REPORT_MS.get(reg, FLOOR_MS):
-            out["below_report"] += 1  # counted, not listed
+            out["below_report"] += inside  # counted, not listed
             continue
         dv = {c: sum(p["dv"][c] for p in g) for c in COMPONENTS}
         dominant = max(dv, key=dv.get)
         if reg == "LEO" and total < LEO_OFF_TRACK_MS.get(dominant, 0.0):
-            out["leo_off_track"] += 1  # counted, not listed: low-orbit cross-track and eccentricity noise
+            out["leo_off_track"] += inside  # counted, not listed: low-orbit cross-track and eccentricity noise
             continue
         if confirm:
             nxt, ok = _confirmed(g, sets, idx, rate, base, reg)

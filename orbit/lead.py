@@ -22,6 +22,7 @@ from orbit import names
 HOURS = 24
 GCAT_STALE_H = 36      # GCAT usually publishes daily; past this the lead says how old its copy is
 BREAKUP_DAYS = 7       # GCAT dates breakups late, so a week, said as such
+LATE_H = 72            # a change first listed this long after its last set says so (orbit-2.86)
 SHOW = 3               # names per line before "and N more"
 MAX_LINES = 7
 
@@ -139,17 +140,51 @@ def _who(e: dict) -> list:
 
 
 def _new_changes(snap: dict, archive_doc: dict | None, now: datetime) -> list[dict]:
-    """Listed changes first listed since the start of yesterday (UTC), by the archive's days."""
+    """Changes first listed in the last 24 hours, by the archive (orbit-2.86). A listing's time is the archive's
+    `listed_at`; a day kept before that field counts at its last run. A change the archive already lists under
+    another start (the same object and main direction, spans that overlap) is not new: its dates moved, not the
+    satellite."""
     m = snap.get("maneuvers") or {}
     if not m.get("read_at"):
         return []
-    first: dict[str, str] = {}
-    for day in sorted(((archive_doc or {}).get("days") or {})):
-        for k in (((archive_doc["days"][day].get("maneuver") or {}).get("listed")) or {}):
-            first.setdefault(k, day)
-    since = (now - timedelta(hours=HOURS)).date().isoformat()
-    return [e for e in m.get("events") or []
-            if first.get(f"{e.get('norad')}:{(e.get('from') or '')[:10]}", now.date().isoformat()) >= since]
+    seen: dict[str, list[tuple]] = {}
+    for day, rec in ((archive_doc or {}).get("days") or {}).items():
+        for k, x in (((rec.get("maneuver") or {}).get("listed")) or {}).items():
+            norad, _, start = k.partition(":")
+            seen.setdefault(norad, []).append((x.get("listed_at") or rec.get("last_run") or f"{day}T23:59:59Z", start, x))
+    since = _iso(now - timedelta(hours=HOURS))
+
+    def first(e):
+        lo, hi = e.get("from") or "", e.get("to") or ""
+        return min((at for at, start, x in seen.get(str(e.get("norad")), [])
+                    if start == lo[:10] or (x.get("from") and x["from"] < hi and lo < (x.get("to") or "")
+                                            and x.get("dominant") == e.get("dominant"))), default=_iso(now))
+    return [e for e in m.get("events") or [] if first(e) >= since]
+
+
+def _newest(snap: dict) -> dict:
+    """Each object's newest listed change: {norad: change}."""
+    out: dict = {}
+    for e in (snap.get("maneuvers") or {}).get("events") or []:
+        if e.get("norad") not in out or (e.get("to") or "") > (out[e["norad"]].get("to") or ""):
+            out[e.get("norad")] = e
+    return out
+
+
+def _late(e: dict, now: datetime) -> list:
+    """Says so when a change reached the list long after its last set, so it never reads as today's."""
+    t = _dt(e.get("to"))
+    return ["first listed in the last 24 hours, measured to ", {"d": e["to"][:10]}, ": "] \
+        if t and now - t > timedelta(hours=LATE_H) else []
+
+
+def _since(e: dict, newest: dict, shown: list) -> list:
+    """The object's newest listed change, when `e` is an older one and the newest has no line of its own."""
+    n = newest.get(e.get("norad"))
+    if n is None or n is e or any(n is x for x in shown):
+        return []
+    return [" (its newest listed change: it "] + (list(n["what"]) if n.get("what") else
+                                             [f"changed its orbit by {_dv(n.get('dv_ms'))} m/s by ", {"t": n.get("to")}]) + [")"]
 
 
 def _gap(e: dict) -> list:
@@ -167,14 +202,13 @@ def notable_changes(snap: dict, archive_doc: dict | None, now: datetime) -> list
     lead (23 Nov 2026). What moved and how, from which sets; never why."""
     m = snap.get("maneuvers") or {}
     new = {id(e) for e in _new_changes(snap, archive_doc, now)}
-    out = []
-    for e in m.get("events") or []:
-        t = _dt(e.get("to"))
-        if not e.get("notable") or not (id(e) in new or (t and t >= now - timedelta(hours=HOURS))):
-            continue
-        parts = ["Notable: "] + _who(e) + [" (", {"cc": e.get("cc") or e.get("country")},
+    newest, out = _newest(snap), []
+    rows = [e for e in m.get("events") or [] if e.get("notable") and
+            (id(e) in new or ((t := _dt(e.get("to"))) and t >= now - timedelta(hours=HOURS)))]
+    for e in sorted(rows, key=lambda e: e.get("to") or "", reverse=True):
+        parts = ["Notable: "] + _late(e, now) + _who(e) + [" (", {"cc": e.get("cc") or e.get("country")},
                                           f"; listed role on Orbit's GEO page: {e['notable']['role']}) "]
-        parts += list(e.get("what") or []) + [f"; {_dv(e.get('dv_ms'))} m/s"] + _gap(e) + ["."]
+        parts += list(e.get("what") or []) + [f"; {_dv(e.get('dv_ms'))} m/s"] + _gap(e) + _since(e, newest, rows) + ["."]
         out.append({"kind": "notable", "href": "#maneuvers", "source": SOURCES["maneuver"], "parts": parts})
     return out
 
@@ -184,13 +218,15 @@ def orbit_changes(snap: dict, archive_doc: dict | None, now: datetime) -> dict |
     if not new:
         return None
     new.sort(key=lambda e: -(e.get("dv_ms") or 0))
+    newest = _newest(snap)
     parts = ["Orbit lists " + _plural(len(new), "new orbit change") + " among the satellites it watches"]
 
     def render(e):
-        out = _who(e) + [" (", {"cc": e.get("cc") or e.get("country")}, f", {e.get('regime')})"]
+        out = _late(e, now) + _who(e) + [" (", {"cc": e.get("cc") or e.get("country")}, f", {e.get('regime')})"]
         if e.get("what"):  # a geostationary change: where it was and how it drifts now (orbit-2.26)
             out += [" "] + list(e["what"])
-        return out + [f", {_dv(e.get('dv_ms'))} m/s between ", {"t": e.get("from")}, " and ", {"t": e.get("to")}]
+        return out + [f", {_dv(e.get('dv_ms'))} m/s between ", {"t": e.get("from")}, " and ", {"t": e.get("to")}] \
+            + _since(e, newest, new)
     _names(parts, new, render)
     return {"kind": "orbit_change", "href": "#maneuvers", "source": SOURCES["maneuver"], "parts": parts}
 
