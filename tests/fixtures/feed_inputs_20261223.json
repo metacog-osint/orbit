@@ -1,0 +1,1482 @@
+{
+"source": "Orbit's public snapshot.json and imaging.json of the 23 Dec 2026 18:55 UTC run, cut to a few rows of each kind. GCAT data CC BY 4.0 (J. McDowell); TIP messages: Space-Track.org, USSPACECOM, 18th Space Defense Squadron; scene listings: USGS and Copernicus Data Space.",
+"snapshot": {
+"generated_at": "2026-12-23T18:55:58Z",
+"lanes": {
+"catalog": {
+"status": "unchanged",
+"fetched_at": "2026-12-22T06:56:01Z",
+"from_previous": false,
+"fetches": [
+{
+"url": "https://planet4589.org/space/gcat/tsv/cat/satcat.tsv",
+"sha256": "878252ae359ca86e1d77af1a23557241f18b347a1467986266aab8cbe5322084",
+"bytes": 19302353
+},
+{
+"url": "https://planet4589.org/space/gcat/tsv/cat/satcat100k.tsv",
+"sha256": "093f9306e527425cf8815e287fda23a82297da946147c822d73ad9ec71be8192",
+"bytes": 507420
+},
+{
+"url": "https://planet4589.org/space/gcat/tsv/cat/auxcat.tsv",
+"sha256": "357d8a55593d94dcd1fb5a279fe0bbbce8bfab3104bb9f43964f106a8c87d38e",
+"bytes": 3443260
+},
+{
+"url": "https://planet4589.org/space/gcat/tsv/cat/tmpcat.tsv",
+"sha256": "c15cfd31fe99e4f2fb60c9bce78433804bf4c8f15d6656c281de677ffcc624d3",
+"bytes": 8684
+},
+{
+"url": "https://planet4589.org/space/gcat/tsv/launch/launch.tsv",
+"sha256": "8e21a082e34a08a915dbea350230a2ca0588089deb63a2486120d82d8c20b8ac",
+"bytes": 13827076
+},
+{
+"url": "https://planet4589.org/space/gcat/tsv/tables/sites.tsv",
+"sha256": "5d6185b23f9b31fd228c8d5d8c29a51b6c5f058ce1da1b0aa02c1b07b69be3c3",
+"bytes": 126380
+},
+{
+"url": "https://planet4589.org/space/gcat/tsv/tables/orgs.tsv",
+"sha256": "25c62c96af1107107f4f79be9a1cbe056535bf7e3356d8903ea6b1eacc4ee421",
+"bytes": 713468
+}
+],
+"last_modified": {
+"satcat": "Tue, 22 Dec 2026 00:11:48 GMT",
+"satcat100k": "Tue, 22 Dec 2026 00:11:51 GMT",
+"auxcat": "Tue, 22 Dec 2026 00:11:48 GMT",
+"tmpcat": "Tue, 22 Dec 2026 00:11:48 GMT",
+"launch": "Tue, 22 Dec 2026 00:11:02 GMT",
+"sites": "Tue, 22 Dec 2026 00:10:41 GMT",
+"orgs": "Tue, 22 Dec 2026 00:10:41 GMT"
+},
+"checked_at": "2026-12-23T18:55:58Z"
+},
+"paths": {
+"status": "ok",
+"fetched_at": "2026-12-23T18:55:58Z",
+"from_previous": false,
+"fetches": [
+{
+"url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=last-30-days&FORMAT=json",
+"sha256": "98acd5b2371faacb2c02d6a0c4bcfcdb323313fdb5c1d604113a69d828f8c49e",
+"bytes": 76340
+}
+]
+},
+"counterspace": {
+"status": "ok",
+"fetched_at": "2026-12-23T18:55:58Z",
+"from_previous": false,
+"fetches": [
+{
+"url": "https://docs.google.com/spreadsheets/d/1e5GtZEzdo6xk41i2_ei3c8jRZDjvP4Xwz3BVsUHwi48/export?format=csv&gid=0",
+"sha256": "7cfb5dddb892f761651736c7b67ed3066978a704e1d0e3170989e52dd8d0cc07",
+"bytes": 8249
+}
+]
+},
+"rpo": {
+"status": "ok",
+"fetched_at": "2026-12-23T18:55:58Z",
+"from_previous": false,
+"fetches": [
+{
+"url": "https://docs.google.com/spreadsheets/d/1pHzvC-zGjF34Jrd6TdmM4odTL_MinBBoS_ld9X3jsW4/export?format=csv&gid=0",
+"sha256": "6b537d119cc654df199750f0ce27b897633d0a45b9203fa34a2ad2eff5711ce1",
+"bytes": 7629
+},
+{
+"url": "https://docs.google.com/spreadsheets/d/1pHzvC-zGjF34Jrd6TdmM4odTL_MinBBoS_ld9X3jsW4/export?format=csv&gid=1789904048",
+"sha256": "cbefdc3da961950484df0b51de3f6bcb0408acaaa32fe8f16c3007643c176ec8",
+"bytes": 18366
+},
+{
+"url": "https://docs.google.com/spreadsheets/d/1pHzvC-zGjF34Jrd6TdmM4odTL_MinBBoS_ld9X3jsW4/export?format=csv&gid=1403218889",
+"sha256": "307c2d67e69e8d04108a312ec6480738d7f26430d11423918088a6b4e17f637d",
+"bytes": 1868
+},
+{
+"url": "https://docs.google.com/spreadsheets/d/1pHzvC-zGjF34Jrd6TdmM4odTL_MinBBoS_ld9X3jsW4/export?format=csv&gid=1782604784",
+"sha256": "d49e40f78173f7e94cbc8953529406430272d963fcc8c605ed38c2f4a0cc4e8d",
+"bytes": 1670
+},
+{
+"url": "https://github.com/metacog-osint/orbit/releases/download/catalog/catalog-names.json.gz",
+"sha256": "46f492d98a3efc983b5dc5e210b41c51036dc47c7100c3a2b8eaffb625e0de22",
+"bytes": 881327
+}
+]
+},
+"decay": {
+"status": "ok",
+"fetched_at": "2026-12-23T18:55:58Z",
+"from_previous": false,
+"fetches": [
+{
+"url": "https://www.space-track.org/basicspacedata/query/class/tip/MSG_EPOCH/%3Enow-5/orderby/MSG_EPOCH%20desc/format/json",
+"sha256": "993c4db3e12242b0d8323ac4915bb20c840352e7b5d3e0a6f122c6e3b7e0cf44",
+"bytes": 15969
+}
+]
+},
+"maneuver": {
+"status": "ok",
+"fetched_at": "2026-12-23T18:55:58Z",
+"from_previous": false,
+"fetches": [
+{
+"url": "https://www.space-track.org/basicspacedata/query/class/gp/ (watch list withheld)"
+}
+]
+},
+"sats": {
+"status": "unchanged",
+"fetched_at": "2026-12-23T00:56:08Z",
+"from_previous": false,
+"fetches": [
+{
+"url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=csv",
+"sha256": "dd79834c81166dc9642a8f27bfb8df8aba61b3f2df41775c4924d48f26c943cf",
+"bytes": 2533909
+}
+],
+"checked_at": "2026-12-23T18:55:58Z",
+"note": "CelesTrak's active group was read today already (once a UTC day)"
+},
+"imaging": {
+"status": "unchanged",
+"fetched_at": "2026-12-23T00:56:08Z",
+"from_previous": false,
+"fetches": [
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B-80.6041%2C28.6083%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 279369
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B-80.6041%2C28.6083%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 467497
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B-80.6041%2C28.6083%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 83781
+},
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B-120.62%2C34.75%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 307142
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B-120.62%2C34.75%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 249563
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B-120.62%2C34.75%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 317258
+},
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B-52.7517%2C5.2333%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 84488
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B-52.7517%2C5.2333%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 622409
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B-52.7517%2C5.2333%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 167061
+},
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B63.0%2C46.0%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 84452
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B63.0%2C46.0%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 624516
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B63.0%2C46.0%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 200348
+},
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B40.5%2C62.9%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 111517
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B40.5%2C62.9%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 124987
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B40.5%2C62.9%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 100398
+},
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B128.0%2C51.7%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 196371
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B128.0%2C51.7%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 467571
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B128.0%2C51.7%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 50443
+},
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B100.31%2C41.31%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 112452
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B100.31%2C41.31%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 499934
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B100.31%2C41.31%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 83758
+},
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B111.6%2C38.85%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 84478
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B111.6%2C38.85%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 468639
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B111.6%2C38.85%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 50458
+},
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B102.0291%2C28.2472%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 168421
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B102.0291%2C28.2472%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 498714
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B102.0291%2C28.2472%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 133786
+},
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B110.9511%2C19.6142%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 250984
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B110.9511%2C19.6142%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 280755
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B110.9511%2C19.6142%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 83793
+},
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B80.303%2C13.621%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 112456
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B80.303%2C13.621%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 249513
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B80.303%2C13.621%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 50437
+},
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B177.8655%2C-39.2609%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 84517
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B177.8655%2C-39.2609%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 406294
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B177.8655%2C-39.2609%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 100499
+},
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B53.921%2C35.2347%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 252069
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B53.921%2C35.2347%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 498575
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B53.921%2C35.2347%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 167071
+},
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B55.33%2C36.23%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 84234
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B55.33%2C36.23%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 529639
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B55.33%2C36.23%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 67084
+},
+{
+"url": "https://landsatlook.usgs.gov/stac-server/search?collections=landsat-c2l1&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B124.706%2C39.66%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 391765
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-2-l1c&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B124.706%2C39.66%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 623552
+},
+{
+"url": "https://stac.dataspace.copernicus.eu/v1/search?collections=sentinel-1-grd&intersects=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B124.706%2C39.66%5D%7D&limit=20&sortby=-properties.datetime&datetime=2026-11-21T00%3A00%3A00Z%2F..",
+"sha256": null,
+"bytes": 100439
+}
+],
+"checked_at": "2026-12-23T18:55:58Z",
+"note": "the imaging catalogues were read today already (once a UTC day)"
+},
+"pmsets": {
+"status": "ok",
+"fetched_at": "2026-12-23T18:55:58Z",
+"from_previous": false,
+"fetches": [
+{
+"url": "https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?FILE=intelsat&FORMAT=json",
+"sha256": "ab320e3770b6580faa1381279501ad4bcdf3a775c8343f577689a83eeae0b5cf",
+"bytes": 54661
+}
+]
+},
+"swx": {
+"status": "ok",
+"fetched_at": "2026-12-23T18:55:58Z",
+"from_previous": false,
+"fetches": [
+{
+"url": "https://noisefloor.theintelligence.company/data/swx/current.json",
+"sha256": "01680aa4aa3894c447485cc7d9a4b4516b97fb0c04471aaa1635269c7b5d53a5",
+"bytes": 195363
+}
+]
+}
+},
+"launches": [
+{
+"launch_tag": "2026-291",
+"date": "2026-12-21",
+"time": "2026-12-21T21:13:57Z",
+"time_uncertain": false,
+"vehicle": "Starship V3",
+"variant": "",
+"flight": "Starship Flight 16",
+"mission": "Ship 43",
+"agency": "SPX",
+"launchers": [
+{
+"code": "SPX",
+"name": "SpaceX",
+"state": "US",
+"country": "US"
+}
+],
+"category": "Sat LEO D",
+"kind": "orbital",
+"outcome": "success",
+"site_code": "STB",
+"pad": "OLP2",
+"site": {
+"name": "Starbase",
+"full_name": "Starbase, Boca Chica Beach, Texas",
+"lat": 25.9964,
+"lon": -97.1536,
+"state": "US",
+"country": "US"
+},
+"payloads_cataloged": 25,
+"payloads": [
+{
+"jcat": "S101751",
+"norad": "101751",
+"name": "Starlink 40106",
+"state": "US",
+"country": "US",
+"owner": "SPXS",
+"op_orbit": "-",
+"inc": null,
+"perigee": null,
+"apogee": null,
+"orbit_date": null
+},
+{
+"jcat": "S101752",
+"norad": "101752",
+"name": "Starlink 40107",
+"state": "US",
+"country": "US",
+"owner": "SPXS",
+"op_orbit": "-",
+"inc": null,
+"perigee": null,
+"apogee": null,
+"orbit_date": null
+},
+{
+"jcat": "S101753",
+"norad": "101753",
+"name": "Starlink 40112",
+"state": "US",
+"country": "US",
+"owner": "SPXS",
+"op_orbit": "-",
+"inc": null,
+"perigee": null,
+"apogee": null,
+"orbit_date": null
+},
+{
+"jcat": "S101754",
+"norad": "101754",
+"name": "Starlink 40116",
+"state": "US",
+"country": "US",
+"owner": "SPXS",
+"op_orbit": "-",
+"inc": null,
+"perigee": null,
+"apogee": null,
+"orbit_date": null
+}
+],
+"payload_states": [
+"US"
+]
+},
+{
+"launch_tag": "2026-290",
+"date": "2026-12-21",
+"time": "2026-12-21T00:40:00Z",
+"time_uncertain": false,
+"vehicle": "Chang Zheng 8A",
+"variant": "",
+"flight": "WHDW 32",
+"mission": "WHDW 32",
+"agency": "ZHSH/CALT",
+"launchers": [
+{
+"code": "ZHSH",
+"name": "Zhongguo Shanghuo",
+"state": "CN",
+"country": "CN"
+},
+{
+"code": "CALT",
+"name": "CALT",
+"state": "CN",
+"country": "CN"
+}
+],
+"category": "Sat LEO O",
+"kind": "orbital",
+"outcome": "success",
+"site_code": "HCSLS",
+"pad": "LC1",
+"site": {
+"name": "Hainan CLS",
+"full_name": "Hainan Shangye Hangtian Fashe Chang (Hainan Commercial Space Launch Site)",
+"lat": 19.5968,
+"lon": 110.9308,
+"state": "CN",
+"country": "CN"
+},
+"payloads_cataloged": 9,
+"payloads": [
+{
+"jcat": "S101741",
+"norad": "101741",
+"name": "WHDW 32-01",
+"state": "CN",
+"country": "CN",
+"owner": "ZXW",
+"op_orbit": "-",
+"inc": null,
+"perigee": null,
+"apogee": null,
+"orbit_date": null
+},
+{
+"jcat": "S101742",
+"norad": "101742",
+"name": "WHDW 32-02",
+"state": "CN",
+"country": "CN",
+"owner": "ZXW",
+"op_orbit": "-",
+"inc": null,
+"perigee": null,
+"apogee": null,
+"orbit_date": null
+},
+{
+"jcat": "S101743",
+"norad": "101743",
+"name": "WHDW 32-03",
+"state": "CN",
+"country": "CN",
+"owner": "ZXW",
+"op_orbit": "-",
+"inc": null,
+"perigee": null,
+"apogee": null,
+"orbit_date": null
+},
+{
+"jcat": "S101744",
+"norad": "101744",
+"name": "WHDW 32-04",
+"state": "CN",
+"country": "CN",
+"owner": "ZXW",
+"op_orbit": "-",
+"inc": null,
+"perigee": null,
+"apogee": null,
+"orbit_date": null
+}
+],
+"payload_states": [
+"CN"
+]
+},
+{
+"launch_tag": "2026-289",
+"date": "2026-12-19",
+"time": "2026-12-19T11:18:00Z",
+"time_uncertain": false,
+"vehicle": "Falcon 9",
+"variant": "FT5",
+"flight": "Amazon Leo LF04",
+"mission": "Amazon Leo LF04",
+"agency": "SPX",
+"launchers": [
+{
+"code": "SPX",
+"name": "SpaceX",
+"state": "US",
+"country": "US"
+}
+],
+"category": "Sat LEO D",
+"kind": "orbital",
+"outcome": "success",
+"site_code": "CC",
+"pad": "LC40",
+"site": {
+"name": "Canaveral",
+"full_name": "Cape Canaveral Air Station, Florida",
+"lat": 28.46,
+"lon": -80.54,
+"state": "US",
+"country": "US"
+},
+"payloads_cataloged": 24,
+"payloads": [
+{
+"jcat": "S101717",
+"norad": "101717",
+"name": "Kuiper-00736",
+"state": "US",
+"country": "US",
+"owner": "KUIP",
+"op_orbit": "LLEO/I",
+"inc": 51.89,
+"perigee": 440,
+"apogee": 447,
+"orbit_date": "2026-12-20"
+},
+{
+"jcat": "S101718",
+"norad": "101718",
+"name": "Kuiper-00742",
+"state": "US",
+"country": "US",
+"owner": "KUIP",
+"op_orbit": "LLEO/I",
+"inc": 51.9,
+"perigee": 439,
+"apogee": 447,
+"orbit_date": "2026-12-20"
+},
+{
+"jcat": "S101719",
+"norad": "101719",
+"name": "Kuiper-00744",
+"state": "US",
+"country": "US",
+"owner": "KUIP",
+"op_orbit": "LLEO/I",
+"inc": 51.89,
+"perigee": 437,
+"apogee": 445,
+"orbit_date": "2026-12-20"
+},
+{
+"jcat": "S101720",
+"norad": "101720",
+"name": "Kuiper-00758",
+"state": "US",
+"country": "US",
+"owner": "KUIP",
+"op_orbit": "LLEO/I",
+"inc": 51.9,
+"perigee": 439,
+"apogee": 445,
+"orbit_date": "2026-12-20"
+}
+],
+"payload_states": [
+"US"
+]
+},
+{
+"launch_tag": "2026-288",
+"date": "2026-12-18",
+"time": "2026-12-18T17:12:00Z",
+"time_uncertain": false,
+"vehicle": "Chang Zheng 6A",
+"variant": "",
+"flight": "Yaogan 50-05",
+"mission": "Yaogan 50-05",
+"agency": "SAST",
+"launchers": [
+{
+"code": "SAST",
+"name": "SAST",
+"state": "CN",
+"country": "CN"
+}
+],
+"category": "Sat LEO O",
+"kind": "orbital",
+"outcome": "success",
+"site_code": "TYSC",
+"pad": "LC9A",
+"site": {
+"name": "Taiyuan",
+"full_name": "Taiyuan weixing fashe zhongxin",
+"lat": 38.85,
+"lon": 111.6,
+"state": "CN",
+"country": "CN"
+},
+"payloads_cataloged": 1,
+"payloads": [
+{
+"jcat": "S101715",
+"norad": "101715",
+"name": "Yaogan 50 hao 05 xing",
+"state": "CN",
+"country": "CN",
+"owner": "ZXW",
+"op_orbit": "LEO/R",
+"inc": 142.0,
+"perigee": 701,
+"apogee": 944,
+"orbit_date": "2026-12-19"
+}
+],
+"payload_states": [
+"CN"
+]
+},
+{
+"launch_tag": "2026-287",
+"date": "2026-12-17",
+"time": "2026-12-17T06:19:16Z",
+"time_uncertain": false,
+"vehicle": "Falcon 9",
+"variant": "FT5",
+"flight": "USSF-491",
+"mission": "SBST R-8",
+"agency": "SPX",
+"launchers": [
+{
+"code": "SPX",
+"name": "SpaceX",
+"state": "US",
+"country": "US"
+}
+],
+"category": "Sat LEO D",
+"kind": "orbital",
+"outcome": "success",
+"site_code": "VSFBS",
+"pad": "SLC4E",
+"site": {
+"name": "Vandenberg",
+"full_name": "South Base, Vandenberg Space Force Base, California",
+"lat": 34.63,
+"lon": -120.61,
+"state": "US",
+"country": "US"
+},
+"payloads_cataloged": 23,
+"payloads": [
+{
+"jcat": "S101692",
+"norad": "101692",
+"name": "USA 884",
+"state": "US",
+"country": "US",
+"owner": "SFSSC",
+"op_orbit": "-",
+"inc": null,
+"perigee": null,
+"apogee": null,
+"orbit_date": null
+},
+{
+"jcat": "S101693",
+"norad": "101693",
+"name": "USA 885",
+"state": "US",
+"country": "US",
+"owner": "SFSSC",
+"op_orbit": "-",
+"inc": null,
+"perigee": null,
+"apogee": null,
+"orbit_date": null
+},
+{
+"jcat": "S101694",
+"norad": "101694",
+"name": "USA 886",
+"state": "US",
+"country": "US",
+"owner": "SFSSC",
+"op_orbit": "-",
+"inc": null,
+"perigee": null,
+"apogee": null,
+"orbit_date": null
+},
+{
+"jcat": "S101695",
+"norad": "101695",
+"name": "USA 887",
+"state": "US",
+"country": "US",
+"owner": "SFSSC",
+"op_orbit": "-",
+"inc": null,
+"perigee": null,
+"apogee": null,
+"orbit_date": null
+}
+],
+"payload_states": [
+"US"
+]
+},
+{
+"launch_tag": "2026-286",
+"date": "2026-12-16",
+"time": "2026-12-16T03:21:00Z",
+"time_uncertain": false,
+"vehicle": "Lijian-1",
+"variant": "",
+"flight": "Zhongguo Yidong 03",
+"mission": "ZYD-03/Taijing-6",
+"agency": "ZKYT",
+"launchers": [
+{
+"code": "ZKYT",
+"name": "Zhongke TJ YG",
+"state": "CN",
+"country": "CN"
+}
+],
+"category": "Sat LEO O",
+"kind": "orbital",
+"outcome": "success",
+"site_code": "HHAI",
+"pad": "LP6",
+"site": {
+"name": "Huang Hai",
+"full_name": "Huang Hai CZ-11 launch zone",
+"lat": 34.9,
+"lon": 121.19,
+"state": "CN",
+"country": "CN"
+},
+"payloads_cataloged": 2,
+"payloads": [
+{
+"jcat": "S101689",
+"norad": null,
+"name": "Zhongguo Yidong 03",
+"state": "CN",
+"country": "CN",
+"owner": "ZYD",
+"op_orbit": "LLEO/I",
+"inc": 54.98,
+"perigee": 522,
+"apogee": 539,
+"orbit_date": "2026-12-18"
+},
+{
+"jcat": "S101690",
+"norad": null,
+"name": "Taijing-6",
+"state": "CN",
+"country": "CN",
+"owner": "WEINA",
+"op_orbit": "LLEO/I",
+"inc": 54.98,
+"perigee": 520,
+"apogee": 539,
+"orbit_date": "2026-12-18"
+}
+],
+"payload_states": [
+"CN"
+]
+}
+],
+"reentries": [
+{
+"jcat": "S57413",
+"norad": "57413",
+"name": "Starlink 30191",
+"type": "payload",
+"launch_tag": "2023-102",
+"launch_date": "2023-07-20",
+"parent": "A11000",
+"state": "US",
+"country": "US",
+"owner": "SPXS",
+"status": "R",
+"op_orbit": "LLEO/I",
+"reentry_date": "2026-12-20",
+"reentry_time": "2026-12-20T09:02:00Z",
+"reentry_uncertain": false
+},
+{
+"jcat": "S53467",
+"norad": "53467",
+"name": "Starlink 4394",
+"type": "payload",
+"launch_tag": "2022-099",
+"launch_date": "2022-08-12",
+"parent": "A10736",
+"state": "US",
+"country": "US",
+"owner": "SPXS",
+"status": "R",
+"op_orbit": "LLEO/S",
+"reentry_date": "2026-12-20",
+"reentry_time": "2026-12-20T04:00:00Z",
+"reentry_uncertain": true
+},
+{
+"jcat": "S101258",
+"norad": "101258",
+"name": "Electron 99 Stage 2",
+"type": "rocket stage",
+"launch_tag": "2026-247",
+"launch_date": "2026-11-02",
+"parent": "R86933",
+"state": "NZ",
+"country": "NZ",
+"owner": "RLABN",
+"status": "R",
+"op_orbit": "LLEO/I",
+"reentry_date": "2026-12-20",
+"reentry_time": "2026-12-20T02:40:00Z",
+"reentry_uncertain": true
+},
+{
+"jcat": "S53914",
+"norad": "53914",
+"name": "Starlink 5040",
+"type": "payload",
+"launch_tag": "2022-119",
+"launch_date": "2022-09-24",
+"parent": "A10749",
+"state": "US",
+"country": "US",
+"owner": "SPXS",
+"status": "R",
+"op_orbit": "LLEO/I",
+"reentry_date": "2026-12-19",
+"reentry_time": null,
+"reentry_uncertain": false
+},
+{
+"jcat": "S45060",
+"norad": "45060",
+"name": "Starlink 1166",
+"type": "payload",
+"launch_tag": "2020-006",
+"launch_date": "2020-01-29",
+"parent": "A09539",
+"state": "US",
+"country": "US",
+"owner": "SPXS",
+"status": "R",
+"op_orbit": "LLEO/I",
+"reentry_date": "2026-12-19",
+"reentry_time": "2026-12-19T12:39:00Z",
+"reentry_uncertain": false
+}
+],
+"baseline": {
+"window_days": 30,
+"prior_windows": 24,
+"recent": [
+"2026-11-23",
+"2026-12-22"
+],
+"prior": [
+"2024-12-03",
+"2026-11-22"
+],
+"launches_all": [],
+"launches_by_country": [],
+"launches_by_agency": [
+{
+"key": "SAST",
+"agency": "SAST",
+"name": "SAST",
+"state": "CN",
+"country": "CN",
+"recent": 7,
+"prior_median": 3.0,
+"prior_min": 0,
+"prior_max": 5,
+"prior_windows": 24,
+"windows_at_or_above": 0,
+"position": "above",
+"series": [
+3,
+2,
+0,
+2,
+2,
+3,
+2,
+2,
+3,
+3,
+3,
+1,
+5,
+4,
+1,
+3,
+4,
+1,
+4,
+2,
+2,
+4,
+4,
+3,
+7
+],
+"flag_rate": {
+"high": 0.0417,
+"low": 0.0,
+"windows": 24
+}
+}
+],
+"payloads_by_owner": [
+{
+"key": "UK",
+"state": "UK",
+"country": "GB",
+"recent": 32,
+"prior_median": 0.0,
+"prior_min": 0,
+"prior_max": 6,
+"prior_windows": 24,
+"windows_at_or_above": 0,
+"position": "above",
+"series": [
+6,
+2,
+0,
+1,
+0,
+0,
+1,
+2,
+0,
+0,
+0,
+0,
+6,
+1,
+0,
+0,
+5,
+1,
+0,
+0,
+0,
+3,
+2,
+0,
+32
+],
+"flag_rate": {
+"high": 0.0,
+"low": 0.0,
+"windows": 24
+}
+}
+],
+"reentries_all": [],
+"reentries_by_owner": [
+{
+"key": "MX",
+"state": "MX",
+"country": "MX",
+"recent": 1,
+"prior_median": 0.0,
+"prior_min": 0,
+"prior_max": 0,
+"prior_windows": 24,
+"windows_at_or_above": 0,
+"position": "above",
+"series": [
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+1
+],
+"flag_rate": {
+"high": 0.0,
+"low": 0.0,
+"windows": 24
+}
+}
+],
+"breakups_all": []
+},
+"decay": {
+"attribution": "Reentry predictions: Space-Track.org TIP messages, United States Space Command (USSPACECOM), 18th Space Defense Squadron, redistributed under USSPACECOM's blanket approval for basic SSA data. Quoted as issued, not checked by The Intelligence Company. Not for operational use.",
+"read_at": "2026-12-23T18:56:12Z",
+"objects": [
+{
+"norad": 55661,
+"msg_epoch": "2026-12-19T14:49:00Z",
+"decay_epoch": "2026-12-23T09:29:00Z",
+"window_min": 1080,
+"passed": false,
+"direction": "descending",
+"lat": -14.2,
+"lon": -100.9,
+"incl": 70.0,
+"rev": 21301,
+"next_report_h": 72,
+"high_interest": false,
+"messages": 1,
+"name": "Starlink 5475",
+"type": "P",
+"launch_tag": "2023-021",
+"state": "US",
+"cc": "US"
+},
+{
+"norad": 63385,
+"msg_epoch": "2026-12-23T13:37:00Z",
+"decay_epoch": "2026-12-23T21:23:00Z",
+"window_min": 60,
+"passed": false,
+"direction": "ascending",
+"lat": 38.2,
+"lon": -119.3,
+"incl": 53.2,
+"rev": 9901,
+"next_report_h": 6,
+"high_interest": false,
+"messages": 1,
+"name": "Starlink 33616",
+"type": "P",
+"launch_tag": "2025-063",
+"state": "US",
+"cc": "US"
+},
+{
+"norad": 101679,
+"msg_epoch": "2026-12-21T02:07:00Z",
+"decay_epoch": "2026-12-24T09:33:00Z",
+"window_min": 660,
+"passed": false,
+"direction": "descending",
+"lat": 11.47,
+"lon": -136.7,
+"incl": 42.002,
+"rev": 151,
+"next_report_h": 24,
+"high_interest": false,
+"messages": 1,
+"name": "Electron 102 Stage 2",
+"type": "R",
+"launch_tag": "2026-285",
+"state": "NZ",
+"cc": "NZ"
+}
+],
+"messages": 53,
+"window_days": 5,
+"high_interest": 1,
+"all_messages": []
+},
+"tip_error": {
+"attribution": "Reentry predictions and times: Space-Track.org TIP messages, United States Space Command (USSPACECOM), 18th Space Defense Squadron. Comparison: The Intelligence Company, not reviewed or endorsed by USSPACECOM. Not for operational use.",
+"kept_since": "2026-11-13T19:53:00Z",
+"objects": 53,
+"predictions": 297,
+"no_after": 65,
+"first_reentry": "2026-11-13T13:36:00Z",
+"last_reentry": "2026-12-20T09:02:00Z",
+"bins": [
+{
+"from_h": 0,
+"to_h": 2,
+"predictions": 26,
+"objects": 24,
+"median_miss_min": 26,
+"p90_miss_min": 50,
+"median_share_pct": 25.4,
+"inside": 25,
+"earlier": 18,
+"later": 8
+},
+{
+"from_h": 2,
+"to_h": 6,
+"predictions": 49,
+"objects": 39,
+"median_miss_min": 29,
+"p90_miss_min": 91,
+"median_share_pct": 15.6,
+"inside": 43,
+"earlier": 25,
+"later": 24
+},
+{
+"from_h": 6,
+"to_h": 12,
+"predictions": 49,
+"objects": 40,
+"median_miss_min": 48,
+"p90_miss_min": 194,
+"median_share_pct": 9.5,
+"inside": 37,
+"earlier": 25,
+"later": 24
+},
+{
+"from_h": 12,
+"to_h": 24,
+"predictions": 55,
+"objects": 42,
+"median_miss_min": 171,
+"p90_miss_min": 1191,
+"median_share_pct": 17.2,
+"inside": 31,
+"earlier": 35,
+"later": 20
+},
+{
+"from_h": 24,
+"to_h": 72,
+"predictions": 81,
+"objects": 37,
+"median_miss_min": 486,
+"p90_miss_min": 1198,
+"median_share_pct": 18.2,
+"inside": 53,
+"earlier": 68,
+"later": 13
+},
+{
+"from_h": 72,
+"to_h": null,
+"predictions": 37,
+"objects": 28,
+"median_miss_min": 640,
+"p90_miss_min": 8896,
+"median_share_pct": 12.5,
+"inside": 27,
+"earlier": 24,
+"later": 13
+}
+],
+"last": {
+"predictions": 50,
+"objects": 50,
+"median_miss_min": 28,
+"p90_miss_min": 100,
+"median_share_pct": 23.0,
+"inside": 43,
+"earlier": 23,
+"later": 27
+}
+},
+"maneuvers": {
+"events": []
+}
+},
+"imaging": {
+"read_at": "2026-12-23T00:56:55Z",
+"method": "orbit-2.52",
+"places": [
+{
+"id": "kourou",
+"name": "Guiana Space Centre, Kourou",
+"lat": 5.2333,
+"lon": -52.7517,
+"kind": "launch site",
+"country": "GF",
+"landsat": {
+"last_acquired": {
+"id": "LC09_L1TP_227056_20261210_20261210_02_T1",
+"datetime": "2026-12-10T13:46:02.619733Z",
+"platform": "LANDSAT_9",
+"cloud_cover": 8.3,
+"sun_elevation": 52.8,
+"wrs_path": "227",
+"wrs_row": "056"
+},
+"scenes_listed": 3,
+"since": "2026-11-21T00:00:00Z",
+"next": {
+"status": "on calendar",
+"due": [
+{
+"date": "2026-12-26",
+"platform": "Landsat 9",
+"wrs_path": 227
+},
+{
+"date": "2027-01-03",
+"platform": "Landsat 8",
+"wrs_path": 227
+}
+],
+"paths": [
+{
+"platform": "Landsat 8",
+"wrs_path": 227
+},
+{
+"platform": "Landsat 9",
+"wrs_path": 227
+}
+],
+"calendar_through": "2025-12-31"
+}
+},
+"sentinel2": {
+"last_acquired": {
+"id": "S2B_MSIL1C_20261221T135749_N0513_R067_T22NCL_20261221T171403",
+"datetime": "2026-12-21T13:57:49.024000Z",
+"platform": "sentinel-2b",
+"cloud_cover": 30.4,
+"sun_elevation": 54.7,
+"orbit_state": "descending"
+},
+"scenes_listed": 20,
+"since": "2026-11-21T00:00:00Z",
+"planned": "not published here"
+},
+"sentinel1": {
+"last_acquired": {
+"id": "S1D_IW_GRDH_1SDV_20261218T091159_20261218T091224_005957_00B81A_9A9E_COG",
+"datetime": "2026-12-18T09:11:59.645152Z",
+"platform": "sentinel-1d",
+"mode": "IW",
+"orbit_state": "descending"
+},
+"scenes_listed": 10,
+"since": "2026-11-21T00:00:00Z",
+"planned": "not published here"
+}
+},
+{
+"id": "sohae",
+"name": "Sohae Satellite Launching Station",
+"lat": 39.66,
+"lon": 124.706,
+"kind": "launch site",
+"country": "KP",
+"landsat": {
+"last_acquired": {
+"id": "LC09_L1TP_118033_20261215_20261215_02_T1",
+"datetime": "2026-12-15T02:23:14.456105Z",
+"platform": "LANDSAT_9",
+"cloud_cover": 87.2,
+"sun_elevation": 25.3,
+"wrs_path": "118",
+"wrs_row": "033"
+},
+"scenes_listed": 14,
+"since": "2026-11-21T00:00:00Z",
+"next": {
+"status": "on calendar",
+"due": [
+{
+"date": "2026-12-24",
+"platform": "Landsat 9",
+"wrs_path": 117
+},
+{
+"date": "2026-12-31",
+"platform": "Landsat 9",
+"wrs_path": 118
+},
+{
+"date": "2027-01-01",
+"platform": "Landsat 8",
+"wrs_path": 117
+},
+{
+"date": "2027-01-08",
+"platform": "Landsat 8",
+"wrs_path": 118
+}
+],
+"paths": [
+{
+"platform": "Landsat 8",
+"wrs_path": 117
+},
+{
+"platform": "Landsat 8",
+"wrs_path": 118
+},
+{
+"platform": "Landsat 9",
+"wrs_path": 117
+},
+{
+"platform": "Landsat 9",
+"wrs_path": 118
+}
+],
+"calendar_through": "2025-12-31"
+}
+},
+"sentinel2": {
+"last_acquired": {
+"id": "S2A_MSIL1C_20261220T024131_N0513_R089_T51TXE_20261220T043539",
+"datetime": "2026-12-20T02:41:31.024000Z",
+"platform": "sentinel-2a",
+"cloud_cover": 54.7,
+"sun_elevation": 25.3,
+"orbit_state": "descending"
+},
+"scenes_listed": 20,
+"since": "2026-11-21T00:00:00Z",
+"planned": "not published here"
+},
+"sentinel1": {
+"last_acquired": {
+"id": "S1D_IW_GRDH_1SDV_20261222T093956_20261222T094025_006016_00BA24_97FB_COG",
+"datetime": "2026-12-22T09:39:56.137881Z",
+"platform": "sentinel-1d",
+"mode": "IW",
+"orbit_state": "ascending"
+},
+"scenes_listed": 6,
+"since": "2026-11-21T00:00:00Z",
+"planned": "not published here"
+}
+}
+],
+"credit": {
+"landsat": "U.S. Geological Survey (Landsat, public domain)",
+"sentinel": "Copernicus Sentinel data 2026 (catalogue: Copernicus Data Space Ecosystem, ESA)"
+},
+"sentinel_plan": "ESA publishes Sentinel-1 and -2 acquisition plans, but which of ESA's terms cover those files is not settled, so Orbit shows no planned Sentinel dates.",
+"lookback_days": 32,
+"ahead_days": 16,
+"calendar": {
+"url": "https://landsat.usgs.gov/sites/default/files/landsat_acq/assets/json/cycles_full.json",
+"read_at": "2026-12-20T00:56:31Z",
+"published_through": "2025-12-31"
+}
+}
+}

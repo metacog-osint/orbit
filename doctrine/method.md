@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.86`, 23 Dec 2026)
+# Orbit method (`orbit-2.87`, 23 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -1950,3 +1950,19 @@ from a set of 26 November. The causes, and the rules now:
    measured", with the set's date, and "no newer public set". `measures` gain `newest_set_at` and `stale`.
 
 Tests: `tests/test_change_truth.py`.
+
+## Links, tags and countries on every item (`orbit-2.87`, 23 Dec 2026)
+1. **Link.** Every feed item has `link`. An item about one object links to that object's page (`/object?n=` its catalog
+   number, or `?j=` GCAT's id when it has no number): orbit changes, relocations, predicted reentries, breakups, and a launch, a late
+   entry or an owner change that names a single object. Any other item links to its card. `visual` is unchanged.
+2. **Tags by kind.** Until now every item carried the same framework tags, reentries included. `feed.TAGS` gives each kind
+   its own operational variables (PMESII-PT), civil considerations (ASCOPE) and aspects of the information environment.
+   Only orbit changes and GEO relocations carry `military`. The National Critical Function (`provide_satellite_access`) is on
+   items about satellites in service or hazards to them; a reentry and a scene listing say nothing about satellite service
+   and carry none. `ncf_map.json` holds the same functions by kind.
+3. **Countries.** A relocation names its owner's country from GCAT, where the satellite map's file has the object, else from the owner code
+   when that code stands for one state. A place in French Guiana reads France (FR): the kit's country list has no entry for GF.
+4. **When `countries` is empty.** The owner is intergovernmental or unknown (GCAT state `I-` codes), a joint owner, or
+   `CIS`, which covers the Soviet Union and Russia, with no GCAT entry to tell them apart. The item's text still gives the owner code.
+
+Tests: `tests/test_feed_links_tags.py`.
