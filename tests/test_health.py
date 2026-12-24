@@ -37,7 +37,8 @@ class Block(unittest.TestCase):
     def test_a_fetched_lane_is_read(self):
         h = feed.source_health(snap(catalog={"status": "ok", "fetched_at": NOW, "from_previous": False}))
         self.assertEqual(h["gcat-mcdowell"], {"state": "up", "last_ok": NOW, "checked_at": NOW, "lane": "catalog",
-                                              "last_error": None, "failures": 0, "data_as_of": None, "detail": "ok"})
+                                              "last_error": None, "failures": 0, "data_as_of": None, "read_at": NOW,
+                                              "detail": "ok"})
         self.assertEqual(history.lanes_ok(h), {"gcat-mcdowell"})
 
     def test_gcat_unchanged_is_read(self):
@@ -104,7 +105,8 @@ class Collected(unittest.TestCase):
 
     def test_a_failed_run_marks_the_kept_sources_unread(self):
         good = feed.build_feed(self.e.run_collect())
-        self.assertEqual(history.lanes_ok(good["health"]), {"gcat-mcdowell"})
+        self.assertEqual(history.lanes_ok(good["health"]),   # every source the fixtures answer for, from orbit-2.91
+                         {"gcat-mcdowell", "celestrak-gp", "swf-counterspace", "swf-rpo"})
         self.e.fail = True
         self.e.stamp = "Sat, 14 Nov 2026 00:23:02 GMT"
         kept = feed.build_feed(self.e.run_collect())

@@ -118,7 +118,7 @@ class Days(unittest.TestCase):
 class SharedAccount(unittest.TestCase):
     """The GEO query waits for Orbit's update run; the update run waits for this one. Noisefloor makes no GP query from
     18 Nov 2026, so neither waits for it (orbit-2.21)."""
-    NOW = datetime(2026, 11, 16, 15, 30, tzinfo=timezone.utc)
+    NOW = datetime(2026, 11, 16, 15, 50, tzinfo=timezone.utc)   # after the slot, where an undecided update run stands aside
 
     def get(self, busy_url):
         def _get(url):

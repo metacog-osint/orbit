@@ -64,3 +64,16 @@ jobs:
           TIC_ARCHIVE_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
           RETRY: ${{ (github.event_name == 'schedule' || inputs.retry) && '--retry' || '' }}
         run: python tools/orbit.py geo --upload $RETRY
+      # Skipped when the pull made no GP query, so the update run need not wait an hour for this one
+      # (spacetrack.GEO_MARK). It runs even when the pull failed after its query.
+      - name: "Space-Track GP: this run asked"
+        if: ${{ always() && steps.geo.outputs.asked == 'yes' }}
+        run: echo "One GP query was made on the shared account."
+      # What this run did and why, one row on release geo-YYYY (<year>.geo-pulls.json), for the GEO page and the feed's
+      # health block. A log that cannot be written warns and never fails the run.
+      - name: Log this run's outcome
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TIC_ARCHIVE_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
+        run: python tools/orbit.py geo-log

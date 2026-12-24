@@ -28,8 +28,9 @@ from __future__ import annotations
 import re
 import sys
 from collections import Counter
-from urllib.parse import quote
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from urllib.parse import quote
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,7 +40,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from orbit import gcat, maneuver, names, notable, satmap, stcat, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.90"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.91"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -991,8 +992,39 @@ def imaging_features(doc: dict | None, generated: str) -> list[dict]:
     return [_imaging_item(row, doc, generated) for row in doc["places"]]
 
 
+# Every source the update run's lanes read (orbit-2.91; before it, only the sources items name). The GEO region and what
+# the catalog workflow reads are added after the GEO page is built (tools/orbit.py source-health, orbit/stbudget.py).
 SOURCE_LANES = {"gcat-mcdowell": "catalog", "space-track": "maneuver", TIP_LANE: "decay", "usgs-landsatlook-stac": "imaging",
-                "cdse-stac": "imaging"}
+                "cdse-stac": "imaging", "usgs-landsat-calendar": "imaging", "swf-counterspace": "counterspace",
+                "swf-rpo": "rpo", "celestrak-gp": "paths", "celestrak-gp-active": "sats", "celestrak-intelsat": "pmsets",
+                "tic-noisefloor-swx": "swx"}
+# Hours after which a source that still answers counts as late: its newest reading is older than two of its turns.
+# The update run is due every six hours; the lanes read once a UTC day get 36, and GCAT, which republishes about daily
+# at no fixed time, 72.
+LATE_H = {"catalog": 72, "sats": 36, "imaging": 36}
+LATE_DEFAULT_H = 13
+
+
+def _source_data_time(snap: dict, src: str) -> str | None:
+    """How new a source's own data are, where the source or its reading says so: GCAT's file date, the day a sheet was
+    updated, the space weather file's own time, else when the element sets or messages were read."""
+    def block(k):
+        return snap.get(k) if isinstance(snap.get(k), dict) else {}
+    if src == "gcat-mcdowell":
+        stamp = ((((snap.get("lanes") or {}).get("catalog") or {}).get("last_modified")) or {}).get("satcat")
+        try:
+            return parsedate_to_datetime(stamp).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if stamp else None
+        except (TypeError, ValueError):
+            return None
+    if src in ("swf-counterspace", "swf-rpo"):
+        day = block("counterspace" if src == "swf-counterspace" else "rpo").get("updated")
+        return f"{day}T00:00:00Z" if day and len(day) == 10 else None
+    if src == "tic-noisefloor-swx":
+        return block("swx").get("generated")
+    key = {"space-track": "maneuvers", "celestrak-gp": "payload_sets", "celestrak-gp-active": "sats",
+           "celestrak-intelsat": "intelsat_pm", "cdse-stac": "imaging", "usgs-landsatlook-stac": "imaging",
+           "usgs-landsat-calendar": "imaging", TIP_LANE: "decay"}.get(src)
+    return block(key).get("read_at") if key else None
 
 
 def source_health(snap: dict, features: list | None = None) -> dict:
@@ -1024,15 +1056,21 @@ def source_health(snap: dict, features: list | None = None) -> dict:
             state = "failing"
         else:
             state = "stale" if rec.get("fetched_at") and status != "off" else "never"
+        read_at = rec.get("fetched_at")
+        if state == "up" and read_at and _dt(snap["generated_at"]) - _dt(read_at) > timedelta(hours=LATE_H.get(lane, LATE_DEFAULT_H)):
+            state = "late"   # still a read state to COP's ledger, so the lane's items are neither ended nor unseen
         detail = status or "unknown"
         if rec.get("from_previous"):
             detail += ", last good copy kept"
         if rec.get("error") or rec.get("reason"):
             detail += f": {(rec.get('error') or rec.get('reason'))[:200]}"
+        elif rec.get("note"):
+            detail += f": {rec['note'][:200]}"
         out[src] = {"state": state, "last_ok": checked if read else rec.get("fetched_at"), "checked_at": checked,
                     "last_error": (rec.get("error") or "")[:200] or None if status == "failed" else None,
                     "failures": int(rec.get("failures") or 0) if status == "failed" else 0,
-                    "data_as_of": newest.get(src), "lane": lane, "detail": detail}
+                    "data_as_of": _source_data_time(snap, src) or newest.get(src), "read_at": read_at, "lane": lane,
+                    "detail": detail}
     return out
 
 

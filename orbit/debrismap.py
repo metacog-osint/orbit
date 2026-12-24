@@ -24,7 +24,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import gcat, satmap, spacetrack, stcat
+from . import gcat, satmap, spacetrack, stbudget, stcat
 
 SCHEMA = "orbit-sats/1"   # the same row format as sats.json, so the map reads both the same way
 ASSET = "sats-rd.json.gz"
@@ -107,7 +107,7 @@ def blocked(data_dir: Path, now: datetime | None = None, busy=None) -> str | Non
     asks first and skips the query step otherwise: a step that ran counts as a GP query to the other two
     (spacetrack.shared_gp_busy), a skipped one does not. `pull` checks both again before it asks."""
     now = now or datetime.now(timezone.utc)
-    return due(now, read_held(data_dir / LOCAL)) or (
+    return due(now, read_held(data_dir / LOCAL)) or spacetrack.geo_slot(now) or (
         busy or (lambda t: spacetrack.shared_gp_busy(t, shared=spacetrack.FOR_DEBRIS)))(now)
 
 
@@ -121,7 +121,8 @@ def pull(data_dir: Path, cred: tuple[str, str], now: datetime | None = None, cli
     if why:
         raise spacetrack.NotReady(why)
     (wait or spacetrack.wait_for_clear_minute)()
-    why = (busy or (lambda t: spacetrack.shared_gp_busy(t, shared=spacetrack.FOR_DEBRIS)))(datetime.now(timezone.utc))
+    asked = datetime.now(timezone.utc)
+    why = (busy or (lambda t: spacetrack.geo_slot(t) or spacetrack.shared_gp_busy(t, shared=spacetrack.FOR_DEBRIS)))(asked)
     if why:  # after the wait, just before the query, as the GEO region checks
         raise spacetrack.NotReady(why)
     c = client or spacetrack.Client(*cred)
@@ -133,6 +134,8 @@ def pull(data_dir: Path, cred: tuple[str, str], now: datetime | None = None, cli
     doc = parse(rows, datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     if not doc["count"]:
         raise RuntimeError("Space-Track's GP reply held no usable rocket body or debris; the last file is kept")
+    before = (read_held(path) or {}).get("requests_by_day") or {}
+    doc["requests_by_day"] = dict(sorted(stbudget.add_day(before, asked, c.requests).items())[-60:])   # orbit/stbudget.py
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(gzip.compress(json.dumps(doc, separators=(",", ":")).encode("utf-8"), 9))
     return {"doc": doc, "requests": c.requests}
