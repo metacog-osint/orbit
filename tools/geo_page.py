@@ -581,6 +581,8 @@ def add_relocations(site, tracker):
     feed.merge_relocations(doc, tracker or {}, owners)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+    from orbit import subscribe
+    subscribe.write(site, doc)                         # the subscription files again, now with the relocations
 
 
 def main():
