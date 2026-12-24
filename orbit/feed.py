@@ -1002,12 +1002,13 @@ def constellation_features(snap: dict, generated: str) -> list[dict]:
     own = constellations.item(block)
     if not own or _dt(generated) - _dt(block["read_at"]) > timedelta(hours=CONSTELLATION_READ_HOURS):
         return []
+    at = min(block["read_at"], generated)   # a run stamps itself before it downloads GCAT; an item is never newer than its run
     owners = _countries(*(c.get("country") for c in block["constellations"]))
     return [{"type": "Feature", "geometry": None, "properties": {
-        **_base(generated, "constellations"), "event_start": block["read_at"], **_change("changed", block["read_at"], generated),
-        "data_as_of": block["read_at"], "countries": owners, **({"place_basis": "named"} if owners else {}),
+        **_base(generated, "constellations"), "event_start": at, **_change("changed", at, generated),
+        "data_as_of": at, "countries": owners, **({"place_basis": "named"} if owners else {}),
         "requirement_ids": ["OR-EEI-7"], "coverage_fraction": 1.0, "precision_class": "none", **own,
-        "sources": [{**SRC_GCAT, "accessed_at": block["read_at"]}]}}]
+        "sources": [{**SRC_GCAT, "accessed_at": at}]}}]
 
 
 # Every source the update run's lanes read (orbit-2.91; before it, only the sources items name). The GEO region and what

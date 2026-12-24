@@ -147,6 +147,18 @@ class FeedItem(unittest.TestCase):
         self.assertEqual(feed.constellation_features({}, "2026-12-24T01:00:00Z"), [])
 
 
+    def test_a_copy_read_after_the_run_began(self):
+        """A run stamps itself, then downloads GCAT: the item is dated by the run, or the feed's linter stops the deploy."""
+        from tic_doctrine import contract, registers
+        s = snap("2026-12-24T00:47:30Z")
+        (f,) = feed.constellation_features(s, "2026-12-24T00:47:00Z")
+        p = f["properties"]
+        for k in ("data_as_of", "event_start", "last_change_at"):
+            self.assertEqual(p[k], "2026-12-24T00:47:00Z", k)
+        regs = registers.ids(ROOT / "doctrine")
+        self.assertEqual([m for _, sev, m in contract.check(f, regs) if sev == "error"], [])
+
+
 class Lane(unittest.TestCase):
     def test_counts_are_read_once_when_an_older_snapshot_has_none(self):
         import importlib.util
