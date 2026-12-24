@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.95`, 24 Dec 2026)
+# Orbit method (`orbit-2.96`, 24 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -2152,3 +2152,14 @@ Tests: `tests/test_windows.py`, `tests/test_satmap.py`.
 7. **Sitemap.** `/sitemap.xml` names every page but the object page, which shows nothing without a catalog number.
 
 Tests: `tests/test_dataindex.py`, `tests/test_contracts.py`, `tests/test_topics.py`.
+
+## Constellations in the brief files (`orbit-2.96`, 24 Dec 2026)
+Each brief file (`/data/brief/{1d,7d,30d}.json`) has one row of kind `constellation` per communications
+constellation, from the counts of "Constellation counts". No new request.
+1. **Numbers.** `working`, `operational`, `raising`, `retiring` and the other groups, and `change`: this reading less
+   the kept count 1, 7 or 30 days older, as on the constellations page.
+2. **Status.** `new` when any of those counts changed over the period, else `standing`. A row with no count from far
+   enough back is `standing` and gives no change; the file's `gaps` names it and the date from which the change is
+   complete (the counts start 24 Dec 2026: 7 days from 31 Dec, 30 days from 23 Jan 2027).
+Tests: `tests/test_brief.py`.
+

@@ -54,6 +54,37 @@ def rows(doc, kind=None):
     return [r for r in doc["rows"] if kind in (None, r["kind"])]
 
 
+def fleet(key, name, working, change):
+    counts = dict.fromkeys(brief.constellations.COUNTS, 0)
+    return {"key": key, "name": name, "state": "US", "country": "US", **counts, "in_orbit": working, "working": working,
+            "operational": working, "change": {"1d": None, "7d": change, "30d": None}}
+
+
+class Constellations(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        same = {"since": "2026-12-16", **dict.fromkeys(brief.constellations.COUNTS, 0)}
+        block = {"read_at": AT, "gcat_updated": "2026 Dec 23 0000:00", "constellations": [
+            fleet("starlink", "Starlink", 100, {**same, "working": 24, "raising": 24}), fleet("iridium", "Iridium", 80, same)]}
+        arc = {"days": {"2026-12-16": {"constellations": {"counts": {}}}}}
+        cls.doc = brief.build(snap(constellations=block), arc, "7d")
+        cls.short = brief.build(snap(constellations=block), arc, "30d")
+
+    def test_a_changed_count_is_new_and_an_unchanged_one_stands(self):
+        a, b = rows(self.doc, "constellation")
+        self.assertEqual((a["id"], a["status"]), ("orbit:brief:constellation:starlink", "new"))
+        self.assertIn("Since 16 Dec 2026: working +24, raising +24, retiring no change.", a["text"])
+        self.assertEqual((b["status"], b["numbers"]["working"]), ("standing", 80))
+        self.assertIn("GCAT", a["credit"])
+        self.assertTrue(a["as_of"])
+
+    def test_no_count_from_far_enough_back_is_a_gap_with_the_date(self):
+        r = rows(self.short, "constellation")[0]
+        self.assertEqual(r["status"], "standing")
+        self.assertNotIn("Since", r["text"])
+        self.assertTrue(any("30-day change is complete from 15 Jan 2027" in g for g in self.short["gaps"]))
+
+
 class Periods(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
