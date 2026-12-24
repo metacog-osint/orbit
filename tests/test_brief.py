@@ -210,6 +210,19 @@ class RegionsAndGaps(unittest.TestCase):
         for key, reg in doc["regions"].items():
             self.assertEqual(reg["rows"], [r["id"] for r in doc["rows"] if key in {g["region"] for g in r["regions"]}])
 
+    def test_the_three_largest_are_always_counted(self):
+        """Rows shaped as GCAT's baseline gives them: launches by country carry no owner state."""
+        row = lambda key, cc, **kw: {"key": key, "country": cc, "recent": 5, "prior_median": 4.0, "prior_min": 1, "prior_max": 9,  # noqa: E731
+                                     "prior_windows": 24, "position": "within", **kw}
+        three = [("US", "US"), ("CN", "CN"), ("RU", "RU"), ("IN", "IN")]
+        owned = [row(k, c, state=k) for k, c in [*three, ("SU", "RU")]]
+        base = {"recent": ["2026-11-23", "2026-12-22"], "launches_all": [row("all", None)], "reentries_all": [row("all", None)],
+                "launches_by_country": [row(k, c) for k, c in three], "payloads_by_owner": owned, "reentries_by_owner": owned,
+                "breakups_all": [row("all", None)]}
+        got = [r["id"].split(":", 3)[3] for r in rows(brief.build(snap(baseline=base), None, "7d"), "count")]
+        self.assertEqual(sorted(got), sorted(["launches_all:all", "reentries_all:all", "breakups_all:all"] + [
+            f"{s}:{c}" for s in ("launches_by_country", "payloads_by_owner", "reentries_by_owner") for c in ("us", "cn", "ru")]))
+
     def test_missing_data_is_said(self):
         s = snap()
         s["lanes"]["maneuver"] = {"status": "failed", "error": "HTTP 500", "failed_at": AT, "fetched_at": "2026-12-22T00:00:00Z",
