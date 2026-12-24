@@ -78,6 +78,14 @@
     },
     {
       "match": {
+        "event_type": "constellations"
+      },
+      "ncf": [
+        "provide_satellite_access"
+      ]
+    },
+    {
+      "match": {
         "event_type": "imaging"
       },
       "ncf": []

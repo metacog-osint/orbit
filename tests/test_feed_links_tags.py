@@ -5,6 +5,7 @@ import json
 import re
 import sys
 import unittest
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,7 +14,7 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from tic_doctrine import contract, registers  # noqa: E402
 
-from orbit import feed  # noqa: E402
+from orbit import constellations, feed, gcat  # noqa: E402
 
 FIX = ROOT / "tests" / "fixtures"
 INPUTS = json.loads((FIX / "feed_inputs_20261223.json").read_text(encoding="utf-8"))
@@ -29,6 +30,8 @@ def inputs():
                         {"jcat": "S99002", "norad": None, "name": "TEST 2", "type": "debris", "state": "US", "country": "US",
                          "status": "C", "breakup_date": "2026-12-20"}]
     snap["lanes"]["catalog"]["fetched_at"] = "2026-12-22T00:56:00Z"
+    rows = gcat.parse_tsv((FIX / "constellation_rows_20261223.tsv").read_bytes())
+    snap["constellations"] = constellations.read(gcat.objects({"satcat": rows}), date(2026, 12, 22), "2026-12-22T00:56:00Z", None)
     obj = lambda j: {"name": f"OBJ {j}", "jcat": j}  # noqa: E731
     group = {"launch_date": "2026-03-15", "by_type": {"debris": 1}, "states": ["CN"], "countries": ["CN"], "parents": []}
     snap["catalog_changes"] = {
