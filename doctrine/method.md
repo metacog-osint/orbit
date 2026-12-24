@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.92`, 24 Dec 2026)
+# Orbit method (`orbit-2.93`, 24 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -2084,3 +2084,23 @@ the catalog lane already downloads. No new request.
    the Constellations page, and one off-map feed item, `orbit:constellations:communications` (standard, OR-EEI-7).
 
 Tests: `tests/test_constellations.py`.
+
+## The last N days, and what counts as reentered (`orbit-2.93`, 24 Dec 2026)
+1. **The last N days** of anything GCAT dates are N UTC dates, the run's own date the last of them and so far incomplete
+   (`gcat.first_day`). It holds for the lists of launches, reentries and breakups, the baselines' windows, the feed's 7 days, the
+   pages' 7 and 30 days, the constellations' launched and reentered counts, TIP against the reentry, and the brief files of 7 and
+   30 days. Until `orbit-2.92` the lists and the 7-day filters went back N days from the date, so they held 31 and 8 dates while the
+   baseline held 30: on GCAT's copy of 23 Dec 2026, 31 launches and 115 reentries in the lists against 28 and 109.
+2. **By the hour instead:** the lead and the brief file of 1 day cover the 24 hours before the run. Orbit changes are listed for
+   30 times 24 hours from the later set. "More than 30 days old", for a new entry's launch, still means what it says.
+3. **When GCAT has no new copy** the lists and baselines stand as at the last reading; the card names the window's dates.
+4. **Reentered** is a GCAT status of R or D (reentered, deorbited), L or LF (landed, destroyed on landing), AR or AR IN (attached
+   to or inside a parent that reentered), AL or AL IN (the same, landed), and R?, D? and L?. S and AS are left out: they fell back
+   on the launch trajectory. E and C are breakups. DK, GRP, TFR and ATT are still in space, and DSO, DSA and N left Earth's
+   catalog. LF, AR IN, AL, AL IN and D? were not counted until `orbit-2.92`. Effect on GCAT's copy of 23 Dec 2026: 5 objects in
+   the 25 windows (four Starship test flights and a CZ-5 stage), one each in 5 of the 24 earlier windows; none in the last 30 days, and no
+   count changes sides of its range.
+5. **No date from GCAT's server.** Orbit asks each file's Last-Modified date first. If any file has none, the lane fails, keeps
+   its last good copy and says so in the source health; nothing is downloaded. Before, two runs without a date read as "unchanged".
+
+Tests: `tests/test_windows.py`, `tests/test_orbit.py`.

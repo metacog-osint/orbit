@@ -168,7 +168,7 @@ def check(messages: list[list], reentries: list[dict], now: datetime, objects: d
     the last prediction (positive: it came down later than predicted); `inside` is whether that time falls within
     the prediction's window. GCAT's time is set against TIP's time after the reentry, or, without one, against the
     last prediction; GCAT often takes its time from that same TIP message, so a match is not an independent check.
-    Objects whose reentry (or last predicted time) is more than CHECK_DAYS old are left out."""
+    Objects whose reentry (or last predicted time) is before the last CHECK_DAYS UTC dates are left out."""
     by = _by_object(messages)
     gcat_by = {}
     for r in reentries or []:
@@ -183,7 +183,7 @@ def check(messages: list[list], reentries: list[dict], now: datetime, objects: d
         ref = _dt(assessed[2]) if assessed else None
         last = before[-1] if before else None
         when = ref or (_dt(last[2]) if last else None)
-        if when is None or when < now - timedelta(days=CHECK_DAYS) or when > now:
+        if when is None or when.date() < gcat.first_day(now.date(), CHECK_DAYS) or when > now:
             continue  # too old, or a prediction still ahead (the table above lists it)
         if ref is None and last is not None:
             win = last[3] or 0

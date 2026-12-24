@@ -15,11 +15,13 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
-from orbit import archive, feed, lead, maneuver, names, tip
+from orbit import archive, feed, gcat, lead, maneuver, names, tip
 
 SCHEMA = "orbit-brief/1"
 METHOD = "orbit-2.90"
 PERIODS = {"1d": 1, "7d": 7, "30d": 30}
+PERIOD_RULE = ("1 day is the 24 hours before `to`. 7 and 30 days are that many UTC dates, the date of `to` the last of them and "
+               "so far incomplete: the same dates as the 30-day counts when GCAT's file was read that day.")
 SHOW = 3                 # names given in a sentence before "and N more"
 SITE = feed.SITE
 KINDS = ("breakup", "geo-move", "orbit-change", "correction", "launch", "neighbours", "reentry", "reentry-forecast", "count")
@@ -133,7 +135,7 @@ class _Brief:
         self.past = bool(as_of and as_of < snap["generated_at"])       # a back-test: only what is dated by then
         self.at = as_of if self.past else snap["generated_at"]
         self.now = dt(self.at)
-        self.since = self.now - timedelta(days=PERIODS[key])
+        self.since = self.now - timedelta(days=1) if PERIODS[key] == 1 else dt(gcat.first_day(self.now.date(), PERIODS[key]).isoformat())
         self.seen = archive.first_seen(arc)
         self.rows, self.gaps, self.sources = [], [], {}
         self.lanes = snap.get("lanes") or {}
@@ -442,7 +444,7 @@ def build(snap: dict, arc: dict | None, period: str, movers: dict | None = None,
     rows.sort(key=lambda r: (KINDS.index(r["kind"]), r["status"] != "new"))
     used = {r["source"] for r in rows}
     return {"schema": SCHEMA, "generated_at": snap["generated_at"], "method_version": METHOD,
-            "period": {"key": period, "days": PERIODS[period], "from": _iso(b.since), "to": b.at},
+            "period": {"key": period, "days": PERIODS[period], "from": _iso(b.since), "to": b.at, "rule": PERIOD_RULE},
             "counts": {k: sum(r["kind"] == k for r in rows) for k in KINDS}, "reading": READING, "rows": rows,
             "region_rule": REGION_RULE,
             "regions": {k: {"name": r["name"], "countries": r["countries"], "longitude": r["longitude"],
