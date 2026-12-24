@@ -15,16 +15,17 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
-from orbit import archive, feed, gcat, lead, maneuver, names, tip
+from orbit import archive, constellations, feed, gcat, lead, maneuver, names, tip
 
 SCHEMA = "orbit-brief/1"
-METHOD = "orbit-2.90"
+METHOD = "orbit-2.97"
 PERIODS = {"1d": 1, "7d": 7, "30d": 30}
 PERIOD_RULE = ("1 day is the 24 hours before `to`. 7 and 30 days are that many UTC dates, the date of `to` the last of them and "
                "so far incomplete: the same dates as the 30-day counts when GCAT's file was read that day.")
 SHOW = 3                 # names given in a sentence before "and N more"
 SITE = feed.SITE
-KINDS = ("breakup", "geo-move", "orbit-change", "correction", "launch", "neighbours", "reentry", "reentry-forecast", "count")
+KINDS = ("breakup", "geo-move", "orbit-change", "correction", "launch", "neighbours", "reentry", "reentry-forecast", "constellation",
+         "count")
 READING = {
     "breakup": "GCAT's record of an object that exploded or collided in orbit. GCAT dates some of them weeks late.",
     "geo-move": "A satellite with a listed role on the GEO page drifting along the belt or newly stopped, by its public element sets. "
@@ -35,6 +36,9 @@ READING = {
     "neighbours": "New payloads whose orbital plane and height match active satellites of other owners. Not a purpose or an intent.",
     "reentry": "Reentries GCAT has dated. GCAT gives no place.",
     "reentry-forecast": "USSPACECOM's prediction, quoted. Not an observed reentry, and no place can be given.",
+    "constellation": "Communications satellites by GCAT's status letter, one analyst's reading of each orbit and not an operator's "
+                     "statement of service. Working is every satellite in orbit that is neither failed nor in a graveyard orbit; "
+                     "retiring is lowering to reentry.",
     "count": "GCAT's count for the last 30 days against the 24 windows of 30 days before it. The same in every file.",
 }
 REGION_RULE = ("A row is filed under a region by a fact it states: the owner's country, the launch site's country, or the longitude "
@@ -400,6 +404,36 @@ class _Brief:
                          {"recent": r["recent"], "prior_min": r["prior_min"], "prior_max": r["prior_max"], "prior_median": r["prior_median"],
                           "outside_range": out}, f"{SITE}/catalog#baseline", "gcat", [cc], _regions([cc]))
 
+    def constellations(self, key):
+        if self.past:
+            self.gaps.append("Constellation counts are not rebuilt for a past date.")
+            return
+        block = self.snap.get("constellations") or {}
+        if not block.get("constellations"):
+            self.gaps.append("Communications constellation counts are not in this file: GCAT's status letters were not counted.")
+            return
+        unknown = []
+        for c in block["constellations"]:
+            change = (c.get("change") or {}).get(key)
+            moved = bool(change) and any(change.get(k) for k in constellations.COUNTS)
+            cc = c.get("country")
+            text = (f"{c['name']} ({country(cc, c.get('state'))}), by GCAT's status letters read {day(block['read_at'])}: "
+                    f"{c['working']:,} satellites working of {c['in_orbit']:,} in orbit, {c['operational']:,} of them in operational "
+                    f"orbit, {c['raising']:,} raising and {c['retiring']:,} retiring.")
+            if change:
+                since = ", ".join(f"{k} {change[k]:+,}" if change[k] else f"{k} no change" for k in ("working", "raising", "retiring"))
+                text += f" Since {day(change['since'])}: {since}."
+            else:
+                unknown.append(c["name"])
+            self.add(f"orbit:brief:constellation:{c['key']}", "constellation", {"status": "new" if moved else "standing"},
+                     block["read_at"], text,
+                     {**{k: c[k] for k in constellations.COUNTS}, "change": change}, constellations.PAGE, "gcat", [cc], _regions([cc]))
+        if unknown:
+            kept = sorted(d for d, x in (self.arc.get("days") or {}).items() if x.get("constellations"))
+            full = day((dt(kept[0]) + timedelta(days=PERIODS[key])).date().isoformat()) if kept else None
+            self.gaps.append(f"No constellation count from {_n(PERIODS[key], 'day')} back, so no change is given for {_and(unknown)}."
+                             + (f" The counts start {day(kept[0])}: the {PERIODS[key]}-day change is complete from {full}." if full else ""))
+
     def say_gaps(self):
         g = self.sources["gcat"]
         if self.past:
@@ -438,6 +472,7 @@ def build(snap: dict, arc: dict | None, period: str, movers: dict | None = None,
     b.neighbours()
     b.reentries()
     b.forecasts()
+    b.constellations(period)
     b.counts()
     b.say_gaps()
     rows = sorted(b.rows, key=lambda r: r["at"], reverse=True)

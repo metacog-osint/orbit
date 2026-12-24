@@ -6,7 +6,8 @@
   var SPAN = { "1d": "The last day", "7d": "The last 7 days", "30d": "The last 30 days" };
   var HEAD = { breakup: "Breakups in orbit", "geo-move": "Moves along the geostationary belt", "orbit-change": "Orbit changes in watched satellites",
     correction: "Corrections", launch: "Put in orbit", neighbours: "New neighbours", reentry: "Reentries",
-    "reentry-forecast": "Predicted reentries", count: "The last 30 days against the usual range" };
+    "reentry-forecast": "Predicted reentries", constellation: "Communications constellations",
+    count: "The last 30 days against the usual range" };
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
