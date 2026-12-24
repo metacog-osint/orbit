@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-tic-layer="space">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constellations · Orbit · The Intelligence Company</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23142235'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' fill='none' stroke='%23e3a83b' stroke-width='2.5' transform='rotate(-25 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e3a83b'/%3E%3C/svg%3E">
+<meta name="description" content="Satellites in operational orbit, raising, retiring and failed in Starlink, OneWeb, Kuiper, Guowang, Qianfan and other communications constellations, with changes over 1, 7 and 30 days, from GCAT.">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tic-time.css">
+<link rel="stylesheet" href="tic-nav.css">
+<link rel="stylesheet" href="tic-shell.css">
+<link rel="stylesheet" href="tic-fold.css">
+<script src="tic-time.js"></script>
+<script src="tic-fold.js" defer></script>
+<script src="page-nav.js" defer></script>
+<script src="tic-nav.js" defer data-current="orbit" data-health="on"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <div class="brand"><a href="./"><strong>Orbit</strong></a><a class="tic-layer" href="https://theintelligence.company/#layers">Space layer</a><span class="muted">The Intelligence Company</span></div>
+    <nav class="top-nav">
+      <a href="sources.html">Sources</a>
+      <span id="time-settings"></span>
+    </nav>
+  </div>
+  <nav class="page-nav wrap" aria-label="Orbit's pages">
+    <a href="./">Map</a>
+    <a href="reentries.html">Reentries</a>
+    <a href="changes.html">Orbit changes</a>
+    <a href="geo.html">GEO belt</a>
+    <a href="catalog.html" aria-current="true">Catalog</a>
+    <a href="footprints.html">Coverage</a>
+  </nav>
+  <nav class="sub-nav wrap" aria-label="Pages under Catalog">
+    <a href="catalog.html">Catalog</a>
+    <a href="launches.html">New in orbit</a>
+    <a href="constellations.html" aria-current="page">Constellations</a>
+    <a href="planes.html">Sun-sync planes</a>
+  </nav>
+</header>
+
+<main id="main" class="wrap" data-page="constellations">
+  <noscript><p class="noscript">This page needs JavaScript to draw its tables.</p></noscript>
+  <section class="hero hero-sub">
+    <h1>Constellations</h1>
+    <p class="lede">How many satellites of each large communications constellation are in their operational orbit, on the way
+      up, coming down or failed. These are one analyst's calls, made from each satellite's orbit for the GCAT catalog. They are
+      not an operator's statement of service. <span id="cn-asof" class="muted"></span></p>
+  </section>
+
+  <section class="card" id="constellation-counts" aria-labelledby="cn-now-h">
+    <div class="card-head">
+      <h2 id="cn-now-h">Communications satellites in orbit</h2>
+      <details class="how small">
+        <summary>How to read this</summary>
+        <p class="muted">GCAT gives each satellite one status letter. The columns group the letters as listed under "What the
+          letters mean". "Working" is GCAT's own sum: all in orbit less those failed or in a graveyard orbit. A satellite outside
+          the operational orbit may still be providing service, and one in it may not be.</p>
+      </details>
+    </div>
+    <div class="tbl-wrap" id="cn-now"></div>
+  </section>
+
+  <section class="card" id="constellation-changes" aria-labelledby="cn-chg-h">
+    <div class="card-head">
+      <h2 id="cn-chg-h">What changed</h2>
+      <details class="how small">
+        <summary>How to read this</summary>
+        <p class="muted">Each cell is the newest count less an earlier one, with the day of the earlier count. Orbit keeps a count
+          only for a day on which it read a new copy of GCAT, so the earlier day can be 1, 2 or 3 days further back than the
+          column says. A blank means no count that old is held yet; it is not a zero. Launched and reentered come from GCAT's own
+          dates, which it can add days late.</p>
+      </details>
+    </div>
+    <div class="tbl-wrap" id="cn-chg"></div>
+  </section>
+
+  <section class="card" id="constellation-letters" aria-labelledby="cn-let-h">
+    <h2 id="cn-let-h">What the letters mean</h2>
+    <div class="tbl-wrap" id="cn-let"></div>
+    <ul class="small muted" id="cn-limits"></ul>
+    <p class="small muted">GCAT's <a href="https://planet4589.org/space/gcat/web/intro/type.html">definitions</a>.
+      <a href="data/constellations.json">Data file</a>, with the last 40 days' counts.</p>
+  </section>
+</main>
+
+<footer class="wrap foot small muted">
+  <p>Orbit, The Intelligence Company. Data from GCAT (J. McDowell,
+    <a href="https://planet4589.org/space/gcat">planet4589.org/space/gcat</a>), CC BY 4.0; the counts by constellation are Orbit's.
+    Publicly available information only. <a href="https://theintelligence.company/tradecraft/">Tradecraft</a>.</p>
+</footer>
+<script src="constellations.js"></script>
+</body>
+</html>

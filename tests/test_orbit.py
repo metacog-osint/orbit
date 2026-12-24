@@ -791,15 +791,16 @@ class Registers(unittest.TestCase):
         site = ROOT / "site_src"
         tabs = ["./|Map", "reentries.html|Reentries", "changes.html|Orbit changes", "geo.html|GEO belt",
                 "catalog.html|Catalog", "footprints.html|Coverage"]
+        cat = ["catalog", "launches", "constellations", "planes"]
         under = ["changes", "brief", "rpo-asat"]
-        sub = {"changes": under, "brief": under, "rpo-asat": under, "catalog": ["catalog", "launches", "planes"],
-               "launches": ["catalog", "launches", "planes"],
-               "planes": ["catalog", "launches", "planes"], "footprints": ["footprints", "imaging"], "imaging": ["footprints", "imaging"]}
+        sub = {"changes": under, "brief": under, "rpo-asat": under, "catalog": cat, "launches": cat, "constellations": cat, "planes": cat,
+               "footprints": ["footprints", "imaging"], "imaging": ["footprints", "imaging"]}
         tab_of = {"index": "./", "reentries": "reentries.html", "geo": "geo.html", "changes": "changes.html",
                   "rpo-asat": "changes.html", "brief": "changes.html", "catalog": "catalog.html", "launches": "catalog.html", "planes": "catalog.html",
+                  "constellations": "catalog.html",
                   "footprints": "footprints.html", "imaging": "footprints.html"}
         for f in ["index", "reentries", "changes", "rpo-asat", "geo", "catalog", "launches", "footprints", "imaging",
-                  "sources", "object", "planes", "brief"]:
+                  "sources", "object", "planes", "brief", "constellations"]:
             html = (site / f"{f}.html").read_text(encoding="utf-8")
             row = html[html.index('<nav class="page-nav'):]
             row = row[:row.index("</nav>")]

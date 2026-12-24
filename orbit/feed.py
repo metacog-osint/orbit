@@ -37,10 +37,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 
-from orbit import gcat, maneuver, names, notable, satmap, stcat, swx, tip  # noqa: E402
+from orbit import constellations, gcat, maneuver, names, notable, satmap, stcat, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.91"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.92"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -91,6 +91,7 @@ TAGS = {
     "baseline-reentry": (("physical_environment",), ("events",), ("physical",), ()),
     "maneuver": (("infrastructure", "military"), ("capabilities", "events"), ("physical",), _SAT),
     "relocation": (("infrastructure", "military"), ("capabilities", "events"), ("physical",), _SAT),
+    "constellations": (("infrastructure",), ("capabilities",), ("physical",), _SAT),
     "imaging": (("information", "infrastructure"), ("areas",), ("informational", "physical"), ()),
 }
 
@@ -992,6 +993,23 @@ def imaging_features(doc: dict | None, generated: str) -> list[dict]:
     return [_imaging_item(row, doc, generated) for row in doc["places"]]
 
 
+CONSTELLATION_READ_HOURS = 72   # counts from a GCAT copy read longer ago than this leave the feed
+
+
+def constellation_features(snap: dict, generated: str) -> list[dict]:
+    """One off-map item with the communications constellations' counts (orbit-2.92, orbit/constellations.py)."""
+    block = snap.get("constellations") or {}
+    own = constellations.item(block)
+    if not own or _dt(generated) - _dt(block["read_at"]) > timedelta(hours=CONSTELLATION_READ_HOURS):
+        return []
+    owners = _countries(*(c.get("country") for c in block["constellations"]))
+    return [{"type": "Feature", "geometry": None, "properties": {
+        **_base(generated, "constellations"), "event_start": block["read_at"], **_change("changed", block["read_at"], generated),
+        "data_as_of": block["read_at"], "countries": owners, **({"place_basis": "named"} if owners else {}),
+        "requirement_ids": ["OR-EEI-7"], "coverage_fraction": 1.0, "precision_class": "none", **own,
+        "sources": [{**SRC_GCAT, "accessed_at": block["read_at"]}]}}]
+
+
 # Every source the update run's lanes read (orbit-2.91; before it, only the sources items name). The GEO region and what
 # the catalog workflow reads are added after the GEO page is built (tools/orbit.py source-health, orbit/stbudget.py).
 SOURCE_LANES = {"gcat-mcdowell": "catalog", "space-track": "maneuver", TIP_LANE: "decay", "usgs-landsatlook-stac": "imaging",
@@ -1095,6 +1113,7 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
     features += baseline_features(snap.get("baseline") or {}, generated, cat_at)
     forecasts = reentry_forecast_features(snap, generated)
     features += forecasts
+    features += constellation_features(snap, generated)
 
     changes = snap.get("catalog_changes") or {}
     # Change items stay in the feed for two days after the reading that found them.
