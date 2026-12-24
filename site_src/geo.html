@@ -109,6 +109,7 @@
     <button id="g-sreset" type="button" class="linkish">Reset zoom</button></div>
   <canvas id="g-strip" class="globe-strip" role="img" aria-label="The belt unrolled by longitude"></canvas>
   <p id="g-status" class="small">Loading the globe…</p>
+  <p id="g-pulls" class="small" role="status" hidden></p>
 </section>
 
 <section class="card" id="space-env" aria-labelledby="space-env-h">
@@ -207,7 +208,7 @@
 <p><strong>Read this first.</strong> Public elements place a satellite at GEO only to within tens of kilometres, so no separation under about 50 km is claimed, and two objects may be farther apart or closer than shown. Operators also place satellites close together on purpose, including across companies by agreement, and a servicing vehicle docked to its client shows as 0 km. A short list of satellites with a published inspection or servicing role is labelled, with sources; every other object is shown as having no listed role. Everything here describes behaviour, never intent.</p>
 <h3 id="method">Method</h3>
 <details class="how-topic" id="howto-data"><summary>Data</summary>
-<p>Orbit's GEO region (<a href="https://github.com/metacog-osint/orbit/blob/main/orbit/geo_region.py">orbit/geo_region.py</a>): one Space-Track GP query twice a day for every object with a mean motion of 0.9 to 1.1 revolutions a day and an eccentricity under 0.3, with every element set kept, and CelesTrak's active GEO group for the "Active" colour. Files on Orbit's public <a href="https://github.com/metacog-osint/orbit/releases/tag/geo-2026">geo-2026</a> release. The history from July to mid-November 2026 was copied from Noisefloor, which ran this page until 18 Nov 2026.</p>
+<p>Orbit's GEO region (<a href="https://github.com/metacog-osint/orbit/blob/main/orbit/geo_region.py">orbit/geo_region.py</a>): one Space-Track GP query twice a day for every object with a mean motion of 0.9 to 1.1 revolutions a day and an eccentricity under 0.3, with every element set kept, and CelesTrak's active GEO group for the "Active" colour. Files on Orbit's public <a href="https://github.com/metacog-osint/orbit/releases/tag/geo-2026">geo-2026</a> release. The history from July to mid-November 2026 was copied from Noisefloor, which ran this page until 18 Nov 2026. When a pull is missed or late, a line under the globe says so, with the age of the data and the reason; every run is logged in <code>2026.geo-pulls.json</code> on the same release.</p>
 </details>
 <details class="how-topic" id="howto-region"><summary>Region</summary>
 <p>The protected zone is the IADC geosynchronous protected region: perigee and apogee within 200 km of 35,786 km altitude, and inclination 15° or less. The graveyard is everything above it. Each day's list is compared with the day before: newly catalogued (launched within the last year), back in the public catalogue, entered the zone, raised to the graveyard, lowered below the zone, left the zone, dropped out of the list, and, for payloads in the zone, no new public elements for over 7 days. A satellite missing from public data hasn't necessarily stopped working: some are simply not published.</p>

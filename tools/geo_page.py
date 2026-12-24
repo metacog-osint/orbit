@@ -430,6 +430,21 @@ def held_stays(elsets, payloads, first, last):
     return rows
 
 
+def pull_block(release, region):
+    """The newest GEO pull's age at build time, whether it is late, and the last run since that should have pulled and
+    did not, from the pull log on the release (orbit/stbudget.py). Without a log only the age is known."""
+    sys.path.insert(0, ROOT)                           # the orbit package before tools/orbit.py
+    from orbit import stbudget
+    rows = []
+    for p in sorted(glob.glob(os.path.join(release, "*.geo-pulls.json"))):
+        try:
+            with open(p, encoding="utf-8") as f:
+                rows += json.load(f).get("rows") or []
+        except (OSError, ValueError) as e:
+            print(f"geo page: {os.path.basename(p)} not read ({type(e).__name__})")
+    return stbudget.pull_status(rows, region.get("fetched_utc"), datetime.now(timezone.utc))
+
+
 def held_block(release, region, elsets_all, now):
     """globe.json "held": the stays from the first day of the element history to today."""
     cols = region["object_cols"]
@@ -514,7 +529,8 @@ def build(release, site, now=None, snapshot=None, data_dir=None):
     except Exception as e:  # noqa: BLE001: reported on the page and in the log
         print(f"geo page: held stays skipped: {e!r}")
         held = {"error": f"{type(e).__name__}: {e}"}
-    doc = {"built_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "region_day": region["day"], "owners": owners,
+    doc = {"pulls": pull_block(release, region),
+           "built_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "region_day": region["day"], "owners": owners,
            "elements_fetched_utc": region.get("fetched_utc"), "active_from": region.get("day") if active else None,
            "source": CITE, "definitions": region.get("definitions"), "counts": region.get("counts"),
            "cols": OBJ_COLS, "objects": objs, "tracks": meta, "roles": roles(),

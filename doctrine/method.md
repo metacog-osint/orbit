@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.89`, 23 Dec 2026)
+# Orbit method (`orbit-2.91`, 23 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -2003,3 +2003,29 @@ carries `prominence`, and the feed is ordered by it. No item is left out.
 5. **What it is not.** It is an order for reading. It is no tier, no likelihood and no warning, and it changes no item's text.
 
 Tests: `tests/test_feed_prominence.py`.
+
+## Which run asks Space-Track, and what is late (`orbit-2.91`, 23 Dec 2026)
+Three workflows share one account that may read GP once an hour: the update run (watch list), the GEO pull (03:15 and 15:15 UTC) and the
+catalog run (map debris, once a day). From 23 November to 23 December 2026 the GEO pull ran 62 times at its two slots: 40 pulled, 6 found a
+pull under an hour old, 3 failed on a release file, and 13 were blocked, 11 by an update run and 2 by the catalog run. A blocked slot was
+made up by a later retry, up to six hours late. An update run counted as a query even when it had made none.
+1. **The GEO slots are kept clear.** From 02:00 to 03:45 and 14:00 to 15:45 UTC the watch-list query and the debris query stand aside. The run
+   itself goes on, with the last reading kept.
+2. **A push or the fallback cron asks only when a reading was missed**: when the last watch-list reading is over 6.5 hours old. The dispatched
+   runs, every six hours, ask as before.
+3. **A run says whether it asks.** The update run decides before it collects, and a step named for it (`Space-Track GP: this run asks`) is
+   skipped when it does not; the GEO run has the same after its pull. The checks between workflows read those steps, so a run that made no
+   query holds nobody for an hour. An update run that has not decided yet counts as clear only inside a GEO slot, where it stands aside.
+4. **Reentry messages (TIP)** are read at most once an hour.
+5. **The log.** Each GEO run adds one row to `<year>.geo-pulls.json` on release `geo-<year>`: landed, skipped, not needed or failed, and why.
+   The GEO page says when the newest pull is late or a run since it made none.
+6. **Health.** The feed's `health` names every source Orbit reads, in place of the five its items name. `read_at` is the last real reading and
+   `data_as_of` the source's own date where it has one (GCAT's file date, a sheet's update day, the space weather file's time), else the
+   time of the reading. `late` means it answers but its newest reading is over 13 hours old (36 for sources read once a day, 72 for
+   GCAT, eight days for Wikidata and OSCAR). `last_ok` still equals `checked_at` when a run read the source or had no need to.
+   `space-track-geo` and the catalog run's sources are added after the GEO page is built.
+7. **Requests.** `/data/spacetrack-requests.json` counts the account's requests by UTC day and job, logins and logouts included, and why
+   a query was not made. Counts only, from the first run of this version.
+8. **What it can't see.** Requests made outside these workflows, and a run that broke off before it wrote its count.
+
+Tests: `tests/test_stbudget.py`.
