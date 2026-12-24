@@ -119,6 +119,12 @@ jobs:
             -D "$RUNNER_TEMP/catalog-state" --clobber || echo "::warning::no state files from release catalog"
           python tools/orbit.py source-health --geo "$RUNNER_TEMP/geo" --state "$RUNNER_TEMP/catalog-state" \
             || echo "::warning::source health not added; the feed keeps the update run's own sources"
+      # /data/index.json: every published file and release series, from doctrine/datasets.json and the files as they are
+      # (orbit/dataindex.py). After every step that writes a data file. One paged request to GitHub's release list.
+      - name: Data index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/orbit.py data-index || echo "::warning::no data index this run"
       - name: Feed check
         id: check
         run: python tools/orbit.py check
@@ -144,6 +150,12 @@ jobs:
             fi
           done
           echo "::error::Cloudflare Pages deploy failed three times"; exit 1
+      # Every address in the published index must answer. A warning only: the site is already up.
+      - name: Data index against the live site
+        if: ${{ steps.deploy.conclusion == 'success' }}
+        timeout-minutes: 2
+        continue-on-error: true
+        run: sleep 10; python tools/orbit.py data-index --live || echo "::warning::the live data index names a file that does not answer"
       # What the deploy and the public archive step below replace or remove, to the private repo
       # metacog-osint/tic-archive (tools/tic_archive.py: release orbit-<lane>-YYYY-MM, a snapshot per run, only
       # changed files uploaded, nothing replaced there):

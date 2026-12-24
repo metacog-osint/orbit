@@ -1,4 +1,4 @@
-/* Constellations page (orbit-2.92; navigation satellites from orbit-2.95): reads data/constellations.json (orbit/constellations.py)
+/* Constellations page (orbit-2.92; navigation satellites from orbit-2.96): reads data/constellations.json (orbit/constellations.py)
    and data/navhealth.json (orbit/navhealth.py) and draws their tables. Counts are
    GCAT's status letters; an absent count or change stays blank, never a zero. No inline scripts or styles (CSP). */
 (function () {
@@ -89,7 +89,7 @@
     }), true));
     doc.limits.forEach(function (x) { lim.appendChild(el("li", "", x)); });
   }
-  /* Navigation satellites (orbit-2.95): data/navhealth.json (orbit/navhealth.py). Times are the messages' own. */
+  /* Navigation satellites (orbit-2.96): data/navhealth.json (orbit/navhealth.py). Times are the messages' own. */
   var nav = null;
   function cc(code, words) {
     var s = el("span", "cc g-" + (BIG[code] || "other"));

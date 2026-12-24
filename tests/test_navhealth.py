@@ -1,4 +1,4 @@
-"""Navigation satellites' health flags (orbit/navhealth.py, orbit-2.95), on real records of IGS's merged broadcast files of
+"""Navigation satellites' health flags (orbit/navhealth.py, orbit-2.96), on real records of IGS's merged broadcast files of
 9, 10, 14, 15 and 16 Dec 2026, cut to a few satellites, and real rows of IGS's satellite metadata."""
 import functools
 import gzip

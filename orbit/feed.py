@@ -40,7 +40,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from orbit import constellations, gcat, maneuver, names, navhealth, notable, satmap, stcat, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.95"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.96"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -1032,7 +1032,7 @@ NAVHEALTH_READ_HOURS = 96   # with no new day read for longer than this, its cha
 
 def navhealth_features(snap: dict, generated: str) -> list[dict]:
     """One off-map item per navigation satellite newly flagged unhealthy, no longer flagged, or on a reassigned
-    broadcast number, in the newest two days read (orbit-2.95, orbit/navhealth.py)."""
+    broadcast number, in the newest two days read (orbit-2.96, orbit/navhealth.py)."""
     block = snap.get("navhealth") or {}
     if not block.get("read_at") or _dt(generated) - _dt(block["read_at"]) > timedelta(hours=NAVHEALTH_READ_HOURS):
         return []
