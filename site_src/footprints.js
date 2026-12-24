@@ -145,6 +145,7 @@ function tabs() {
 }
 
 async function main() {
+  if (window.TicTime) window.TicTime.mountSettings($("time-settings"));
   try {
     const r = await fetch("footprints-data.json", { cache: "no-cache" });
     // Pages answers a missing file with its HTML page and a 200, so check the type before reading it

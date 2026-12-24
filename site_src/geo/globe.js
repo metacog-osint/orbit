@@ -48,6 +48,8 @@ function main() {
   const latTxt = (x) => Math.abs(x).toFixed(2) + "°" + (x < 0 ? "S" : "N");
 
   // ---------------------------------------------------------------- time words: UTC first, the viewer's zone beside it
+  // The zone and clock are read once below, so a change in the settings menu reloads the page.
+  if (window.TicTime) { window.TicTime.mountSettings($("time-settings")); window.TicTime.onChange(() => location.reload()); }
   const TZ = window.TicTime ? window.TicTime.zone() : "UTC";
   const HC = window.TicTime && !window.TicTime.hour12() ? "h23" : "h12";
   let LT = null;

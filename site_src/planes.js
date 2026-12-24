@@ -9,6 +9,8 @@
   var R0 = 60, R1 = 190, H0 = 300, H1 = 1500, PLANE_MIN = 8;
   var BIG = { US: "us", CN: "cn", RU: "ru", SU: "ru" };
 
+  if (window.TicTime) window.TicTime.mountSettings(document.getElementById("time-settings"));
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
