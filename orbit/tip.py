@@ -63,6 +63,8 @@ def parse(rows: list[dict], now: datetime, objects: dict | None = None) -> dict:
     whole window (predicted time plus WINDOW minutes) is behind `now`."""
     if not isinstance(rows, list):
         raise ValueError("Space-Track TIP: reply is not a list")
+    if not rows:  # objects reenter every day: 5 days without one message is a failed read, not "nothing predicted"
+        raise ValueError(f"Space-Track TIP: no message in {DAYS} days; refusing an empty reading")
     newest: dict[int, dict] = {}
     count: dict[int, int] = {}
     for r in rows:

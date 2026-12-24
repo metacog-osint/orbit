@@ -99,13 +99,14 @@ def constellation(name: str) -> str | None:
 
 
 def gcat_by_norad(index_doc: dict | None) -> dict[str, dict]:
-    """GCAT's index (tools/orbit.py writes it each catalog reading) by NORAD number: owner state, type, launch date."""
+    """GCAT's index (tools/orbit.py writes it each catalog reading) by NORAD number (no leading zeros): owner state, type, launch date.
+    Only the object the number belongs to (gcat.own_number), never an auxcat piece that repeats it."""
     from orbit import gcat
     out = {}
     for row in ((index_doc or {}).get("objects") or {}).values():
         o = dict(zip(gcat.INDEX_FIELDS, row))
-        if o.get("norad"):
-            out[str(o["norad"])] = o
+        if n := gcat.own_number(o):
+            out[n] = o
     return out
 
 

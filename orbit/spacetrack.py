@@ -174,7 +174,9 @@ class Client:
     def query_path(self, url: str, cls: str = "gp") -> list[dict]:
         """GET a full query URL (the GEO region's gp query selects by mean motion, not by catalog number)."""
         body = self.last_body = self._open(url)
-        doc = json.loads(body or b"[]")
+        if not body.strip():  # Space-Track answers "[]" for no rows; nothing at all is a failed read, never "no rows"
+            raise RuntimeError(f"Space-Track {cls}: empty reply")
+        doc = json.loads(body)
         if isinstance(doc, dict):  # an error object, e.g. {"error": "..."}
             raise RuntimeError(f"Space-Track {cls}: {str(doc)[:160]}")
         return doc

@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.93`, 24 Dec 2026)
+# Orbit method (`orbit-2.94`, 24 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -2104,3 +2104,16 @@ Tests: `tests/test_constellations.py`.
    its last good copy and says so in the source health; nothing is downloaded. Before, two runs without a date read as "unchanged".
 
 Tests: `tests/test_windows.py`, `tests/test_orbit.py`.
+
+## Whose catalog number it is, and empty replies (`orbit-2.94`, 24 Dec 2026)
+1. **An object's own number** is the one in GCAT's `satcat` or `satcat100k`, without leading zeros (`gcat.own_number`). `auxcat` repeats
+   the number of the object a piece belongs to. On GCAT's copy of 23 Dec 2026 that is 3,774 rows, 1,166 of them in orbit.
+2. **The satellite map** joined GCAT by number without that rule. Of 16,977 satellites, 45 showed the type of an attached motor or
+   another piece, and the 13 with numbers under 10000 had no owner, type or launch date, because GCAT writes 00900 and CelesTrak 900.
+3. **Lists** of reentries, breakups, new entries and payloads give a number only when it is the object's own, so a piece that comes
+   down is never matched to a satellite still in orbit. The piece keeps its GCAT id.
+4. **In orbit with no catalog number** now counts the pieces that only repeat another object's number: 1,928 on that copy, not 762.
+5. **An empty reply is a failed read.** Space-Track answers `[]` when no row matches; a reply with nothing in it now fails. So do 5 days of
+   TIP with no message, and an empty last-30-days group from CelesTrak. Each lane keeps its last good copy and says so.
+
+Tests: `tests/test_windows.py`, `tests/test_satmap.py`.

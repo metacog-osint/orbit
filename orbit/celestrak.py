@@ -41,6 +41,8 @@ def parse(body: bytes, launches: list[dict]) -> dict:
     rows = json.loads(body.decode("utf-8"))
     if not isinstance(rows, list):
         raise ValueError(f"CelesTrak reply is not a list: {str(rows)[:200]}")
+    if not rows:
+        raise ValueError("CelesTrak's last-30-days group came back empty; refusing an empty reading")
     tags = {x["launch_tag"] for x in launches if x.get("launch_tag")}
     payload_norads = {str(p["norad"]) for x in launches for p in x.get("payloads") or [] if p.get("norad")}
     by_launch: dict[str, list[dict]] = {}
