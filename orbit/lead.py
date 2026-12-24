@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from orbit import names
+from orbit import gcat, names
 
 HOURS = 24
 GCAT_STALE_H = 36      # GCAT usually publishes daily; past this the lead says how old its copy is
@@ -260,7 +260,7 @@ def catalog(snap: dict, now: datetime) -> dict | None:
 
 
 def breakups(snap: dict, now: datetime) -> dict | None:
-    since = (now - timedelta(days=BREAKUP_DAYS)).date().isoformat()
+    since = gcat.first_day(now.date(), BREAKUP_DAYS).isoformat()
     rows = [b for b in snap.get("breakups") or [] if (b.get("date") or b.get("breakup_date") or "") >= since]
     if not rows:
         return None

@@ -111,8 +111,8 @@ def read(objs: list[dict], today: date, read_at: str, gcat_updated: str | None) 
 
 
 def _dated(rows: list[dict], field: str, today: date, days: int) -> int:
-    since = (today - timedelta(days=days)).isoformat()
-    return sum(1 for o in rows if (d := gcat.vague_date(o[field])["date"]) and since < d <= today.isoformat())
+    since = gcat.first_day(today, days).isoformat()
+    return sum(1 for o in rows if (d := gcat.vague_date(o[field])["date"]) and since <= d <= today.isoformat())
 
 
 def day_counts(block: dict | None) -> dict | None:

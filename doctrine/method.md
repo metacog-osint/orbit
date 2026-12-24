@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.93`, 24 Dec 2026)
+# Orbit method (`orbit-2.94`, 24 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -14,6 +14,22 @@ and the ledger's history and GCAT gap on the page; `orbit-2.11` starts Orbit's o
 Every item is an **observation** (measured or reported, no judgment). Most are tier **routine**; from `orbit-2.49`
 two kinds can be tier **anomaly**, each against a baseline from GCAT's own history (see "Anomalies against GCAT's
 history" below). Orbit makes no warnings.
+
+## By topic
+The sections below stand in the order they were written. This list groups them; a later section can change an earlier one's rule.
+
+- **Rules and scope:** [Purpose](#purpose), [Lanes](#lanes), [Rules](#rules), [Not built](#not-built), [The last N days, and what counts as reentered](#the-last-n-days-and-what-counts-as-reentered-orbit-293-24-dec-2026), [The method stamp is the newest section](#the-method-stamp-is-the-newest-section-orbit-268-9-dec-2026).
+- **Launches and new payloads:** [Launch hazard warnings](#launch-hazard-warnings-orbit-22), [Headlines for scheduled launches](#headlines-for-scheduled-launches-orbit-25), [Launch ledger](#launch-ledger-orbit-29-16-nov-2026), [Payload orbits](#payload-orbits-orbit-210-16-nov-2026), [Launch's place check](#launchs-place-check-orbit-210-16-nov-2026), [Paths of new payloads](#paths-of-new-payloads-orbit-212-16-nov-2026), [Launch lanes retired](#launch-lanes-retired-orbit-232-25-nov-2026-ideas69), [Launch items become object items](#launch-items-become-object-items-orbit-274-10-dec-2026), [Neighbours of a new object](#neighbours-of-a-new-object-orbit-279-10-dec-2026), [Links between Orbit and Launch](#links-between-orbit-and-launch-orbit-257-29-nov-2026).
+- **Reentries:** [Predicted reentries](#predicted-reentries-orbit-213-17-nov-2026), [How far off TIP's predictions were](#how-far-off-tips-predictions-were-orbit-266-9-dec-2026), [Reentry predictions in the feed](#reentry-predictions-in-the-feed-orbit-285-17-dec-2026).
+- **Orbit changes in watched objects:** [Orbit changes in watched objects](#orbit-changes-in-watched-objects-orbit-24), [GEO changes wait for a confirming set](#geo-changes-wait-for-a-confirming-set-orbit-247-27-nov-2026), [GEO north-south episodes at their net size](#geo-north-south-episodes-at-their-net-size-orbit-260-4-dec-2026), [Intelsat's post-manoeuvre sets, kept for scoring](#intelsats-post-manoeuvre-sets-kept-for-scoring-orbit-276-10-dec-2026), [A stop not yet confirmed](#a-stop-not-yet-confirmed-orbit-278-10-dec-2026), [Old changes and old sets](#old-changes-and-old-sets-orbit-286-23-dec-2026), [Listed changes that were withdrawn or re-dated](#listed-changes-that-were-withdrawn-or-re-dated-orbit-288-23-dec-2026).
+- **The GEO belt:** [The GEO region](#the-geo-region-16-nov-2026-step-2-of-geo-move-planmd), [GEO callouts](#geo-callouts-17-nov-2026-step-3-of-geo-move-planmd), [The GEO page](#the-geo-page-18-nov-2026-step-4-of-geo-move-planmd), [What a GEO change did, notable changes and other names](#what-a-geo-change-did-notable-changes-and-other-names-orbit-226-23-nov-2026-ideas249-250-251), [GEO relocation tracker](#geo-relocation-tracker-orbit-227-25-nov-2026-ideas248-calibrated-by-ideas256), [GEO movers: chart, summary and phone tables](#geo-movers-chart-summary-and-phone-tables-orbit-228-24-nov-2026-ideas321), [GEO movers: terms in place, open stop history, last 24 hours](#geo-movers-terms-in-place-open-stop-history-last-24-hours-orbit-229-24-nov-2026-ideas322), [GEO movers: what a stale card keeps, set cadence, C7 beside a mover](#geo-movers-what-a-stale-card-keeps-set-cadence-c7-beside-a-mover-orbit-263-8-dec-2026-ideas248), [GEO relocation feed items](#geo-relocation-feed-items-orbit-230-24-nov-2026-ideas323), [GEO slot search and who held a slot](#geo-slot-search-and-who-held-a-slot-orbit-231-25-nov-2026-ideas366), [GEO uploads never lose what the releases hold](#geo-uploads-never-lose-what-the-releases-hold-orbit-236-26-nov-2026), [GEO two-set rule](#geo-two-set-rule-orbit-238-26-nov-2026-ideas252), [Gaps in public element sets](#gaps-in-public-element-sets-orbit-240-27-nov-2026), [The GEO role list: claim and status](#the-geo-role-list-claim-and-status-orbit-245-27-nov-2026), [The GEO role list: sources that were opened](#the-geo-role-list-sources-that-were-opened-orbit-248-27-nov-2026), [The GEO page's notes and the Footprints cases fold](#the-geo-pages-notes-and-the-footprints-cases-fold-orbit-269-9-dec-2026), [The GEO page's tables open in a window](#the-geo-pages-tables-open-in-a-window-orbit-273-10-dec-2026), [The Belt board and the no-recent-set list fold by part](#the-belt-board-and-the-no-recent-set-list-fold-by-part-orbit-275-10-dec-2026).
+- **Satellites, names and constellations:** [Object pages](#object-pages-orbit-220-18-nov-2026), [The satellite map's data](#the-satellite-maps-data-orbit-223-20-nov-2026-ideas71-map-design-approved), [Rocket bodies and debris on the map](#rocket-bodies-and-debris-on-the-map-orbit-251-27-nov-2026), [The satellite map](#the-satellite-map-orbit-224-20-nov-2026-ideas71), [The satellite map's added options](#the-satellite-maps-added-options-orbit-237-26-nov-2026-ideas138), [Current and former names](#current-and-former-names-orbit-233-26-nov-2026-ideas376), [The current declared name beside the catalogue name](#the-current-declared-name-beside-the-catalogue-name-orbit-234-26-nov-2026-ideas379), [Name swaps from the alias file, Prowler, and "PAYLOAD x" placeholders](#name-swaps-from-the-alias-file-prowler-and-payload-x-placeholders-orbit-235-26-nov-2026), [Names registered with the United Nations](#names-registered-with-the-united-nations-orbit-250-27-nov-2026), [Sun-synchronous orbits](#sun-synchronous-orbits-orbit-279-10-dec-2026), [Sun-synchronous upkeep status](#sun-synchronous-upkeep-status-orbit-281-11-dec-2026), [Constellation counts](#constellation-counts-orbit-292-24-dec-2026), [Imaging: last acquired and Landsat next due](#imaging-last-acquired-and-landsat-next-due-orbit-252-27-nov-2026).
+- **Counts against normal:** [Baselines from GCAT's history](#baselines-from-gcats-history-orbit-28), [Anomalies against GCAT's history](#anomalies-against-gcats-history-orbit-249-27-nov-2026).
+- **ASAT tests and close approaches:** [Anti-satellite test history](#anti-satellite-test-history-orbit-23), [Rendezvous and proximity operations](#rendezvous-and-proximity-operations-orbit-27).
+- **Space weather:** [The space environment beside the records](#the-space-environment-beside-the-records-orbit-282-11-dec-2026), [Whose reading it is: satellites, Ap and the older Kp](#whose-reading-it-is-satellites-ap-and-the-older-kp-orbit-283-16-dec-2026), [The storm mark and the launch's Kp in the feed](#the-storm-mark-and-the-launchs-kp-in-the-feed-orbit-284-16-dec-2026).
+- **The feed, the lead and the briefs:** [Daily lead](#daily-lead-orbit-218-18-nov-2026), [Feed contract revision 2.1](#feed-contract-revision-21-orbit-225-23-nov-2026), [One id per feed item; no digest of the watch-list reply; unread GEO day files named](#one-id-per-feed-item-no-digest-of-the-watch-list-reply-unread-geo-day-files-named-orbit-264-9-dec-2026), [Feeds a reader can subscribe to](#feeds-a-reader-can-subscribe-to-orbit-277-10-dec-2026), [Links, tags and countries on every item](#links-tags-and-countries-on-every-item-orbit-287-23-dec-2026), [Which items come first in the feed](#which-items-come-first-in-the-feed-orbit-289-23-dec-2026), [What changed in 1, 7 and 30 days](#what-changed-in-1-7-and-30-days-orbit-290-24-dec-2026).
+- **Data files, archives and sources' health:** [Orbit's own daily archive](#orbits-own-daily-archive-orbit-211-16-nov-2026), [Per-source health in the feed](#per-source-health-in-the-feed-orbit-219-18-nov-2026), [Retention](#retention-18-nov-2026-no-program-loses-data-views-may-filter-storage-keeps-all), [Which run asks Space-Track, and what is late](#which-run-asks-space-track-and-what-is-late-orbit-291-24-dec-2026), [Data index and field contracts](#data-index-and-field-contracts-orbit-294-24-dec-2026).
+- **Pages:** [The globe](#the-globe-orbit-211-16-nov-2026), [Pages](#pages-orbit-222-20-nov-2026-ideas71-and-ideas83), [Reading order and plain words on the pages](#reading-order-and-plain-words-on-the-pages-orbit-265-9-dec-2026), [The home page opens on the map; long notes fold](#the-home-page-opens-on-the-map-long-notes-fold-orbit-267-9-dec-2026), [Links to Launch and Noisefloor](#links-to-launch-and-noisefloor-orbit-270-9-dec-2026), ["Elsewhere today" on the home page](#elsewhere-today-on-the-home-page-orbit-271-9-dec-2026), [Six tabs](#six-tabs-orbit-272-9-dec-2026), [Worked examples on the Sources page](#worked-examples-on-the-sources-page-orbit-280-11-dec-2026).
 
 ## Lanes
 
@@ -2085,7 +2101,27 @@ the catalog lane already downloads. No new request.
 
 Tests: `tests/test_constellations.py`.
 
-## Data index and field contracts (`orbit-2.93`, 24 Dec 2026)
+## The last N days, and what counts as reentered (`orbit-2.93`, 24 Dec 2026)
+1. **The last N days** of anything GCAT dates are N UTC dates, the run's own date the last of them and so far incomplete
+   (`gcat.first_day`). It holds for the lists of launches, reentries and breakups, the baselines' windows, the feed's 7 days, the
+   pages' 7 and 30 days, the constellations' launched and reentered counts, TIP against the reentry, and the brief files of 7 and
+   30 days. Until `orbit-2.92` the lists and the 7-day filters went back N days from the date, so they held 31 and 8 dates while the
+   baseline held 30: on GCAT's copy of 23 Dec 2026, 31 launches and 115 reentries in the lists against 28 and 109.
+2. **By the hour instead:** the lead and the brief file of 1 day cover the 24 hours before the run. Orbit changes are listed for
+   30 times 24 hours from the later set. "More than 30 days old", for a new entry's launch, still means what it says.
+3. **When GCAT has no new copy** the lists and baselines stand as at the last reading; the card names the window's dates.
+4. **Reentered** is a GCAT status of R or D (reentered, deorbited), L or LF (landed, destroyed on landing), AR or AR IN (attached
+   to or inside a parent that reentered), AL or AL IN (the same, landed), and R?, D? and L?. S and AS are left out: they fell back
+   on the launch trajectory. E and C are breakups. DK, GRP, TFR and ATT are still in space, and DSO, DSA and N left Earth's
+   catalog. LF, AR IN, AL, AL IN and D? were not counted until `orbit-2.92`. Effect on GCAT's copy of 23 Dec 2026: 5 objects in
+   the 25 windows (four Starship test flights and a CZ-5 stage), one each in 5 of the 24 earlier windows; none in the last 30 days, and no
+   count changes sides of its range.
+5. **No date from GCAT's server.** Orbit asks each file's Last-Modified date first. If any file has none, the lane fails, keeps
+   its last good copy and says so in the source health; nothing is downloaded. Before, two runs without a date read as "unchanged".
+
+Tests: `tests/test_windows.py`, `tests/test_orbit.py`.
+
+## Data index and field contracts (`orbit-2.94`, 24 Dec 2026)
 `/data/index.json` (`orbit-index/1`, its schema at `/data/index.schema.json`) lists every file Orbit publishes on the site and on GitHub releases.
 1. **Written by hand**, in `doctrine/datasets.json`: address, meaning, fields with units, licence, credit, how often the file is written, and
    what it cannot see.
@@ -2098,5 +2134,8 @@ Tests: `tests/test_constellations.py`.
    checks the real files too, and warns.
 5. **What it can't see.** When GitHub's release list cannot be read, release counts are null and `releases.state` says so. A field deeper than an
    entry describes can change with no failure unless it is held.
+6. **One file per topic.** `/data/topics/` holds `launches`, `reentries`, `orbit-changes`, `catalog-counts` and `asat-rpo`: the
+   snapshot's own blocks, word for word, with the statuses of their lanes, for a reader that needs one part of a 600 KB file.
+7. **Sitemap.** `/sitemap.xml` names every page but the object page, which shows nothing without a catalog number.
 
-Tests: `tests/test_dataindex.py`, `tests/test_contracts.py`.
+Tests: `tests/test_dataindex.py`, `tests/test_contracts.py`, `tests/test_topics.py`.

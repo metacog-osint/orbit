@@ -21,8 +21,8 @@
   function dayOnly(isoDate) {
     return T ? T.format(isoDate + "T12:00:00Z", { time: false, zoneName: false }) : isoDate;
   }
-  function daysAgo(n) {
-    var d = new Date(Date.parse(snap.generated_at) - n * 86400000);
+  function firstDay(n) {  // of the last n UTC dates, the run's own the last (orbit/gcat.py first_day)
+    var d = new Date(Date.parse(snap.generated_at) - (n - 1) * 86400000);
     return d.toISOString().slice(0, 10);
   }
   function table(head, rows) {
@@ -175,7 +175,7 @@
     var box = document.getElementById("tiles");
     if (!box) return;
     box.textContent = "";
-    var since7 = daysAgo(7);
+    var since7 = firstDay(7);
     var launches = (snap.launches || []).filter(function (x) { return x.date >= since7; });
     var payloads = launches.reduce(function (n, x) { return n + (x.payloads_cataloged || 0); }, 0);
     var reentries = (snap.reentries || []).filter(function (x) { return x.reentry_date >= since7 && x.type === "payload"; });
@@ -255,7 +255,7 @@
   function launchTable() {
     var box = document.getElementById("launch-table");
     if (!box) return;
-    var since7 = daysAgo(7);
+    var since7 = firstDay(7);
     var rows = (snap.launches || []).filter(function (x) { return x.date >= since7; }).map(function (x) {
       var tr = el("tr");
       tr.id = "launch-" + x.launch_tag.replace(/ /g, "-");
@@ -815,7 +815,7 @@
   /* For the globe: the payloads of each launch of the last 7 days that CelesTrak's last-30-days group has a set
      for, keyed by the launch's row id. Drawn only while that launch is picked ("Paths on the globe"). */
   function payloadTracks() {
-    var by = ((snap && snap.payload_sets) || {}).by_launch || {}, out = {}, since7 = daysAgo(7);
+    var by = ((snap && snap.payload_sets) || {}).by_launch || {}, out = {}, since7 = firstDay(7);
     (snap.launches || []).forEach(function (x) {
       if (!(x.date >= since7)) return;  // the launches of the payloads table
       var objs = by[x.launch_tag];
@@ -1160,7 +1160,7 @@
   function reentryTable() {
     var box = document.getElementById("reentry-table");
     if (!box) return;
-    var since7 = daysAgo(7);
+    var since7 = firstDay(7);
     var rows = (snap.reentries || []).filter(function (x) { return x.reentry_date >= since7 && x.type === "payload"; });
     if (!rows.length) return empty(box, "No payload reentries dated in the last 7 days.");
     var trs = rows.map(function (x) {
@@ -1181,7 +1181,7 @@
   function breakupTable() {  // GCAT statuses E and C, last 30 days (gcat.recent_breakups, orbit-2.14)
     var box = document.getElementById("breakup-table");
     if (!box) return;
-    var since30 = daysAgo(30);
+    var since30 = firstDay(30);
     var rows = (snap.breakups || []).filter(function (x) { return x.breakup_date >= since30; });
     if (!rows.length) return empty(box, "No object GCAT marks exploded or collided has a date in the last 30 days.");
     var trs = rows.map(function (x) {

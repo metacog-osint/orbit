@@ -108,6 +108,10 @@ def _write_index(data_dir: Path, doc: dict) -> None:
 def _lane_catalog(raw_dir: Path, prev: dict, getter, force: bool = False, header=None):
     data_dir = raw_dir.parent
     stamps = {name: (header or fetch.last_modified)(url) for name, url in gcat.URLS.items()}
+    undated = [name for name in gcat.URLS if not stamps[name]]
+    if undated and not force:   # orbit-2.93: no date can't show a change, and None twice would read as "unchanged"
+        raise RuntimeError(f"GCAT's server gave no Last-Modified date for {', '.join(undated)}: cannot tell whether the "
+                           "files changed, so nothing was downloaded")
     prev_lane = (prev.get("lanes") or {}).get("catalog") or {}
     index_doc = _read_index(data_dir)
     if (not force and index_doc and prev_lane.get("last_modified") == stamps
