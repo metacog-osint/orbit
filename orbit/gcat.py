@@ -9,7 +9,7 @@ Orbit reads six GCAT tables:
   tables/sites.tsv  launch sites with coordinates
 
 What Orbit reports from them is measured, never judged:
-  - orbital launches in the last 30 days (kept; the feed shows the last 7);
+  - orbital launches in the last 30 days (`first_day`; the feed shows the last 7);
   - reentries GCAT has dated in the last 30 days;
   - catalog changes between two of Orbit's own readings (new, removed and changed entries);
   - owner-code hygiene counts (Soviet SU kept apart from Russian RU; objects with no catalog number;
@@ -44,12 +44,15 @@ STATE_ISO = {
 NO_COUNTRY = {"X", "-", ""}
 
 TYPE_NAMES = {"P": "payload", "R": "rocket stage", "C": "component", "D": "debris", "Z": "other"}
-# GCAT Status codes for an object no longer in orbit around Earth (GCAT object catalog column notes).
-GONE = {"R", "D", "L", "AR", "E", "R?", "L?"}
+# GCAT Status codes for an object that came down from orbit (GCAT's phases page; orbit-2.93): reentered (R) or
+# deorbited (D), landed (L) or destroyed on landing (LF), attached to or inside a parent that reentered (AR, AR IN) or
+# landed (AL, AL IN), and the same with GCAT's "?". Not S and AS: those fell back on the launch trajectory.
+CAME_DOWN = {"R", "D", "L", "LF", "AR", "AR IN", "AL", "AL IN", "R?", "D?", "L?"}
 # GCAT phases.html: E "Exploded ... free in orbit until breakup", C "Collided". Gone from the catalog as one object,
 # but not reentered: a breakup or collision is listed apart, never counted as a reentry (15 Nov 2026 suite review).
 BROKEN_UP = {"E", "C"}
-REENTERED = GONE - BROKEN_UP
+REENTERED = CAME_DOWN
+GONE = CAME_DOWN | {"E"}  # no longer in orbit around Earth as one object
 ORBITAL_CODES = ("O", "D", "N")  # LaunchCode first letter: orbital, deep space, near-orbital
 MONTHS = {m: i for i, m in enumerate(
     ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], start=1)}
@@ -315,6 +318,12 @@ def launchers(agency: str, orgs: dict) -> list[dict]:
     return out
 
 
+def first_day(today: date, days: int) -> date:
+    """The first of "the last `days` days": that many UTC dates, `today` the last of them (method, "The last N days").
+    Every list and count of what GCAT dates uses it, so a list and the baseline's window hold the same dates."""
+    return today - timedelta(days=days - 1)
+
+
 def recent_launches(launch_rows: list[dict], objs: list[dict], sites: dict, today: date, days: int = 30,
                     orgs: dict | None = None) -> list[dict]:
     """Orbital, deep-space and near-orbital launches GCAT dates within the last `days` days, newest first."""
@@ -322,7 +331,7 @@ def recent_launches(launch_rows: list[dict], objs: list[dict], sites: dict, toda
     for o in objs:
         if o["type"] == "P":
             payloads[o["launch_tag"]].append(o)
-    since = today - timedelta(days=days)
+    since = first_day(today, days)
     out = []
     for r in launch_rows:
         code = r.get("LaunchCode", "")
@@ -375,7 +384,7 @@ def recent_breakups(objs: list[dict], today: date, days: int = 30) -> list[dict]
 
 
 def _ended(objs: list[dict], today: date, days: int, statuses: set, key: str) -> list[dict]:
-    since = today - timedelta(days=days)
+    since = first_day(today, days)
     out = []
     for o in objs:
         if o["status"] not in statuses:

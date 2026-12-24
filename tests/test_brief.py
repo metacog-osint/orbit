@@ -3,7 +3,6 @@ import copy
 import json
 import re
 import unittest
-from datetime import timedelta
 from pathlib import Path
 
 import sys
@@ -66,7 +65,9 @@ class Periods(unittest.TestCase):
             self.assertEqual(doc["schema"], "orbit-brief/1")
             self.assertEqual(doc["period"]["days"], d)
             self.assertEqual(doc["period"]["to"], AT)
-            self.assertEqual(brief.dt(doc["period"]["to"]) - brief.dt(doc["period"]["from"]), timedelta(days=d))
+            self.assertEqual(doc["period"]["from"], {"1d": "2026-12-22T18:55:58Z", "7d": "2026-12-17T00:00:00Z",
+                                                     "30d": "2026-11-24T00:00:00Z"}[k])   # 7 and 30 UTC dates, today the last
+            self.assertIn("UTC dates", doc["period"]["rule"])
             self.assertEqual(doc["counts"], {k2: len(rows(doc, k2)) for k2 in doc["counts"]})
 
     def test_every_row_is_ready_to_cite(self):

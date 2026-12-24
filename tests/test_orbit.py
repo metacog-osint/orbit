@@ -303,6 +303,21 @@ class EndToEnd(unittest.TestCase):
                 self.assertIn("baseline_ref", p)
             self.assertNotIn("probability", p)
 
+    def test_no_last_modified_date_fails_the_lane(self):
+        """GCAT's server giving no date for a file is not "unchanged": two runs of None would compare equal for good."""
+        good = self.run_collect()
+        full = self.header
+        for header in (lambda u: None, lambda u: None if u.endswith("launch.tsv") else full(u)):
+            for _ in range(2):
+                self.calls.clear()
+                snap = cli.collect(self.tmp, getter=self.getter, header=header)
+                self.assertEqual(snap["lanes"]["catalog"]["status"], "failed")
+                self.assertIn("no Last-Modified date for", snap["lanes"]["catalog"]["error"])
+                self.assertEqual(snap["launches"], good["launches"])
+                self.assertFalse([u for u in self.calls if "planet4589" in u])   # nothing downloaded either
+                self.assertEqual(feed.source_health(snap)["gcat-mcdowell"]["state"], "failing")
+        self.assertEqual(self.run_collect()["lanes"]["catalog"]["status"], "ok")
+
     def test_failed_lane_keeps_last_good_copy(self):
         good = self.run_collect()
         self.fail = True
