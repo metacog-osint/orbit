@@ -285,6 +285,16 @@ class Pages(unittest.TestCase):
             html = self.read(page)
             self.assertLess(html.index('src="swx.js"'), html.index('src="app.js"'))
 
+    def test_the_shared_line_is_at_the_top_of_the_reentries_and_geo_pages(self):
+        self.assertTrue(self.read("tic-swx.js").startswith("/*! tic-swx.js v1.0 "))
+        self.assertTrue(self.read("tic-swx.css").startswith("/*! tic-swx.css v1.0 "))
+        for page, first_card in (("reentries.html", 'id="reentries"'), ("geo.html", 'id="globe"')):
+            html = self.read(page)
+            self.assertIn('<link rel="stylesheet" href="tic-swx.css">', html)
+            self.assertLess(html.index('src="tic-time.js"'), html.index('src="tic-swx.js"'))
+            self.assertLess(html.index("<p data-tic-swx hidden></p>"), html.index(first_card))
+        self.assertNotIn("storm level\" : \"below G1", self.read("swx.js"))     # the levels are stated once
+
     def test_the_browser_may_read_noisefloor_and_nothing_else_new(self):
         csp = self.read("_headers")
         self.assertIn("connect-src 'self' https://cop.theintelligence.company https://noisefloor.theintelligence.company ", csp)

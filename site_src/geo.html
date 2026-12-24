@@ -10,9 +10,11 @@
 <link rel="stylesheet" href="geo/geo.css">
 <link rel="alternate" type="application/json" title="Orbit GEO data (JSON)" href="data/geo/globe.json">
 <link rel="stylesheet" href="tic-time.css">
+<link rel="stylesheet" href="tic-swx.css">
 <link rel="stylesheet" href="tic-nav.css">
 <link rel="stylesheet" href="tic-fold.css">
 <script src="tic-time.js"></script>
+<script src="tic-swx.js" defer></script>
 <script src="page-nav.js" defer></script>
 <script src="tic-nav.js" defer data-current="orbit" data-health="on"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/","satellite.js":"./geo/satellite.js"}}</script>
@@ -64,6 +66,7 @@
   </div>
   <a class="howto-link" href="#howto">How to read this page ↓</a>
 </div>
+<p data-tic-swx hidden></p>
 
 <section id="globe" class="globe" aria-label="Globe of every object near GEO">
   <div class="globe-bar">

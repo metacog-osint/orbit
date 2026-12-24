@@ -214,7 +214,8 @@
     var now = Date.now();
     var head = el("p", "small swx-now");
     if (v.current && num(v.g.kp) !== null) {
-      head.appendChild(el("strong", "", "Kp " + kpText(v.g.kp) + ", " + (v.g.now > 0 ? "G" + v.g.now + " storm level" : "below G1")));
+      // NOAA's current G, R and S levels are in the shared line at the top of the page (tic-swx.js)
+      head.appendChild(el("strong", "", "Kp " + kpText(v.g.kp)));
       head.appendChild(document.createTextNode(" for the 3 hours to " + fmt(v.g.kp_window_end) +
         (v.g.kp_status && v.g.kp_status !== "observed" ? " (NOAA's " + v.g.kp_status + " value)" : "") + ". "));
       var fc = (v.g.forecast || []).filter(function (f) { return f.g !== null; });

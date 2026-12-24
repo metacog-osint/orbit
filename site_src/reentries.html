@@ -8,10 +8,12 @@
 <meta name="description" content="Payload reentries of the last 7 days from GCAT, and USSPACECOM's Tracking and Impact Prediction (TIP) messages from Space-Track.org with each prediction set against the reentry.">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tic-time.css">
+<link rel="stylesheet" href="tic-swx.css">
 <link rel="stylesheet" href="tic-nav.css">
 <link rel="stylesheet" href="tic-shell.css">
 <link rel="stylesheet" href="tic-fold.css">
 <script src="tic-time.js"></script>
+<script src="tic-swx.js" defer></script>
 <script src="tic-fold.js" defer></script>
 <script src="page-nav.js" defer></script>
 <script src="tic-nav.js" defer data-current="orbit" data-health="on"></script>
@@ -42,6 +44,8 @@
     <h1>Reentries</h1>
     <p class="lede">Payloads that came down in the last 7 days, the reentry predictions now in window, and each prediction set against the reentry. <span id="asof"></span></p>
   </section>
+
+  <p data-tic-swx hidden></p>
 
   <section class="card" id="reentries" aria-labelledby="re-h">
     <div class="card-head">
