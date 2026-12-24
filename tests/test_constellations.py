@@ -1,4 +1,4 @@
-"""Communications constellations by GCAT's status letter (orbit/constellations.py, orbit-2.90), on real GCAT rows of 23 Dec 2026."""
+"""Communications constellations by GCAT's status letter (orbit/constellations.py, orbit-2.91), on real GCAT rows of 23 Dec 2026."""
 import copy
 import json
 import re

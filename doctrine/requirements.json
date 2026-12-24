@@ -109,7 +109,7 @@
       "series": [
         "gcat_satcat"
       ],
-      "note": "Live from orbit-2.90 (24 Dec 2026): one off-map feed item, orbit:constellations:communications (method.md, Constellation counts). GCAT's reading of orbits, not operators' statements of service."
+      "note": "Live from orbit-2.91 (24 Dec 2026): one off-map feed item, orbit:constellations:communications (method.md, Constellation counts). GCAT's reading of orbits, not operators' statements of service."
     },
     {
       "id": "OR-PIR-4",

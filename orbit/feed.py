@@ -39,7 +39,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from orbit import constellations, gcat, maneuver, names, notable, satmap, stcat, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.90"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.91"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -996,7 +996,7 @@ CONSTELLATION_READ_HOURS = 72   # counts from a GCAT copy read longer ago than t
 
 
 def constellation_features(snap: dict, generated: str) -> list[dict]:
-    """One off-map item with the communications constellations' counts (orbit-2.90, orbit/constellations.py)."""
+    """One off-map item with the communications constellations' counts (orbit-2.91, orbit/constellations.py)."""
     block = snap.get("constellations") or {}
     own = constellations.item(block)
     if not own or _dt(generated) - _dt(block["read_at"]) > timedelta(hours=CONSTELLATION_READ_HOURS):

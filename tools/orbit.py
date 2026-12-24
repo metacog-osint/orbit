@@ -113,7 +113,7 @@ def _lane_catalog(raw_dir: Path, prev: dict, getter, force: bool = False, header
             and prev_lane.get("status") in ("ok", "unchanged")):
         if prev.get("constellations"):
             return None, [], stamps  # nothing new: the caller keeps the last reading
-        # a snapshot from before orbit-2.90 has no constellation counts: read the four object tables for them, once
+        # a snapshot from before orbit-2.91 has no constellation counts: read the four object tables for them, once
         wanted = gcat.CATALOGS
     else:
         wanted = tuple(gcat.URLS)
@@ -671,7 +671,7 @@ def _archive_run(data_dir: Path, snap: dict, getter=None) -> dict:
     # the GEO element-set line comes later in the run (tools/geo_page.py, orbit-2.40); until then the lead says so
     snap["lead"] = lead.merge_geo(lead.build(snap, doc), dict(lead.GEO_PENDING))
     archive.keep_lead(doc, snap["lead"])
-    constellations.add_changes(snap.get("constellations"), doc)  # orbit-2.90: against the days the archive holds
+    constellations.add_changes(snap.get("constellations"), doc)  # orbit-2.91: against the days the archive holds
     snap["corrections"] = archive.corrections(doc, snap)  # orbit-2.88: listed changes that were withdrawn or re-dated
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
@@ -752,7 +752,7 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     files["data/notable.json"] = dump(notable.public(snapshot, _roles(root), feed.SITE))
     # Listed changes that left the list early (orbit-2.88): orbit/archive.py's corrections log.
     files["data/corrections.json"] = dump(snapshot.get("corrections") or {})
-    # Communications constellations by GCAT's status letter (orbit-2.90): orbit/constellations.py.
+    # Communications constellations by GCAT's status letter (orbit-2.91): orbit/constellations.py.
     files["data/constellations.json"] = dump(constellations.public(snapshot, json.loads(files["data/archive.json"])))
     # ITU filings linked to objects by review (orbit-2.42, doctrine/itu-filings.md): reviewed entries of
     # orbit/data/catalog/itu-links.yml only, per object; no ITU table is published. A bad entry stops the build.
@@ -807,6 +807,11 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
         data = src.read_bytes()
         if not dest.exists() or dest.read_bytes() != data:
             dest.write_bytes(data)
+    # The brief files (orbit-2.90, orbit/brief.py): 1, 7 and 30 days, a row per thing. tools/geo_page.py writes them again
+    # with the GEO moves once the tracker has run.
+    from orbit import brief
+    for rel in brief.write(out_dir):
+        files[rel] = (out_dir / rel).read_text(encoding="utf-8")
     # Subscribable feeds (kit 0.6.36, method orbit-2.77): Atom and JSON Feed of every item, one pair for orbit
     # changes (relocations, notable orbit changes and breakups) and one per kind of item, under site/feeds/.
     from tic_doctrine import feeds as tic_feeds
