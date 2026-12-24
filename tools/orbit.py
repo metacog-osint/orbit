@@ -111,6 +111,10 @@ def _write_index(data_dir: Path, doc: dict) -> None:
 def _lane_catalog(raw_dir: Path, prev: dict, getter, force: bool = False, header=None):
     data_dir = raw_dir.parent
     stamps = {name: (header or fetch.last_modified)(url) for name, url in gcat.URLS.items()}
+    undated = [name for name in gcat.URLS if not stamps[name]]
+    if undated and not force:   # orbit-2.93: no date can't show a change, and None twice would read as "unchanged"
+        raise RuntimeError(f"GCAT's server gave no Last-Modified date for {', '.join(undated)}: cannot tell whether the "
+                           "files changed, so nothing was downloaded")
     prev_lane = (prev.get("lanes") or {}).get("catalog") or {}
     index_doc = _read_index(data_dir)
     if (not force and index_doc and prev_lane.get("last_modified") == stamps
@@ -559,7 +563,7 @@ def _lane_swx(raw_dir: Path, prev: dict, getter, **_):
 
 
 def _lane_navhealth(raw_dir: Path, prev: dict, getter, **_):
-    """Navigation satellites' health flags, one file per UTC day (orbit/navhealth.py, orbit-2.93): the merged broadcast
+    """Navigation satellites' health flags, one file per UTC day (orbit/navhealth.py, orbit-2.95): the merged broadcast
     file of each ended day not held yet, newest first, two a run at most, and IGS's satellite metadata at most once a
     UTC day, only if it changed. Each day's record is kept for good in data/state/navhealth/days; the raw files are not
     (IGS keeps them). A day whose file is not there yet is asked for again on a later run."""
@@ -843,7 +847,7 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     files["data/corrections.json"] = dump(snapshot.get("corrections") or {})
     # Communications constellations by GCAT's status letter (orbit-2.92): orbit/constellations.py.
     files["data/constellations.json"] = dump(constellations.public(snapshot, json.loads(files["data/archive.json"])))
-    # Navigation satellites' health flags (orbit-2.93, orbit/navhealth.py): the newest day and the changes, and every day's file.
+    # Navigation satellites' health flags (orbit-2.95, orbit/navhealth.py): the newest day and the changes, and every day's file.
     files["data/navhealth.json"] = dump(snapshot.get("navhealth") or {"schema": navhealth.SCHEMA, "day": None})
     for p in sorted((root / "data" / NAVHEALTH / "days").glob("*.json")):
         files[f"data/navhealth/{p.name}"] = p.read_text(encoding="utf-8")

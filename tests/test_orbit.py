@@ -177,7 +177,7 @@ class Catalog(unittest.TestCase):
 
     def test_breakup_and_collision_are_not_reentries(self):
         def obj(jcat, status):
-            return {"jcat": jcat, "norad": 99000 + int(jcat[1:]), "name": f"TEST {jcat}", "type": "R",
+            return {"jcat": jcat, "cat": "satcat", "norad": 99000 + int(jcat[1:]), "name": f"TEST {jcat}", "type": "R",
                     "launch_tag": "2020-001", "ldate": "2020 Jan  1", "parent": "", "state": "CN", "owner": "",
                     "status": status, "op_orbit": "LEO/I", "ddate": "2026 Nov 10"}
         objs = [obj("S1", "R"), obj("S2", "E"), obj("S3", "C")]
@@ -302,6 +302,21 @@ class EndToEnd(unittest.TestCase):
                 self.assertTrue(p["id"].startswith(("orbit:baseline:", "orbit:breakup:")), p["id"])
                 self.assertIn("baseline_ref", p)
             self.assertNotIn("probability", p)
+
+    def test_no_last_modified_date_fails_the_lane(self):
+        """GCAT's server giving no date for a file is not "unchanged": two runs of None would compare equal for good."""
+        good = self.run_collect()
+        full = self.header
+        for header in (lambda u: None, lambda u: None if u.endswith("launch.tsv") else full(u)):
+            for _ in range(2):
+                self.calls.clear()
+                snap = cli.collect(self.tmp, getter=self.getter, header=header)
+                self.assertEqual(snap["lanes"]["catalog"]["status"], "failed")
+                self.assertIn("no Last-Modified date for", snap["lanes"]["catalog"]["error"])
+                self.assertEqual(snap["launches"], good["launches"])
+                self.assertFalse([u for u in self.calls if "planet4589" in u])   # nothing downloaded either
+                self.assertEqual(feed.source_health(snap)["gcat-mcdowell"]["state"], "failing")
+        self.assertEqual(self.run_collect()["lanes"]["catalog"]["status"], "ok")
 
     def test_failed_lane_keeps_last_good_copy(self):
         good = self.run_collect()

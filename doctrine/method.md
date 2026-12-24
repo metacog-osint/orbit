@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.93`, 24 Dec 2026)
+# Orbit method (`orbit-2.95`, 24 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -28,7 +28,7 @@ history" below). Orbit makes no warnings.
 | `decay` (`orbit-2.13`) | Space-Track.org TIP messages (USSPACECOM, 18th Space Defense Squadron), class `tip` | The newest reentry prediction for each object messaged in the last 5 days: predicted time, window, the object's place at that time, next report |
 | `rpo` (`orbit-2.7`, matching `orbit-2.16`) | Secure World Foundation, "History of Robotic Rendezvous and Proximity Operations in Space" sheet (same report, CC BY-NC 4.0), CSV export of three data tabs and the About tab | Every rendezvous and proximity operation SWF lists (Commercial/Civil, Military/Intelligence, Planned), in SWF's words, with Orbit's reading of each date and GCAT matches |
 | `swx` (`orbit-2.82`) | Noisefloor, the suite's spectrum program: its published space weather file, contract `nf-swx/1` (the values are NOAA Space Weather Prediction Center's) | Kp, Ap and F10.7 into a stored history, the reading as it stands, GOES particle flux; storm windows and the storm mark on low-orbit changes (on the pages; in the feed's items from `orbit-2.84`) |
-| `navhealth` (`orbit-2.93`) | International GNSS Service (IGS): the merged broadcast file of all systems, one a day, from its data centre at ESA's GSSC; and IGS's satellite metadata file | Each navigation satellite's messages and health flags for the day, with its catalog number, and what changed from the day before |
+| `navhealth` (`orbit-2.95`) | International GNSS Service (IGS): the merged broadcast file of all systems, one a day, from its data centre at ESA's GSSC; and IGS's satellite metadata file | Each navigation satellite's messages and health flags for the day, with its catalog number, and what changed from the day before |
 
 GCAT republishes about once a day, at no fixed time (file headers seen 13 Nov 2026 00:21 UTC and 15 Nov 10:18
 UTC), so a run reads it within six hours of an update. A run asks each file's Last-Modified date first and downloads
@@ -2086,7 +2086,40 @@ the catalog lane already downloads. No new request.
 
 Tests: `tests/test_constellations.py`.
 
-## Navigation satellite health (`orbit-2.93`, 24 Dec 2026)
+## The last N days, and what counts as reentered (`orbit-2.93`, 24 Dec 2026)
+1. **The last N days** of anything GCAT dates are N UTC dates, the run's own date the last of them and so far incomplete
+   (`gcat.first_day`). It holds for the lists of launches, reentries and breakups, the baselines' windows, the feed's 7 days, the
+   pages' 7 and 30 days, the constellations' launched and reentered counts, TIP against the reentry, and the brief files of 7 and
+   30 days. Until `orbit-2.92` the lists and the 7-day filters went back N days from the date, so they held 31 and 8 dates while the
+   baseline held 30: on GCAT's copy of 23 Dec 2026, 31 launches and 115 reentries in the lists against 28 and 109.
+2. **By the hour instead:** the lead and the brief file of 1 day cover the 24 hours before the run. Orbit changes are listed for
+   30 times 24 hours from the later set. "More than 30 days old", for a new entry's launch, still means what it says.
+3. **When GCAT has no new copy** the lists and baselines stand as at the last reading; the card names the window's dates.
+4. **Reentered** is a GCAT status of R or D (reentered, deorbited), L or LF (landed, destroyed on landing), AR or AR IN (attached
+   to or inside a parent that reentered), AL or AL IN (the same, landed), and R?, D? and L?. S and AS are left out: they fell back
+   on the launch trajectory. E and C are breakups. DK, GRP, TFR and ATT are still in space, and DSO, DSA and N left Earth's
+   catalog. LF, AR IN, AL, AL IN and D? were not counted until `orbit-2.92`. Effect on GCAT's copy of 23 Dec 2026: 5 objects in
+   the 25 windows (four Starship test flights and a CZ-5 stage), one each in 5 of the 24 earlier windows; none in the last 30 days, and no
+   count changes sides of its range.
+5. **No date from GCAT's server.** Orbit asks each file's Last-Modified date first. If any file has none, the lane fails, keeps
+   its last good copy and says so in the source health; nothing is downloaded. Before, two runs without a date read as "unchanged".
+
+Tests: `tests/test_windows.py`, `tests/test_orbit.py`.
+
+## Whose catalog number it is, and empty replies (`orbit-2.94`, 24 Dec 2026)
+1. **An object's own number** is the one in GCAT's `satcat` or `satcat100k`, without leading zeros (`gcat.own_number`). `auxcat` repeats
+   the number of the object a piece belongs to. On GCAT's copy of 23 Dec 2026 that is 3,774 rows, 1,166 of them in orbit.
+2. **The satellite map** joined GCAT by number without that rule. Of 16,977 satellites, 45 showed the type of an attached motor or
+   another piece, and the 13 with numbers under 10000 had no owner, type or launch date, because GCAT writes 00900 and CelesTrak 900.
+3. **Lists** of reentries, breakups, new entries and payloads give a number only when it is the object's own, so a piece that comes
+   down is never matched to a satellite still in orbit. The piece keeps its GCAT id.
+4. **In orbit with no catalog number** now counts the pieces that only repeat another object's number: 1,928 on that copy, not 762.
+5. **An empty reply is a failed read.** Space-Track answers `[]` when no row matches; a reply with nothing in it now fails. So do 5 days of
+   TIP with no message, and an empty last-30-days group from CelesTrak. Each lane keeps its last good copy and says so.
+
+Tests: `tests/test_windows.py`, `tests/test_satmap.py`.
+
+## Navigation satellite health (`orbit-2.95`, 24 Dec 2026)
 Which GPS, GLONASS, Galileo, BeiDou, QZSS and NavIC satellites were broadcasting each day, and which their operators flagged unhealthy.
 A navigation satellite sends a health field in its own message. **The flag is the operator's statement. It gives no reason, and it does not
 measure interference:** a satellite can read healthy while its signals are jammed on the ground.

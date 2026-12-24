@@ -40,7 +40,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from orbit import constellations, gcat, maneuver, names, navhealth, notable, satmap, stcat, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.93"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.95"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -1032,7 +1032,7 @@ NAVHEALTH_READ_HOURS = 96   # with no new day read for longer than this, its cha
 
 def navhealth_features(snap: dict, generated: str) -> list[dict]:
     """One off-map item per navigation satellite newly flagged unhealthy, no longer flagged, or on a reassigned
-    broadcast number, in the newest two days read (orbit-2.93, orbit/navhealth.py)."""
+    broadcast number, in the newest two days read (orbit-2.95, orbit/navhealth.py)."""
     block = snap.get("navhealth") or {}
     if not block.get("read_at") or _dt(generated) - _dt(block["read_at"]) > timedelta(hours=NAVHEALTH_READ_HOURS):
         return []
@@ -1143,13 +1143,13 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
     cat_at = ((snap.get("lanes") or {}).get("catalog") or {}).get("fetched_at") or generated
     features = []
 
-    launch_since = (now - timedelta(days=LAUNCH_DAYS)).date().isoformat()
+    launch_since = gcat.first_day(now.date(), LAUNCH_DAYS).isoformat()
     at_launch = (snap.get("swx") or {}).get("launches") or {}
     for x in snap.get("launches") or []:
         if x["date"] >= launch_since and (item := _launch_item(x, generated, cat_at, at_launch.get(x["launch_tag"]))):
             features.append(item)
 
-    re_since = (now - timedelta(days=REENTRY_DAYS)).date().isoformat()
+    re_since = gcat.first_day(now.date(), REENTRY_DAYS).isoformat()
     rows = [r for r in snap.get("reentries") or [] if r["reentry_date"] >= re_since]
     if rows:
         features.append(_reentry_item(rows, generated, cat_at, re_since))

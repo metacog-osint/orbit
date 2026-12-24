@@ -156,7 +156,7 @@ async function start() {
   const N = rows.length;
   const kindOf = (i) => (i < P ? "p" : rows[i][f.type] === "R" ? "r" : "d");
   const marks = marksFrom(snap || {});
-  const cutoff = new Date(Date.now() - 30 * DAY_MS).toISOString().slice(0, 10);
+  const cutoff = new Date(Date.now() - 29 * DAY_MS).toISOString().slice(0, 10);  // 30 UTC dates, today the last
   const vis = new Uint8Array(N), bad = new Uint8Array(N);
   const byNorad = new Map(rows.map((r, i) => [r[f.norad], i]));
   const markOf = (i) => marks.get(rows[i][f.norad]);
