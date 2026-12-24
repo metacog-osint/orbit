@@ -177,7 +177,7 @@ class Catalog(unittest.TestCase):
 
     def test_breakup_and_collision_are_not_reentries(self):
         def obj(jcat, status):
-            return {"jcat": jcat, "norad": 99000 + int(jcat[1:]), "name": f"TEST {jcat}", "type": "R",
+            return {"jcat": jcat, "cat": "satcat", "norad": 99000 + int(jcat[1:]), "name": f"TEST {jcat}", "type": "R",
                     "launch_tag": "2020-001", "ldate": "2020 Jan  1", "parent": "", "state": "CN", "owner": "",
                     "status": status, "op_orbit": "LEO/I", "ddate": "2026 Nov 10"}
         objs = [obj("S1", "R"), obj("S2", "E"), obj("S3", "C")]
