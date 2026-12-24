@@ -830,6 +830,11 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
         data = src.read_bytes()
         if not dest.exists() or dest.read_bytes() != data:
             dest.write_bytes(data)
+    # The brief files (orbit-2.90, orbit/brief.py): 1, 7 and 30 days, a row per thing. tools/geo_page.py writes them again
+    # with the GEO moves once the tracker has run.
+    from orbit import brief
+    for rel in brief.write(out_dir):
+        files[rel] = (out_dir / rel).read_text(encoding="utf-8")
     # Subscribable feeds (kit 0.6.36, method orbit-2.77): Atom and JSON Feed of every item, one pair for orbit
     # changes (relocations, notable orbit changes and breakups) and one per kind of item, under site/feeds/.
     from tic_doctrine import feeds as tic_feeds

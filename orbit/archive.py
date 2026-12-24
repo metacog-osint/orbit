@@ -14,6 +14,9 @@ in Orbit's own readings, so Orbit keeps them day by day and gives them baselines
   tip       from orbit-2.17, Space-Track's TIP messages (USSPACECOM's reentry predictions), each once, on the day
             a run first saw it: Space-Track's reply covers only 5 days and GCAT dates a reentry days later, so the
             check of a prediction against the reentry (tip.check) reads them from here;
+  seen      from orbit-2.90, the launches with a payload cataloged, the reentries and the breakups first in GCAT's
+            lists on that day's run, with the run's time: GCAT keeps no date of listing, and lists most a day or more
+            late. The first day it was kept holds everything then listed (`base`), which dates nothing;
   lead      from orbit-2.18, the day's last daily lead (orbit/lead.py), so each day's lead can be cited.
 
 Every day also records how many runs it had and each lane's statuses, so a missed day or a failed lane is never
@@ -115,6 +118,9 @@ def record(doc: dict | None, snap: dict) -> dict:
                             | {"owner_changes": len(cc.get("owner_changes") or []),
                                "late_launches": len(cc.get("late_groups") or []), "read_at": stamp})
 
+    if _fresh(snap, "catalog"):
+        _record_seen(doc, d, snap, stamp)
+
     dc = snap.get("decay") or {}
     if _fresh(snap, "decay") and dc.get("all_messages"):
         since = str(date.fromisoformat(day) - timedelta(days=TIP_DEDUP_DAYS))
@@ -126,6 +132,36 @@ def record(doc: dict | None, snap: dict) -> dict:
 
     doc["updated_at"] = stamp
     return doc
+
+
+def _record_seen(doc: dict, d: dict, snap: dict, stamp: str) -> None:
+    now = {"launch": [x["launch_tag"] for x in snap.get("launches") or [] if x.get("payloads_cataloged")],
+           "reentry": [x["jcat"] for x in snap.get("reentries") or [] if x.get("jcat")],
+           "breakup": [x["jcat"] for x in snap.get("breakups") or [] if x.get("jcat")]}
+    known = {s: set() for s in now}
+    base = True
+    for x in doc["days"].values():
+        if "seen" in x:
+            base = False
+            for s in now:
+                known[s].update((x["seen"].get("base") or {}).get(s) or [], x["seen"].get(s) or {})
+    if base:
+        d["seen"] = {"base": now}
+        return
+    for s, keys in now.items():
+        new = [k for k in keys if k not in known[s]]
+        if new:
+            d.setdefault("seen", {}).setdefault(s, {}).update({k: stamp for k in new})
+
+
+def first_seen(doc: dict | None) -> dict[str, dict[str, str]]:
+    """{"launch" | "reentry" | "breakup": {launch tag or JCAT id: time of the run that first saw it}} (orbit-2.90)."""
+    out = {"launch": {}, "reentry": {}, "breakup": {}}
+    for _, d in sorted(((doc or {}).get("days") or {}).items()):
+        for s, got in out.items():
+            for k, at in ((d.get("seen") or {}).get(s) or {}).items():
+                got.setdefault(k, at)
+    return out
 
 
 CORRECTIONS = "orbit-corrections/1"

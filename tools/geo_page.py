@@ -547,7 +547,18 @@ def build(release, site, now=None, snapshot=None, data_dir=None):
         json.dump(mv or {"error": "not built"}, f, separators=(",", ":"), ensure_ascii=False)
     add_relocations(site, mv)
     doc["lead_line"] = add_lead(site, doc["set_gaps"], data_dir)
+    try:
+        add_brief(site, mv)
+    except Exception as e:  # noqa: BLE001: the build's own files stay, and they say the GEO moves are missing
+        print(f"brief files: GEO moves not added: {e!r}")
     return doc
+
+
+def add_brief(site, tracker):
+    """The brief files (orbit/brief.py, orbit-2.90) again, now with the tracker's GEO moves."""
+    sys.path.insert(0, ROOT)                           # the orbit package before tools/orbit.py
+    from orbit import brief
+    return brief.write(site, tracker)
 
 
 def add_relocations(site, tracker):

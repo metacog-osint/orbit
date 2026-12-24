@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.91`, 23 Dec 2026)
+# Orbit method (`orbit-2.91`, 24 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -2004,7 +2004,35 @@ carries `prominence`, and the feed is ordered by it. No item is left out.
 
 Tests: `tests/test_feed_prominence.py`.
 
-## Which run asks Space-Track, and what is late (`orbit-2.91`, 23 Dec 2026)
+## What changed in 1, 7 and 30 days (`orbit-2.90`, 24 Dec 2026)
+`orbit/brief.py` writes `/data/brief/1d.json`, `7d.json` and `30d.json` (`orbit-brief/1`), and `brief.html` shows them. No request is
+made: they are built from the snapshot, the daily archive, the neighbours file and the GEO page's tracker.
+1. **A row** is one thing: a launch and what it put in orbit, an orbit change, a move along the belt, a withdrawn listing, new neighbours,
+   a reentry, a prediction, a breakup, a count. It has a sentence with UTC dates that stands on its own, the numbers in it, countries, a link, the
+   source's credit and the time of the data. Its id is the feed's where the feed has the item.
+2. **New or standing.** New: it happened in the period, or Orbit first saw it then (`late`). Standing: it began before the
+   period and is still listed, as is a count over 30 days.
+3. **First seen.** GCAT lists most launches and reentries a day or more late and keeps no date of listing. The daily archive
+   now keeps the run that first saw each launch with a payload, reentry and breakup (`seen`). The first day it was kept dates nothing.
+4. **Grouped.** Payloads of Starlink, OneWeb, Kuiper, Guowang, Qianfan and Iridium are one row per constellation, and rocket stages, components and debris
+   one row, for reentries seen. For predictions only the constellations are grouped, and one flagged high interest keeps its own row.
+5. **Regions.** Europe and Russia (with Turkey, the Caucasus and Central Asia), Middle East (with Egypt), Indo-Pacific (with Pakistan and Afghanistan), Africa, the
+   Americas. A row is filed by the owner's country, the launch site's country, or the measured longitude of a geostationary satellite, and
+   `by` says which. Longitude bands: Americas 170 W to 30 W, Africa 20 W to 55 E, Europe and Russia 30 W to 60 E, Middle East 25 E to
+   65 E, Indo-Pacific 60 E to 170 W. They overlap, and say what is below the satellite, not what it covers or is for. An old
+   element set gives no longitude region.
+6. **New neighbours** (`orbit-2.79`'s lists): one row a launch, for the payload with the most active satellites of other owners in its plane and
+   at its height.
+7. **What is missing** is said in `gaps`: a source not read, GCAT's file over 36 hours old, launches with no payload cataloged yet, satellites with no
+   recent element set. An empty list is never written as "nothing happened".
+8. **Back-test.** Built for the 7 days to 11 December 13:00 UTC and 18 December 13:20 UTC: 16 and 14 rows. The first has 5 launches (OneWeb's 32, Yaogan 56's
+   6, four Russian military satellites among them), 9 reentry rows and Luch (Olymp) 2's stop as new; the second has 6 launches,
+   6 reentry rows and the same two orbit changes as standing. The catalog used is today's, so a launch from a week's last hours may not have been
+   listed then. GEO moves, predictions and counts are not rebuilt for a past date.
+
+Tests: `tests/test_brief.py`.
+
+## Which run asks Space-Track, and what is late (`orbit-2.91`, 24 Dec 2026)
 Three workflows share one account that may read GP once an hour: the update run (watch list), the GEO pull (03:15 and 15:15 UTC) and the
 catalog run (map debris, once a day). From 23 November to 23 December 2026 the GEO pull ran 62 times at its two slots: 40 pulled, 6 found a
 pull under an hour old, 3 failed on a release file, and 13 were blocked, 11 by an update run and 2 by the catalog run. A blocked slot was

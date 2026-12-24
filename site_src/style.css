@@ -455,3 +455,12 @@ table.folded tr.more { display: none; }
 .swx-tile-v { font-size: 1.5rem; font-weight: 600; line-height: 1.3; }
 .swx-flux { margin-top: 6px; width: 100%; }
 .storm-note { border-left: 2px solid var(--warn); padding-left: 6px; margin-top: 2px; max-width: 30rem; }
+
+/* What changed (brief.html, orbit-2.90) */
+.brief-ctl { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 0.88rem; margin: 6px 0; }
+.brief-ctl select { font: inherit; }
+.view-pick button + button { border-left: 0; }
+.brief-list { list-style: none; margin: 0 0 16px; padding: 0; }
+.brief-list li { padding: 8px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.brief-mark { display: inline-block; font-size: 0.72rem; padding: 0 6px; border: 1px solid var(--border); border-radius: 3px; color: var(--muted); }
+.brief-mark.is-new { color: var(--text); border-color: var(--text); font-weight: 600; }
