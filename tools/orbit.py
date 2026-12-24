@@ -767,6 +767,17 @@ def sources_doc(root: Path = ROOT) -> dict:
     return {"basis": adm["basis"], "sources": out}
 
 
+NOT_IN_SITEMAP = ("404", "object")   # the object page shows nothing without a catalog number
+
+
+def sitemap(src_dir: Path) -> str:
+    """sitemap.xml: every page of the site, at the address it answers on."""
+    pages = sorted(p.stem for p in src_dir.glob("*.html") if p.stem not in NOT_IN_SITEMAP)
+    urls = "".join(f"  <url><loc>{feed.SITE}/{'' if p == 'index' else p}</loc></url>\n" for p in sorted(pages, key=lambda p: (p != "index", p)))
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + urls + "</urlset>\n")
+
+
 def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str]:
     snap_path = root / "data" / "snapshot.json"
     if snapshot is None:
@@ -796,6 +807,10 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     files["data/corrections.json"] = dump(snapshot.get("corrections") or {})
     # Communications constellations by GCAT's status letter (orbit-2.92): orbit/constellations.py.
     files["data/constellations.json"] = dump(constellations.public(snapshot, json.loads(files["data/archive.json"])))
+    # One small file per topic, the snapshot's own blocks (orbit/topics.py).
+    from orbit import topics
+    for name, doc in topics.build(snapshot).items():
+        files[f"data/topics/{name}.json"] = json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n"
     # ITU filings linked to objects by review (orbit-2.42, doctrine/itu-filings.md): reviewed entries of
     # orbit/data/catalog/itu-links.yml only, per object; no ITU table is published. A bad entry stops the build.
     from orbit import itu
@@ -837,6 +852,7 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
                     files[rel] = p.read_text(encoding="utf-8")
                 else:  # images, wasm and the like in vendor/ (CesiumJS): copied byte for byte
                     binary[rel] = p
+        files["sitemap.xml"] = sitemap(src_dir)
     out_dir = root / "site"
     out_dir.mkdir(parents=True, exist_ok=True)
     for rel, text in files.items():

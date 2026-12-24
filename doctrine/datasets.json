@@ -13,6 +13,7 @@
   "itu": "ITU website terms: personal, educational or non-commercial use with credit",
   "un": "UN terms: personal, non-commercial use",
   "ne": "Natural Earth, public domain",
+  "swf": "CC BY-NC 4.0 (non-commercial)",
   "ll2": "Launch Library 2 states no separate data licence; credited to The Space Devs",
   "footprints": "Each case names its sources and their terms; element sets from CelesTrak"
  },
@@ -31,6 +32,7 @@
   "itu": "ITU Space Explorer and the ITU-R Resolution 40 table, (c) ITU",
   "un": "United Nations Register of Objects Launched into Outer Space (UNOOSA), (c) United Nations",
   "ne": "Made with Natural Earth",
+  "swf": "Secure World Foundation, Global Counterspace Capabilities (2026), CC BY-NC 4.0",
   "ll2": "Launch data: Launch Library 2, The Space Devs (thespacedevs.com)",
   "footprints": "Orbit, The Intelligence Company, with the sources named in each case",
   "roles": "Orbit, The Intelligence Company, with the sources named in each entry"
@@ -869,6 +871,174 @@
     {"name": "source", "type": "string", "unit": null, "what": "Where the shapes come from"},
     {"name": "features", "type": "list", "unit": null, "what": "One per country or territory"}
    ]
+  },
+  {
+   "id": "topic-launches",
+   "title": "Launches, small file",
+   "group": "satellites",
+   "status": "live",
+   "meaning": "Orbital launches of the last 30 days with their payloads, and the payloads' element sets. The blocks are the snapshot's own, unchanged.",
+   "cannot_see": "GCAT lists most launches a day or more late, so the newest days are always short.",
+   "path": "/data/topics/launches.json",
+   "format": "JSON",
+   "schema_id": "orbit-topic/1",
+   "time_field": "generated_at",
+   "cadence": "site update",
+   "rhythm": "Written at every site update: about 00:55, 06:55, 12:55 and 18:55 UTC, and after a code change. GitHub can start a run late.",
+   "licence": "mixed",
+   "credit": "feed",
+   "sources": ["gcat-mcdowell", "celestrak-gp"],
+   "doc": "doctrine/method.md",
+   "fields": [
+    {"name": "schema", "type": "string", "unit": null, "what": "Name and version of this file's format"},
+    {"name": "topic", "type": "string", "unit": null, "what": "launches"},
+    {"name": "generated_at", "type": "datetime", "unit": "UTC", "what": "When the update run wrote the file"},
+    {"name": "method_version", "type": "string", "unit": null, "what": "Newest section of Orbit's method"},
+    {"name": "lanes", "type": "object", "unit": null, "what": "The lanes behind it: status, fetched_at, from_previous"},
+    {"name": "launches", "type": "list", "unit": null, "what": "As in /data/snapshot.json"},
+    {"name": "payload_sets", "type": "object", "unit": null, "what": "As in /data/snapshot.json", "optional": true}
+   ],
+   "held": {
+    "schema": "string",
+    "generated_at": "string",
+    "lanes": "object",
+    "launches": "list"
+   }
+  },
+  {
+   "id": "topic-reentries",
+   "title": "Reentries, small file",
+   "group": "reentries",
+   "status": "live",
+   "meaning": "Objects GCAT dates as reentered in the last 30 days, USSPACECOM's predictions, and how the predictions did. The blocks are the snapshot's own, unchanged.",
+   "cannot_see": "GCAT dates a reentry days later, and gives no place. A prediction is not an observed reentry.",
+   "path": "/data/topics/reentries.json",
+   "format": "JSON",
+   "schema_id": "orbit-topic/1",
+   "time_field": "generated_at",
+   "cadence": "site update",
+   "rhythm": "Written at every site update: about 00:55, 06:55, 12:55 and 18:55 UTC, and after a code change. GitHub can start a run late.",
+   "licence": "mixed",
+   "credit": "feed",
+   "sources": ["gcat-mcdowell", "space-track"],
+   "doc": "doctrine/method.md",
+   "fields": [
+    {"name": "schema", "type": "string", "unit": null, "what": "Name and version of this file's format"},
+    {"name": "topic", "type": "string", "unit": null, "what": "reentries"},
+    {"name": "generated_at", "type": "datetime", "unit": "UTC", "what": "When the update run wrote the file"},
+    {"name": "method_version", "type": "string", "unit": null, "what": "Newest section of Orbit's method"},
+    {"name": "lanes", "type": "object", "unit": null, "what": "The lanes behind it: status, fetched_at, from_previous"},
+    {"name": "reentries", "type": "list", "unit": null, "what": "As in /data/snapshot.json"},
+    {"name": "decay", "type": "object", "unit": null, "what": "As in /data/snapshot.json", "optional": true},
+    {"name": "reentry_sets", "type": "object", "unit": null, "what": "As in /data/snapshot.json", "optional": true},
+    {"name": "tip_check", "type": "object", "unit": null, "what": "As in /data/snapshot.json", "optional": true},
+    {"name": "tip_error", "type": "object", "unit": null, "what": "As in /data/snapshot.json", "optional": true}
+   ],
+   "held": {
+    "schema": "string",
+    "generated_at": "string",
+    "lanes": "object",
+    "reentries": "list"
+   }
+  },
+  {
+   "id": "topic-orbit-changes",
+   "title": "Orbit changes, small file",
+   "group": "orbit-changes",
+   "status": "live",
+   "meaning": "Listed orbit changes of watched objects in the last 30 days, and those later withdrawn or given another date. The blocks are the snapshot's own, unchanged.",
+   "cannot_see": "Covers a private watch list only, so an object that is not here may have moved.",
+   "path": "/data/topics/orbit-changes.json",
+   "format": "JSON",
+   "schema_id": "orbit-topic/1",
+   "time_field": "generated_at",
+   "cadence": "site update",
+   "rhythm": "Written at every site update: about 00:55, 06:55, 12:55 and 18:55 UTC, and after a code change. GitHub can start a run late.",
+   "licence": "spacetrack",
+   "credit": "maneuver",
+   "sources": ["space-track"],
+   "doc": "doctrine/method.md",
+   "fields": [
+    {"name": "schema", "type": "string", "unit": null, "what": "Name and version of this file's format"},
+    {"name": "topic", "type": "string", "unit": null, "what": "orbit-changes"},
+    {"name": "generated_at", "type": "datetime", "unit": "UTC", "what": "When the update run wrote the file"},
+    {"name": "method_version", "type": "string", "unit": null, "what": "Newest section of Orbit's method"},
+    {"name": "lanes", "type": "object", "unit": null, "what": "The lanes behind it: status, fetched_at, from_previous"},
+    {"name": "maneuvers", "type": "object", "unit": null, "what": "As in /data/snapshot.json", "optional": true},
+    {"name": "corrections", "type": "object", "unit": null, "what": "As in /data/corrections.json", "optional": true}
+   ],
+   "held": {
+    "schema": "string",
+    "generated_at": "string",
+    "lanes": "object"
+   }
+  },
+  {
+   "id": "topic-catalog-counts",
+   "title": "Catalog counts, small file",
+   "group": "catalog",
+   "status": "live",
+   "meaning": "What changed between Orbit's last two readings of GCAT, objects in orbit by state, breakups, and 30-day counts against the 24 windows before. The blocks are the snapshot's own, unchanged.",
+   "cannot_see": "GCAT keeps no date of cataloging, so a change is dated by the day Orbit read it.",
+   "path": "/data/topics/catalog-counts.json",
+   "format": "JSON",
+   "schema_id": "orbit-topic/1",
+   "time_field": "generated_at",
+   "cadence": "site update",
+   "rhythm": "Written at every site update: about 00:55, 06:55, 12:55 and 18:55 UTC, and after a code change. GitHub can start a run late.",
+   "licence": "gcat",
+   "credit": "gcat",
+   "sources": ["gcat-mcdowell"],
+   "doc": "doctrine/method.md",
+   "fields": [
+    {"name": "schema", "type": "string", "unit": null, "what": "Name and version of this file's format"},
+    {"name": "topic", "type": "string", "unit": null, "what": "catalog-counts"},
+    {"name": "generated_at", "type": "datetime", "unit": "UTC", "what": "When the update run wrote the file"},
+    {"name": "method_version", "type": "string", "unit": null, "what": "Newest section of Orbit's method"},
+    {"name": "lanes", "type": "object", "unit": null, "what": "The lanes behind it: status, fetched_at, from_previous"},
+    {"name": "gcat_updated", "type": "object", "unit": null, "what": "As in /data/snapshot.json", "optional": true},
+    {"name": "hygiene", "type": "object", "unit": null, "what": "As in /data/snapshot.json", "optional": true},
+    {"name": "catalog_changes", "type": "object", "unit": null, "what": "As in /data/snapshot.json", "optional": true},
+    {"name": "breakups", "type": "list", "unit": null, "what": "As in /data/snapshot.json", "optional": true},
+    {"name": "baseline", "type": "object", "unit": null, "what": "As in /data/snapshot.json", "optional": true}
+   ],
+   "held": {
+    "schema": "string",
+    "generated_at": "string",
+    "lanes": "object"
+   }
+  },
+  {
+   "id": "topic-asat-rpo",
+   "title": "ASAT tests and close approaches, small file",
+   "group": "satellites",
+   "status": "live",
+   "meaning": "Secure World Foundation's lists of anti-satellite tests and of rendezvous and proximity operations, with GCAT matches. The blocks are the snapshot's own, unchanged.",
+   "cannot_see": "SWF updates its sheets by hand, so a recent event can be missing.",
+   "path": "/data/topics/asat-rpo.json",
+   "format": "JSON",
+   "schema_id": "orbit-topic/1",
+   "time_field": "generated_at",
+   "cadence": "site update",
+   "rhythm": "Written at every site update: about 00:55, 06:55, 12:55 and 18:55 UTC, and after a code change. GitHub can start a run late.",
+   "licence": "swf",
+   "credit": "swf",
+   "sources": ["swf-counterspace", "swf-rpo"],
+   "doc": "doctrine/method.md",
+   "fields": [
+    {"name": "schema", "type": "string", "unit": null, "what": "Name and version of this file's format"},
+    {"name": "topic", "type": "string", "unit": null, "what": "asat-rpo"},
+    {"name": "generated_at", "type": "datetime", "unit": "UTC", "what": "When the update run wrote the file"},
+    {"name": "method_version", "type": "string", "unit": null, "what": "Newest section of Orbit's method"},
+    {"name": "lanes", "type": "object", "unit": null, "what": "The lanes behind it: status, fetched_at, from_previous"},
+    {"name": "counterspace", "type": "object", "unit": null, "what": "As in /data/snapshot.json", "optional": true},
+    {"name": "rpo", "type": "object", "unit": null, "what": "As in /data/snapshot.json", "optional": true}
+   ],
+   "held": {
+    "schema": "string",
+    "generated_at": "string",
+    "lanes": "object"
+   }
   },
   {
    "id": "geo-globe",
