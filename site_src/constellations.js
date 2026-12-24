@@ -70,7 +70,7 @@
     if (!doc) return;
     var cs = (doc.constellations || []).slice().sort(function (a, b) { return b.operational - a.operational; });
     if (!cs.length) { $("cn-now").textContent = doc.empty || "No counts yet: they come with Orbit's next reading of GCAT."; return; }
-    $("cn-asof").textContent = "GCAT's copy of " + doc.gcat_updated.replace(/ (\d\d)(\d\d):\d\d$/, " $1:$2") +
+    $("cn-asof").textContent = "GCAT's copy of " + doc.gcat_updated.replace(/ (\d\d)(\d\d):\d\d$/, " $1:$2 UTC") +
       ", read " + (T ? T.format(doc.read_at, { year: true }) : doc.read_at) + ".";
     var used = GROUPS.filter(function (g) { return cs.some(function (c) { return c[g[0]]; }); });
     var now = $("cn-now"), chg = $("cn-chg"), let_ = $("cn-let"), lim = $("cn-limits");
