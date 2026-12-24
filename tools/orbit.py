@@ -49,12 +49,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from orbit import (aliases, archive, neighbours, sso, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, lead, maneuver, names, notable, objpage,  # noqa: E402
+from orbit import (aliases, archive, constellations, neighbours, sso, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, lead, maneuver, names, notable, objpage,  # noqa: E402
                    imaging, intelsat, oscar, oscarlinks, retention, rpo, spacetrack, stcat, swx, tip)
 from tic_doctrine import contract, registers  # noqa: E402
 
 LANE_FIELDS = {
-    "catalog": ["gcat_updated", "launches", "reentries", "breakups", "hygiene", "catalog_changes", "baseline"],
+    "catalog": ["gcat_updated", "launches", "reentries", "breakups", "hygiene", "catalog_changes", "baseline",
+                "constellations"],
     "paths": ["payload_sets"],
     "counterspace": ["counterspace"],
     "rpo": ["rpo"],
@@ -65,7 +66,7 @@ LANE_FIELDS = {
     "pmsets": ["intelsat_pm"],
     "swx": ["swx"],
 }
-EMPTY = {"baseline": {}, "gcat_updated": {}, "launches": [], "reentries": [], "breakups": [], "hygiene": {}, "catalog_changes": {},
+EMPTY = {"baseline": {}, "constellations": {}, "gcat_updated": {}, "launches": [], "reentries": [], "breakups": [], "hygiene": {}, "catalog_changes": {},
          "payload_sets": {}, "counterspace": {}, "rpo": {}, "maneuvers": {}, "reentry_sets": {}, "decay": {}, "sats": {},
          "imaging": {}, "intelsat_pm": {}, "swx": {}}
 ST_DIR = Path("state") / "spacetrack"  # Space-Track sets, kept in the private Actions cache, never published
@@ -110,10 +111,16 @@ def _lane_catalog(raw_dir: Path, prev: dict, getter, force: bool = False, header
     index_doc = _read_index(data_dir)
     if (not force and index_doc and prev_lane.get("last_modified") == stamps
             and prev_lane.get("status") in ("ok", "unchanged")):
-        return None, [], stamps  # nothing new: the caller keeps the last reading
+        if prev.get("constellations"):
+            return None, [], stamps  # nothing new: the caller keeps the last reading
+        # a snapshot from before orbit-2.90 has no constellation counts: read the four object tables for them, once
+        wanted = gcat.CATALOGS
+    else:
+        wanted = tuple(gcat.URLS)
 
     bodies, recs = {}, []
-    for name, url in gcat.URLS.items():
+    for name in wanted:
+        url = gcat.URLS[name]
         body, rec = fetch.fetch(f"gcat-{name}", url, raw_dir, "tsv", getter=getter, gz=True)
         bodies[name] = body
         recs.append(rec)
@@ -123,6 +130,9 @@ def _lane_catalog(raw_dir: Path, prev: dict, getter, force: bool = False, header
         raise RuntimeError(f"GCAT read {len(objs)} objects against {len(index_doc['objects'])} last time; "
                            "refusing a short reading")
     today = gcat.today_utc()
+    counts = constellations.read(objs, today, recs[0]["fetched_at"], gcat.updated_stamp(bodies["satcat"]))
+    if wanted == gcat.CATALOGS:
+        return {**{k: prev.get(k, EMPTY[k]) for k in LANE_FIELDS["catalog"]}, "constellations": counts}, recs, stamps
     sites = gcat.sites_table(gcat.parse_tsv(bodies["sites"]))
     orgs = gcat.orgs_table(gcat.parse_tsv(bodies["orgs"]))
     launch_rows = gcat.parse_tsv(bodies["launch"])
@@ -134,6 +144,7 @@ def _lane_catalog(raw_dir: Path, prev: dict, getter, force: bool = False, header
         "breakups": gcat.recent_breakups(objs, today),
         "hygiene": gcat.hygiene(objs),
         "catalog_changes": {},
+        "constellations": counts,
     }
     # When Orbit's reading first listed each breakup (orbit-2.49): GCAT dates breakups late, so the feed's anomaly
     # hold runs from the listing. Carried from the previous snapshot; a first reading has no "before", so it
@@ -660,6 +671,7 @@ def _archive_run(data_dir: Path, snap: dict, getter=None) -> dict:
     # the GEO element-set line comes later in the run (tools/geo_page.py, orbit-2.40); until then the lead says so
     snap["lead"] = lead.merge_geo(lead.build(snap, doc), dict(lead.GEO_PENDING))
     archive.keep_lead(doc, snap["lead"])
+    constellations.add_changes(snap.get("constellations"), doc)  # orbit-2.90: against the days the archive holds
     snap["corrections"] = archive.corrections(doc, snap)  # orbit-2.88: listed changes that were withdrawn or re-dated
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
@@ -740,6 +752,8 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     files["data/notable.json"] = dump(notable.public(snapshot, _roles(root), feed.SITE))
     # Listed changes that left the list early (orbit-2.88): orbit/archive.py's corrections log.
     files["data/corrections.json"] = dump(snapshot.get("corrections") or {})
+    # Communications constellations by GCAT's status letter (orbit-2.90): orbit/constellations.py.
+    files["data/constellations.json"] = dump(constellations.public(snapshot, json.loads(files["data/archive.json"])))
     # ITU filings linked to objects by review (orbit-2.42, doctrine/itu-filings.md): reviewed entries of
     # orbit/data/catalog/itu-links.yml only, per object; no ITU table is published. A bad entry stops the build.
     from orbit import itu
@@ -805,7 +819,7 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
 # The kinds of feed item (the second part of an item id) that get a feed of their own even when none is in the feed
 # this run, so a subscription never breaks; and the kinds in the "changes" feed.
 FEED_KINDS = ("launch", "late-object", "reentries", "breakup", "relocation", "maneuver", "owner-change", "baseline",
-              "imaging", "reentry-forecast")
+              "imaging", "reentry-forecast", "constellations")
 FEED_CHANGE_KINDS = ("relocation", "maneuver", "breakup")
 
 

@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.89`, 23 Dec 2026)
+# Orbit method (`orbit-2.90`, 24 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -2003,3 +2003,30 @@ carries `prominence`, and the feed is ordered by it. No item is left out.
 5. **What it is not.** It is an order for reading. It is no tier, no likelihood and no warning, and it changes no item's text.
 
 Tests: `tests/test_feed_prominence.py`.
+
+## Constellation counts (`orbit-2.90`, 24 Dec 2026)
+How many satellites of a communications constellation are in their operational orbit, on the way there, or on the way out, from the GCAT tables
+the catalog lane already downloads. No new request.
+1. **The letter.** GCAT's `Type` is a 12-byte string; Orbit kept its first byte and now keeps all of it (`sattype`). Byte 8 is GCAT's
+   "Failure flag/Constellation status flag". GCAT's definitions (`web/intro/type.html`, read 23 December 2026) are in
+   `constellations.LETTERS`: O operational orbit, A ascending, D plane drift, T slightly off, S special tests, U held for
+   debugging, L removed far from the constellation, R lowering to reentry, F failed early, M failed in the operational orbit, G graveyard.
+   Blank or `-` is no letter, counted as `unstated`.
+2. **Which satellites.** Starlink, OneWeb, Kuiper, Guowang, Qianfan, Rassvet, Iridium and Globalstar, by GCAT's `Name`, payloads only
+   (byte 1 P, byte 2 blank), without dummy satellites. Counted when GCAT's Status is in orbit (O, OX, AO).
+3. **Groups.** operational O; raising A; drifting D; off_station T, S, U and L; retiring R; failed F and M; graveyard G. They and
+   `unstated` add up to `in_orbit`. `working` is GCAT's own sum: in orbit less failed and graveyard.
+4. **Days.** The archive keeps the counts on a day a run read a new GCAT copy, the day's last copy standing. GCAT republishes about
+   daily, and 10 of the 38 days to 23 December had no new copy: such a day has no count, never a zero. If over half the satellites
+   have no letter the column has changed, and nothing is counted.
+5. **Changes.** The newest count less the newest kept count at least 1, 7 or 30 days older, and no more than 1, 2 or 3 days older
+   than that; `since` names its day. With no such count the change is null. The first 7-day change is due about 31 December 2026.
+   `dated` gives satellites launched and reentered in the last 7 and 30 days by GCAT's own dates, which can come late.
+6. **What it is not.** One analyst's reading of orbits, not an operator's statement of service. GCAT's author says satellites outside the
+   operational orbit may be providing service, and that Starlink's short moves (T) are seldom marked.
+7. **Check.** On 23 December 2026 the counts match GCAT's own constellation pages for five of the eight, and the other three differ by
+   12 satellites, each named: `docs/validation/constellation-counts.md`.
+8. **Where.** `/data/constellations.json` (`orbit-constellations/1`), the snapshot's `constellations`, each archive day's `constellations`,
+   the Constellations page, and one off-map feed item, `orbit:constellations:communications` (standard, OR-EEI-7).
+
+Tests: `tests/test_constellations.py`.

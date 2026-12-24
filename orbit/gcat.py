@@ -159,6 +159,7 @@ def objects(tables: dict[str, list[dict]]) -> list[dict]:
                 "norad": _num(r.get("Satcat", "")),
                 "launch_tag": r.get("Launch_Tag", ""),
                 "type": (r.get("Type") or "Z")[:1],
+                "sattype": r.get("Type", ""),  # the whole SatType string; byte 8 is the constellation status
                 "name": r.get("Name", ""),
                 "ldate": r.get("LDate", ""),
                 "parent": r.get("Parent", ""),

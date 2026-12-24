@@ -14,6 +14,8 @@ in Orbit's own readings, so Orbit keeps them day by day and gives them baselines
   tip       from orbit-2.17, Space-Track's TIP messages (USSPACECOM's reentry predictions), each once, on the day
             a run first saw it: Space-Track's reply covers only 5 days and GCAT dates a reentry days later, so the
             check of a prediction against the reentry (tip.check) reads them from here;
+  constellations  from orbit-2.90, satellites per communications constellation and status (orbit/constellations.py), on
+            the days a run read a new GCAT copy; the day's last reading stands;
   lead      from orbit-2.18, the day's last daily lead (orbit/lead.py), so each day's lead can be cited.
 
 Every day also records how many runs it had and each lane's statuses, so a missed day or a failed lane is never
@@ -27,6 +29,8 @@ cache does not start the archive over.
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+
+from orbit import constellations
 
 SCHEMA = "orbit-archive/1"
 PUBLIC_URL = "https://orbit.theintelligence.company/data/archive.json"
@@ -114,6 +118,10 @@ def record(doc: dict | None, snap: dict) -> dict:
                                                           "temporary_entries_closed", "changed", "newly_numbered")}
                             | {"owner_changes": len(cc.get("owner_changes") or []),
                                "late_launches": len(cc.get("late_groups") or []), "read_at": stamp})
+
+    if cat_lane.get("status") == "ok" and not cat_lane.get("from_previous") and (
+            counts := constellations.day_counts(snap.get("constellations"))):
+        d["constellations"] = counts
 
     dc = snap.get("decay") or {}
     if _fresh(snap, "decay") and dc.get("all_messages"):
