@@ -190,8 +190,14 @@ def _from_index(jcat: str, row: list) -> dict:
     return {"jcat": jcat, **dict(zip(INDEX_FIELDS, row))}
 
 
+def own_number(o: dict) -> str | None:
+    """The object's own catalog number, no leading zeros; None when it has none. auxcat repeats the number of the object
+    a piece is associated with (a satellite's spent motor, say), so only the US catalog tables' numbers are the row's own."""
+    return str(int(o["norad"])) if o["cat"] in US_CATALOGS and o.get("norad") else None
+
+
 def _brief(o: dict) -> dict:
-    return {"jcat": o["jcat"], "norad": o["norad"], "name": o["name"], "type": TYPE_NAMES.get(o["type"], o["type"]),
+    return {"jcat": o["jcat"], "norad": own_number(o), "name": o["name"], "type": TYPE_NAMES.get(o["type"], o["type"]),
             "launch_tag": o["launch_tag"], "launch_date": vague_date(o["ldate"])["date"], "parent": o["parent"],
             "state": o["state"], "country": iso_country(o["state"]), "owner": o["owner"], "status": o["status"],
             "op_orbit": o["op_orbit"]}
@@ -362,7 +368,7 @@ def recent_launches(launch_rows: list[dict], objs: list[dict], sites: dict, toda
             "pad": r.get("Launch_Pad", "") if r.get("Launch_Pad", "") != "-" else "",
             "site": site,
             "payloads_cataloged": len(pls),
-            "payloads": [{"jcat": o["jcat"], "norad": o["norad"], "name": o["name"], "state": o["state"],
+            "payloads": [{"jcat": o["jcat"], "norad": own_number(o), "name": o["name"], "state": o["state"],
                           "country": iso_country(o["state"]), "owner": o["owner"], "op_orbit": o["op_orbit"],
                           "inc": o.get("inc"), "perigee": o.get("perigee"), "apogee": o.get("apogee"),
                           "orbit_date": o.get("orbit_date")}
@@ -404,7 +410,7 @@ def hygiene(objs: list[dict]) -> dict:
     by_state_all = Counter(o["state"] for o in sat)
     by_state_orbit = Counter(o["state"] for o in in_orbit)
     payloads_orbit = Counter(o["state"] for o in in_orbit if o["type"] == "P")
-    unnumbered_in_orbit = [o for o in in_orbit if not o["norad"]]
+    unnumbered_in_orbit = [o for o in in_orbit if not own_number(o)]
     norad_claims = defaultdict(list)
     for o in sat:  # auxcat repeats the number of the object a piece is associated with, so it is left out
         if o["norad"]:

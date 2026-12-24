@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from orbit import brief, constellations, feed, gcat, lead, tip  # noqa: E402
+from orbit import brief, celestrak, constellations, feed, gcat, lead, spacetrack, tip  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 TODAY = date(2026, 12, 24)
@@ -81,6 +81,34 @@ class EndStates(unittest.TestCase):
             self.assertIn(s, gcat.GONE)
         for s in ("O", "OX", "AO", "AO IN", "S", "AS", "E", "C", "DK", "GRP", "TFR", "ATT", "DSO", "DSA", "N", "ERR", "-"):
             self.assertEqual(gcat.recent_reentries([obj(1, TODAY, s)], TODAY), [], s)
+
+
+class OwnNumbers(unittest.TestCase):
+    def test_a_piece_never_carries_the_satellites_number(self):
+        piece = {**obj(20253, TODAY, "R", "C"), "jcat": "A04737", "cat": "auxcat"}
+        self.assertIsNone(gcat.recent_reentries([piece], TODAY)[0]["norad"])
+        self.assertEqual(gcat.recent_reentries([{**obj(1, TODAY), "norad": "00900"}], TODAY)[0]["norad"], "900")
+        up = [{**obj(20253, TODAY, "O"), "parent": "-"}, {**piece, "status": "AO"}, {**obj(3, TODAY, "O"), "cat": "tmpcat", "norad": None}]
+        h = gcat.hygiene(up)
+        self.assertEqual((h["in_orbit"], h["unnumbered_in_orbit"]), (3, 2))
+
+
+class EmptyReplies(unittest.TestCase):
+    """A source that answers with nothing has failed; it has not said "none"."""
+
+    def test_empty_replies_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "empty reading"):
+            tip.parse([], brief.dt("2026-12-24T00:56:59Z"))
+        with self.assertRaisesRegex(ValueError, "empty reading"):
+            celestrak.parse(b"[]", [])
+        client = spacetrack.Client("a", "b", sleep=lambda s: None)
+        for body, ok in ((b"", False), (b" \n", False), (b"[]", True)):
+            client._open = lambda url, data=None, b=body: b
+            if ok:
+                self.assertEqual(client.query_path("u"), [])   # no rows is an answer
+            else:
+                with self.assertRaisesRegex(RuntimeError, "empty reply"):
+                    client.query_path("u")
 
 
 if __name__ == "__main__":
