@@ -1897,6 +1897,20 @@ function main() {
     select(os, false); focus(os[0]); $("globe").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
+  // A late or missed pull, said in words (orbit-2.91). The page is rebuilt up to four hours after a pull, so data on
+  // time can be up to about 16 hours old here; `pulls` holds what was known when the page was built.
+  const PULL_LATE_H = 16.5;
+  function pullNote(g) {
+    const p = g.pulls, el = $("g-pulls");
+    if (!p || !el) return;
+    const at = Date.parse(p.pulled_utc || ""), age = (Date.now() - at) / 3600000, m = p.last_missed;
+    if (isFinite(at) && p.state === "up" && age <= PULL_LATE_H && !m) { el.hidden = true; return; }
+    const why = m ? " The last try since then, " + bothTxt(Date.parse(m.at), true) + ", made no pull: " + String(m.reason || m.outcome).replace(/\.$/, "") + "." : "";
+    el.textContent = (isFinite(at) ? (p.state !== "up" || age > PULL_LATE_H ? "GEO data is running late: " : "A GEO pull was missed: ") +
+      "the newest pull shown is " + Math.round(age) + " hours old, and one is due every " + p.every_h + " hours." : "No GEO pull was found.") + why;
+    el.hidden = false;
+  }
+
   // ---------------------------------------------------------------- load
   readHash();
   ["g-color", "g-trails", "g-fp", "g-win"].forEach((id) => { const v = { "g-color": S.color, "g-trails": S.trails, "g-fp": S.fp, "g-win": String(S.win) }[id]; $(id).value = v; });
@@ -1926,6 +1940,7 @@ function main() {
     S.sel = S.sel.filter((id) => S.byId.has(id));
     $("g-status").innerHTML = "<strong>" + fmtN(S.objs.length) + "</strong> objects near GEO from Space-Track, elements fetched " + esc(bothTxt(Date.parse(g.elements_fetched_utc.replace("Z", ":00Z")), true)) +
       ". Positions are good to tens of kilometres. Tracks show what the published elements said at each time; the dashed line is the next 48 hours predicted from the latest elements.";
+    pullNote(g);
     resize(); timeLabel(); tables(g);
     terms = S.q.toLowerCase().split(/\s+/).filter(Boolean);
     loadWindow(); drawPredictions();

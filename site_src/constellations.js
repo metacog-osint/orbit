@@ -1,4 +1,4 @@
-/* Constellations page (orbit-2.91): reads data/constellations.json (orbit/constellations.py) and draws its tables. Counts are
+/* Constellations page (orbit-2.92): reads data/constellations.json (orbit/constellations.py) and draws its tables. Counts are
    GCAT's status letters; an absent count or change stays blank, never a zero. No inline scripts or styles (CSP). */
 (function () {
   "use strict";

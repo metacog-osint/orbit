@@ -17,7 +17,7 @@ in Orbit's own readings, so Orbit keeps them day by day and gives them baselines
   seen      from orbit-2.90, the launches with a payload cataloged, the reentries and the breakups first in GCAT's
             lists on that day's run, with the run's time: GCAT keeps no date of listing, and lists most a day or more
             late. The first day it was kept holds everything then listed (`base`), which dates nothing;
-  constellations  from orbit-2.91, satellites per communications constellation and status (orbit/constellations.py), on
+  constellations  from orbit-2.92, satellites per communications constellation and status (orbit/constellations.py), on
             the days a run read a new GCAT copy; the day's last reading stands;
   lead      from orbit-2.18, the day's last daily lead (orbit/lead.py), so each day's lead can be cited.
 

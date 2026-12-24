@@ -33,7 +33,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import spacetrack
+from . import spacetrack, stbudget
 
 SOURCE = "space-track"
 BASE = spacetrack.BASE + "/basicspacedata/query/class/"
@@ -193,7 +193,8 @@ def pull(data_dir: Path, cred: tuple[str, str], now: datetime | None = None, cli
     state.update({"satcat_day": satcat_day(now), "satcat_read_at": read_at, "satcat_rows": len(satcat),
                   "decay_read_at": read_at, "decay_query": "all" if durl == DECAY_ALL_URL else "since",
                   "decay_rows_read": len(decay), "decay_added": added, "decay_held": len(store),
-                  "satcat_file": f"spacetrack-satcat/{stamp}.json.gz"})
+                  "satcat_file": f"spacetrack-satcat/{stamp}.json.gz",
+                  "requests_by_day": stbudget.add_day(state.get("requests_by_day"), now, c.requests)})
     write_json(state_path, state)
     return {"satcat": satcat, "decay": store, "state": state, "requests": c.requests}
 

@@ -49,7 +49,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from orbit import (aliases, archive, constellations, neighbours, sso, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, lead, maneuver, names, notable, objpage,  # noqa: E402
+from orbit import (aliases, archive, constellations, neighbours, sso, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, lead, maneuver, names, notable, objpage, stbudget,  # noqa: E402
                    imaging, intelsat, oscar, oscarlinks, retention, rpo, spacetrack, stcat, swx, tip)
 from tic_doctrine import contract, registers  # noqa: E402
 
@@ -113,7 +113,7 @@ def _lane_catalog(raw_dir: Path, prev: dict, getter, force: bool = False, header
             and prev_lane.get("status") in ("ok", "unchanged")):
         if prev.get("constellations"):
             return None, [], stamps  # nothing new: the caller keeps the last reading
-        # a snapshot from before orbit-2.91 has no constellation counts: read the four object tables for them, once
+        # a snapshot from before orbit-2.92 has no constellation counts: read the four object tables for them, once
         wanted = gcat.CATALOGS
     else:
         wanted = tuple(gcat.URLS)
@@ -264,6 +264,27 @@ def _st_raw(raw_dir: Path, source_id: str, cls: str, body: bytes) -> dict:
             "fetched_at": fetch.now_utc()}
 
 
+def _st_use(data_dir: Path, now: datetime, job: str, requests: int = 0, declined: str | None = None) -> None:
+    """Count this run's Space-Track requests, or a query it did not make and why (orbit/stbudget.py; private state,
+    copied to the snapshot as counts)."""
+    log = _st_read(data_dir, "requests.json", {})
+    _st_write(data_dir, "requests.json", stbudget.record(log, now, job, requests, declined))
+
+
+def spacetrack_turn(data_dir: Path) -> int:
+    """update.yml, before the collection: whether this run makes the watch-list GP query, to $GITHUB_OUTPUT as
+    ask=yes|no and why=. Decided first so the step after it can show it (spacetrack.UPDATE_MARK): the GEO pull reads
+    that step instead of waiting an hour for every update run. No request to Space-Track."""
+    now = ST_NOW()
+    why = (spacetrack.watch_turn(os.environ.get("GITHUB_EVENT_NAME"), _st_read(data_dir, "meta.json", {}).get("last_gp_at"), now)
+           or ST_SHARED(now))
+    print(f"Watch-list GP query: {'not this run: ' + why if why else 'this run asks'}")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+            fh.write(f"ask={'no' if why else 'yes'}\nwhy={why or ''}\n")
+    return 0
+
+
 REENTRY_MAX = 30  # TIP objects added to the watch list's GP query, soonest first
 
 
@@ -295,13 +316,19 @@ def _lane_maneuver(raw_dir: Path, prev: dict, getter, reentry_norads=None, **_):
     meta = _st_read(data_dir, "meta.json", {})
     store = _st_read(data_dir, "sets.json.gz", {})
     now = ST_NOW()
+    if os.environ.get("ORBIT_GP_TURN") == "no":  # update.yml's step before this one (spacetrack-turn) said not to ask
+        why = os.environ.get("ORBIT_GP_WHY") or "not this run's turn"
+        _st_use(data_dir, now, "watch-list", declined=why)
+        return None, [], why
     if meta.get("last_gp_at"):
         since = (now - datetime.fromisoformat(meta["last_gp_at"].replace("Z", "+00:00"))).total_seconds()
         if since < spacetrack.MIN_GP_GAP_S:
             return None, [], None  # GP once an hour: keep the last reading
     ST_WAIT()
-    busy = ST_SHARED(ST_NOW())  # checked after the wait, just before the query
+    # checked after the wait, just before the query; the slot too, for a run that was given its turn just before it
+    busy = (spacetrack.geo_slot(ST_NOW()) if os.environ.get("ORBIT_GP_TURN") else None) or ST_SHARED(ST_NOW())
     if busy:
+        _st_use(data_dir, now, "watch-list", declined=busy)
         return None, [], busy  # the account's hourly GP limit: keep the last reading, say why
     client = ST_CLIENT(*cred)
     recs = []
@@ -319,6 +346,7 @@ def _lane_maneuver(raw_dir: Path, prev: dict, getter, reentry_norads=None, **_):
             recs.append(_st_raw(raw_dir, "spacetrack-gp-history", "gp_history", client.last_body))
     finally:
         client.logout()
+        _st_use(data_dir, now, "watch-list", client.requests)
     read_at = maneuver._iso(ST_NOW())
     meta.update({"last_gp_at": read_at, "requests_last_run": client.requests})
     maneuver.merge(store, hist + gp, now)
@@ -382,6 +410,12 @@ def _lane_decay(raw_dir: Path, prev: dict, getter, **_):
     cred = spacetrack.credentials(data_dir.parent)
     if not cred:
         raise spacetrack.NotReady("no Space-Track credentials (SPACETRACK_IDENTITY, SPACETRACK_PASSWORD)")
+    now = ST_NOW()
+    read = (prev.get("decay") or {}).get("read_at")
+    if read and 0 <= (now - datetime.fromisoformat(read.replace("Z", "+00:00"))).total_seconds() < spacetrack.MIN_GP_GAP_S:
+        why = f"the last reading ({read}) is under an hour old"   # orbit-2.91: several pushes can land in one hour
+        _st_use(data_dir, now, "reentry-messages", declined=why)
+        return None, [], why
     client = ST_CLIENT(*cred)
     try:
         client.login()
@@ -389,6 +423,7 @@ def _lane_decay(raw_dir: Path, prev: dict, getter, **_):
         body = client.last_body
     finally:
         client.logout()
+        _st_use(data_dir, now, "reentry-messages", client.requests)
     rec = _st_raw(raw_dir, "spacetrack-tip", "tip", body)
     rec["url"] = tip.URL  # no watch list in this query, so the real URL is kept
     objs = (_read_index(data_dir) or {}).get("objects") or {}
@@ -576,6 +611,8 @@ def collect(root: Path = ROOT, getter=None, header=None, only: list[str] | None 
             snap["lanes"][lane] = {"status": "failed", "error": f"{type(exc).__name__}: {exc}"[:300],
                                    "failed_at": now, "from_previous": had, "fetched_at": prev_lane.get("fetched_at"),
                                    "last_modified": prev_lane.get("last_modified")}
+    snap["spacetrack_requests"] = stbudget.budget(_st_read(data_dir, "requests.json", {}), [], None, None,
+                                                  datetime.now(timezone.utc))   # this workflow's own part of the count
     if not maneuver.PUBLISH:  # held: the lane's record and output stay in the private state, off the snapshot
         held = {"lane": snap["lanes"].pop("maneuver", None), "maneuvers": snap.pop("maneuvers", None)}
         if prev.get("maneuvers") or (prev.get("lanes") or {}).get("maneuver"):
@@ -671,7 +708,7 @@ def _archive_run(data_dir: Path, snap: dict, getter=None) -> dict:
     # the GEO element-set line comes later in the run (tools/geo_page.py, orbit-2.40); until then the lead says so
     snap["lead"] = lead.merge_geo(lead.build(snap, doc), dict(lead.GEO_PENDING))
     archive.keep_lead(doc, snap["lead"])
-    constellations.add_changes(snap.get("constellations"), doc)  # orbit-2.91: against the days the archive holds
+    constellations.add_changes(snap.get("constellations"), doc)  # orbit-2.92: against the days the archive holds
     snap["corrections"] = archive.corrections(doc, snap)  # orbit-2.88: listed changes that were withdrawn or re-dated
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
@@ -752,7 +789,7 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     files["data/notable.json"] = dump(notable.public(snapshot, _roles(root), feed.SITE))
     # Listed changes that left the list early (orbit-2.88): orbit/archive.py's corrections log.
     files["data/corrections.json"] = dump(snapshot.get("corrections") or {})
-    # Communications constellations by GCAT's status letter (orbit-2.91): orbit/constellations.py.
+    # Communications constellations by GCAT's status letter (orbit-2.92): orbit/constellations.py.
     files["data/constellations.json"] = dump(constellations.public(snapshot, json.loads(files["data/archive.json"])))
     # ITU filings linked to objects by review (orbit-2.42, doctrine/itu-filings.md): reviewed entries of
     # orbit/data/catalog/itu-links.yml only, per object; no ITU table is published. A bad entry stops the build.
@@ -1253,14 +1290,87 @@ def geo_pull(day: str, out: Path, upload: bool, getter=None, retry: bool = False
     release holds, or a copy to the private tic-archive fails: each gp reply goes there (lane geo-reply) before
     anything else, and every release file before it is replaced and as it is uploaded (lane geo-release)."""
     out.mkdir(parents=True, exist_ok=True)
+    row = {"outcome": "failed", "reason": None, "requests": 0}   # for geo-log, the workflow's step after this one
     try:
-        return _geo_pull(day, out, upload, getter, retry)
+        return _geo_pull(day, out, upload, getter, retry, row)
     except geo_region.ReleaseError as exc:
         print(f"::error::GEO region: {exc}. Nothing uploaded.")
+        row.update(outcome="failed", reason=str(exc)[:300])
         return 1
+    except Exception as exc:
+        row.update(outcome="failed", reason=f"{type(exc).__name__}: {exc}"[:300])
+        raise
+    finally:
+        (out / GEO_ROW).write_text(json.dumps({**row, "day": day, "at": stbudget.iso(ST_NOW()), "retry": retry}) + "\n",
+                                   encoding="utf-8", newline="\n")
 
 
-def _geo_pull(day: str, out: Path, upload: bool, getter, retry: bool = False) -> int:
+GEO_ROW = "geo-pull-row.json"   # one run's outcome, local
+
+
+def geo_log(out: Path) -> int:
+    """geo.yml, after the pull: add this run's row (landed, skipped, not needed or failed, and why) to
+    <year>.geo-pulls.json on the public release, so the GEO page and the feed can say when a pull was missed. Rows are
+    only added. A log the release holds that does not download whole is left alone. Exit 0 with a warning when it
+    cannot be written: the log never fails a pull."""
+    p = out / GEO_ROW
+    if not p.exists():
+        print("::warning::no row from the GEO pull; nothing logged")
+        return 0
+    row = json.loads(p.read_text(encoding="utf-8"))
+    name = stbudget.pulls_name(row["day"])
+    try:
+        with tempfile.TemporaryDirectory(prefix="geo-pulls-") as tmp:
+            path = Path(tmp) / name
+            held = geo_region.release_get([name], tmp)
+            doc = json.loads(path.read_text(encoding="utf-8")) if held else None
+            doc = stbudget.add_pull(doc, datetime.fromisoformat(row["at"].replace("Z", "+00:00")), row["outcome"], row["reason"],
+                                    row["requests"], row["retry"], os.environ.get("GITHUB_EVENT_NAME"))
+            path.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
+            geo_region.release_put([str(path)], archive=lambda folder: GEO_ARCHIVE("geo-log", folder))
+    except (geo_region.ReleaseError, ValueError, KeyError) as exc:
+        print(f"::warning::GEO pull log not written: {exc}")
+        return 0
+    print(f"{name}: {len(doc['rows'])} rows, the newest {row['outcome']}" + (f" ({row['reason']})" if row["reason"] else ""))
+    return 0
+
+
+def source_health_step(site: Path, geo: Path, state: Path) -> int:
+    """update.yml, after the GEO page: the feed's health entries for the sources the update run's lanes do not read (the
+    GEO region, and what catalog.yml reads), and data/spacetrack-requests.json, the account's requests by day and job.
+    From files already downloaded; no request here."""
+    now = datetime.now(timezone.utc)
+    data = site / "data"
+
+    def read(p: Path):
+        try:
+            raw = p.read_bytes()
+            return json.loads(gzip.decompress(raw) if p.suffix == ".gz" else raw)
+        except (OSError, ValueError):
+            return None
+
+    rows = [r for p in sorted(geo.glob("*.geo-pulls.json")) for r in (read(p) or {}).get("rows") or []]
+    regions = [d for p in sorted(geo.glob("*.geo-region.json"))[-3:] if (d := read(p))]
+    fetched = max((d.get("fetched_utc") or "" for d in regions), default="") or None
+    satcat, sources, debris = read(state / stcat.STATE_ASSET), read(state / stcat.SOURCES_STATE_ASSET), read(data / "sats-rd.json")
+    feed_path = data / "feed.geojson"
+    doc = json.loads(feed_path.read_text(encoding="utf-8"))
+    status = stbudget.pull_status(rows, fetched, now)
+    doc["health"].update({"space-track-geo": stbudget.geo_health(status, now),
+                          **stbudget.catalog_health(satcat, sources, debris, now)})
+    feed_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    log = _st_read(ROOT / "data", "requests.json", {})
+    budget = stbudget.budget(log, rows, satcat, debris, now)
+    (data / "spacetrack-requests.json").write_text(json.dumps(budget, indent=1) + "\n", encoding="utf-8", newline="\n")
+    if status["state"] != "up":
+        print(f"::warning::the newest GEO pull ({status['pulled_utc']}) is {status['age_h']} h old")
+    print("Health: " + ", ".join(f"{k} {v['state']}" for k, v in doc["health"].items()))
+    print("Space-Track requests: " + ", ".join(f"{d} {r['requests']}" for d, r in list(budget["days"].items())[:7]))
+    return 0
+
+
+def _geo_pull(day: str, out: Path, upload: bool, getter, retry: bool = False, row: dict | None = None) -> int:
+    row = {} if row is None else row
     gh_out = os.environ.get("GITHUB_OUTPUT")
     if upload:
         geo_region.release_get([f"{day}.geo-region.json", f"{geo_region.yesterday(day)}.geo-region.json"], str(out))
@@ -1268,7 +1378,9 @@ def _geo_pull(day: str, out: Path, upload: bool, getter, retry: bool = False) ->
     if held and held.get("fetched_utc"):
         since = ST_NOW() - datetime.strptime(held["fetched_utc"], "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
         if since.total_seconds() < spacetrack.MIN_GP_GAP_S:
-            print(f"{day}: pulled {int(since.total_seconds() // 60)} minutes ago; gp once an hour: skipped")
+            why = f"pulled {int(since.total_seconds() // 60)} minutes ago; gp once an hour"
+            print(f"{day}: {why}: skipped")
+            row.update(outcome="not-needed", reason=why)
             return 0
     if retry:
         newest = held or geo_region.load_region(str(out), geo_region.yesterday(day))
@@ -1277,6 +1389,7 @@ def _geo_pull(day: str, out: Path, upload: bool, getter, retry: bool = False) ->
             if (ST_NOW() - at).total_seconds() < GEO_RETRY_GAP_S:
                 print(f"Retry slot: the last GEO pull ({newest['fetched_utc']}) is under "
                       f"{GEO_RETRY_GAP_S // 3600} hours old, so no pull was missed; skipped")
+                row.update(outcome="not-needed", reason="no pull was missed")
                 return 0
         print(f"Retry slot: the last GEO pull "
               f"({newest.get('fetched_utc') if newest else 'none held for today or yesterday'}) was missed or is "
@@ -1284,6 +1397,7 @@ def _geo_pull(day: str, out: Path, upload: bool, getter, retry: bool = False) ->
     cred = spacetrack.credentials(ROOT)
     if not cred:
         print("::warning::GEO region: no Space-Track credentials (SPACETRACK_IDENTITY, SPACETRACK_PASSWORD); skipped")
+        row.update(outcome="skipped", reason="no Space-Track credentials")
         return 0
     if upload and not os.environ.get("TIC_ARCHIVE_TOKEN"):
         raise geo_region.ReleaseError("secret TIC_ARCHIVE_TOKEN is not set, so no release file could be archived "
@@ -1291,14 +1405,19 @@ def _geo_pull(day: str, out: Path, upload: bool, getter, retry: bool = False) ->
     ST_WAIT()
     busy = ST_SHARED(ST_NOW(), shared=spacetrack.FOR_GEO)  # after the wait, just before the query
     if busy:
-        print(f"::notice::GEO region skipped: {busy}")
+        print(f"::warning::GEO region skipped: {busy}")
+        row.update(outcome="skipped", reason=busy)
         return 0
+    if gh_out:  # before the query, so geo.yml's mark step (spacetrack.GEO_MARK) counts a pull that then failed
+        with open(gh_out, "a", encoding="utf-8") as fh:
+            fh.write("asked=yes\n")
     client = ST_CLIENT(*cred)
     try:
         client.login()
         records = client.query_path(geo_region.GP_URL)
     finally:
         client.logout()
+        row["requests"] = client.requests
     fetched = ST_NOW().strftime("%Y-%m-%dT%H:%MZ")
     raw = _st_raw(ROOT / "data" / "raw", "spacetrack-gp-geo", "gp", client.last_body)
     if upload:  # the reply first, so a run stopped below still keeps its sets (private, as the update run's replies)
@@ -1331,6 +1450,7 @@ def _geo_pull(day: str, out: Path, upload: bool, getter, retry: bool = False) ->
     if gh_out:
         with open(gh_out, "a", encoding="utf-8") as fh:
             fh.write("changed=true\n")
+    row.update(outcome="landed", reason=None)
     return 0
 
 
@@ -1664,6 +1784,13 @@ def main(argv=None) -> int:
     gp.add_argument("--upload", action="store_true", help="read and write the public release geo-YYYY (GitHub only)")
     gp.add_argument("--retry", action="store_true",
                     help="a retry slot: pull only when the newest GEO pull is 11 hours old or more (geo.yml)")
+    gl = sub.add_parser("geo-log", help="add the GEO run's outcome to <year>.geo-pulls.json on its release (geo.yml)")
+    gl.add_argument("--out", default=str(ROOT / "data" / "geo"))
+    sub.add_parser("spacetrack-turn", help="whether this update run makes the watch-list GP query (update.yml; no request)")
+    sh = sub.add_parser("source-health", help="health of every other source, and the Space-Track request count (update.yml)")
+    sh.add_argument("--site", default=str(ROOT / "site"))
+    sh.add_argument("--geo", required=True, help="folder with the geo-YYYY release's day files and pull log")
+    sh.add_argument("--state", required=True, help="folder with release `catalog`'s two state files")
     cg = sub.add_parser("catalog", help="TIC's satellite catalog (tic-catalog/1) from the GCAT copies already in "
                                         "data/raw; local only, no request (build step 2)")
     cg.add_argument("--raw", default=str(ROOT / "data" / "raw"))
@@ -1715,6 +1842,12 @@ def main(argv=None) -> int:
         return catalog_local(Path(args.raw), Path(args.out), Path(args.spacetrack), Path(args.sources))
     if args.cmd == "geo":
         return geo_pull(args.day, Path(args.out), args.upload, retry=args.retry)
+    if args.cmd == "geo-log":
+        return geo_log(Path(args.out))
+    if args.cmd == "spacetrack-turn":
+        return spacetrack_turn(ROOT / "data")
+    if args.cmd == "source-health":
+        return source_health_step(Path(args.site), Path(args.geo), Path(args.state))
 
     if args.cmd == "collect":
         snap = collect(only=args.only, force=args.force)

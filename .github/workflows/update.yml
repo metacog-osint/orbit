@@ -55,6 +55,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.TIC_ARCHIVE_TOKEN }}
         run: python tools/restore_state.py --required --tmp "$RUNNER_TEMP/restore"
+      # Whether this run makes the watch-list GP query (orbit-2.91; no request): not in the GEO pull's two slots, and from a
+      # push or the fallback cron only when a dispatched reading was missed. The step after it is skipped when it does
+      # not; the GEO pull and the catalog run read that step (spacetrack.UPDATE_MARK), so keep its name and place.
+      - name: Is the watch-list GP query due and clear (no Space-Track request)
+        id: turn
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/orbit.py spacetrack-turn
+      - name: "Space-Track GP: this run asks"
+        if: ${{ steps.turn.outputs.ask == 'yes' }}
+        run: echo "The collection makes one GP query on the shared account."
       - name: Live collection (a failed lane keeps its last good copy and says so on the page)
         id: collect
         env:
@@ -63,6 +74,8 @@ jobs:
           ORBIT_WATCH: ${{ secrets.ORBIT_WATCH }}
           # reads geo.yml's runs: it shares the Space-Track account's hourly GP query (orbit-2.8; Noisefloor dropped, orbit-2.21)
           GH_TOKEN: ${{ github.token }}
+          ORBIT_GP_TURN: ${{ steps.turn.outputs.ask }}
+          ORBIT_GP_WHY: ${{ steps.turn.outputs.why }}
         run: python tools/orbit.py collect
       - name: Build site/
         env:
@@ -91,10 +104,21 @@ jobs:
           pip install --quiet --require-hashes -r tools/requirements-callouts.txt || { echo "::warning::GEO page skipped: pip install failed"; exit 0; }
           dir="$RUNNER_TEMP/geo"; mkdir -p "$dir"; year=$(date -u +%Y)
           for tag in "geo-$((year - 1))" "geo-$year"; do
-            gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "*.geo-region.json" -p "geo-elements-*.json.gz" -D "$dir" --clobber 2>/dev/null || echo "no release $tag"
+            gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "*.geo-region.json" -p "*.geo-pulls.json" -p "geo-elements-*.json.gz" -D "$dir" --clobber 2>/dev/null || echo "no release $tag"
           done
           python tools/geo_page.py build "$dir" site --snapshot data/snapshot.json || echo "::warning::GEO page data skipped; the page shows its loading text"
           python tools/geo_callouts.py publish --data "$dir" --out site/data/geo/callouts.json || echo "::warning::GEO callouts skipped; the globe shows none"
+      # Health of the sources read by the other two workflows, and the account's requests by day and job
+      # (orbit/stbudget.py). One GitHub request for the catalog's two small state files.
+      - name: Source health and Space-Track request count
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/geo" "$RUNNER_TEMP/catalog-state"
+          gh release download catalog -R "$GITHUB_REPOSITORY" -p spacetrack-catalog.json -p catalog-sources.json \
+            -D "$RUNNER_TEMP/catalog-state" --clobber || echo "::warning::no state files from release catalog"
+          python tools/orbit.py source-health --geo "$RUNNER_TEMP/geo" --state "$RUNNER_TEMP/catalog-state" \
+            || echo "::warning::source health not added; the feed keeps the update run's own sources"
       - name: Feed check
         id: check
         run: python tools/orbit.py check

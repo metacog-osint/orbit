@@ -71,6 +71,20 @@ CATALOG = (CATALOG_RUNS, CATALOG_STEP, "Orbit's catalog run")
 FOR_MANEUVER = (GEO, CATALOG)    # what the update run's watch-list query waits for
 FOR_GEO = (UPDATE, CATALOG)      # what the GEO region query waits for (Noisefloor makes no GP query from 18 Nov 2026)
 FOR_DEBRIS = (GEO, UPDATE)       # what the map's rocket-body and debris query waits for
+# orbit-2.91. A step that says whether a run makes a GP query, by the step that would make it: "skipped" means it made
+# none, so nobody need wait an hour for it. The update run's comes before its collection (tools/orbit.py
+# spacetrack-turn decides), the GEO run's after its pull; the catalog's query step is skipped itself when not due.
+UPDATE_MARK = "Space-Track GP: this run asks"
+GEO_MARK = "Space-Track GP: this run asked"
+MARKS = {UPDATE_STEP: UPDATE_MARK, GEO_STEP: GEO_MARK, CATALOG_STEP: CATALOG_STEP}
+# The GEO pull's two slots (the hub starts geo.yml at 03:15 and 15:15 UTC). From 75 minutes before to 30 minutes after,
+# the watch-list query and the map's debris query stand aside, so nothing holds the hour the pull needs.
+GEO_SLOTS = ((3, 15), (15, 15))
+SLOT_BEFORE_MIN, SLOT_AFTER_MIN = 75, 30
+STAND_ASIDE = (UPDATE_STEP, CATALOG_STEP)
+# A push or the fallback cron asks only when the last watch-list reading is older than this: the hub's dispatch reads
+# every six hours, so a younger one means no reading was missed.
+FALLBACK_GAP_S = 6.5 * 3600
 
 
 class NotReady(Exception):
@@ -180,6 +194,44 @@ def _when(s: str | None) -> datetime | None:
     return datetime.fromisoformat(s.replace("Z", "+00:00")) if s else None
 
 
+def geo_slot(now: datetime) -> str | None:
+    """Why a query other than the GEO pull's stands aside now (None outside the pull's two slots)."""
+    minute = now.hour * 60 + now.minute
+    for h, m in GEO_SLOTS:
+        at = h * 60 + m
+        if at - SLOT_BEFORE_MIN <= minute < at + SLOT_AFTER_MIN:
+            return f"left to the GEO pull's slot at {h:02d}:{m:02d} UTC, which needs the account's hourly GP query"
+    return None
+
+
+def watch_turn(event: str | None, last_gp_at: str | None, now: datetime) -> str | None:
+    """Why this update run makes no watch-list GP query (None when it may): the GEO pull's slot, a reading under an hour
+    old, or a run started by a push or the fallback cron while no dispatched reading was missed."""
+    why = geo_slot(now)
+    if why:
+        return why
+    age = (now - _when(last_gp_at)).total_seconds() if last_gp_at else None
+    if age is not None and age < MIN_GP_GAP_S:
+        return f"the last reading ({last_gp_at}) is under an hour old"
+    if age is not None and event in ("push", "schedule") and age < FALLBACK_GAP_S:
+        return f"the last reading ({last_gp_at}) is under {FALLBACK_GAP_S / 3600:g} hours old, so a reading was not missed"
+    return None
+
+
+def _no_query(run: dict, steps: list[dict], step_name: str, now: datetime) -> bool:
+    """True when a run's own steps show that it makes no GP query. A finished run: its mark was skipped. A running one:
+    its mark was skipped before the query (the GEO run's mark comes after, so it never clears a running GEO run), or
+    it has not reached its mark inside a GEO slot, where it will stand aside."""
+    mark = next((s for s in steps if s.get("name") == MARKS.get(step_name)), None)
+    skipped = bool(mark) and mark.get("conclusion") == "skipped"
+    if run.get("status") == "completed":
+        return skipped and run.get("conclusion") in ("success", "failure")
+    if step_name not in STAND_ASIDE:
+        return False
+    undecided = not mark or (not mark.get("conclusion") and mark.get("status") != "in_progress")
+    return skipped or (undecided and geo_slot(now) is not None)
+
+
 def shared_gp_busy(now: datetime, get=_gh_json, shared=FOR_MANEUVER) -> str | None:
     """Why Orbit must not make a GP query now because of another run's on the same account (None when clear).
     `shared`: (runs URL, step name, label) for each workflow to check; a run of the caller's own workflow must not
@@ -190,10 +242,16 @@ def shared_gp_busy(now: datetime, get=_gh_json, shared=FOR_MANEUVER) -> str | No
             for run in runs:
                 started = _when(run.get("run_started_at") or run.get("created_at"))
                 if run.get("status") != "completed":
+                    jobs = (get(run["jobs_url"]).get("jobs") or []) if step_name in STAND_ASIDE and run.get("jobs_url") else []
+                    if step_name in STAND_ASIDE and _no_query(run, [s for j in jobs for s in j.get("steps") or []],
+                                                              step_name, now):
+                        continue
                     return f"{label} {run.get('id')} is {run.get('status')}; its GP query may fall within the hour"
                 if started and (now - started).total_seconds() > SHARED_LOOKBACK_S:
                     continue
                 for job in get(run["jobs_url"]).get("jobs") or []:
+                    if _no_query(run, job.get("steps") or [], step_name, now):
+                        continue
                     for step in job.get("steps") or []:
                         if step.get("name") != step_name or step.get("conclusion") == "skipped":
                             continue
