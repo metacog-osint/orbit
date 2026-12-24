@@ -1703,8 +1703,10 @@ Each build writes Atom 1.0 and JSON Feed 1.1 files under `/feeds/`, from the sam
 with the doctrine kit's feed builder (kit 0.6.36, `tic.py feeds`).
 1. **Files.** `feeds/feed.xml` and `feeds/feed.json`: every item. `feeds/changes.xml` and `.json`: relocations in the
    GEO belt, notable orbit changes and breakups. `feeds/kind/<kind>.xml` and `.json`: one pair per kind of item
-   (launch, late-object, reentries, breakup, relocation, maneuver, owner-change, baseline, imaging), written even
-   when no item of that kind is in the feed, so a subscription keeps working. `feeds/index.json` lists them all.
+   (launch, late-object, reentries, breakup, relocation, maneuver, owner-change, baseline, imaging,
+   reentry-forecast, constellations, navhealth), written even when no item of that kind is in the feed, so a subscription keeps
+   working. `feeds/index.json` lists them all. The relocation items join the feed after the build, so the step that
+   adds them writes every subscription file again.
 2. **Entries.** One entry per item and tier: a new item is a new entry, and so is a move of its tier; an edit to an
    item (a new count, a longer summary) updates its entry. The entry's time is the item's `last_change_at`. Titles,
    summaries and sources are the item's own.
