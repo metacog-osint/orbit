@@ -15,7 +15,8 @@
   "ne": "Natural Earth, public domain",
   "swf": "CC BY-NC 4.0 (non-commercial)",
   "ll2": "Launch Library 2 states no separate data licence; credited to The Space Devs",
-  "footprints": "Each case names its sources and their terms; element sets from CelesTrak"
+  "footprints": "Each case names its sources and their terms; element sets from CelesTrak",
+  "igs": "IGS terms of use, 5 August 2020: open, without restriction on use, with attribution to IGS and its contributing organizations"
  },
  "credits": {
   "tic": "Orbit, The Intelligence Company (orbit.theintelligence.company)",
@@ -35,7 +36,8 @@
   "swf": "Secure World Foundation, Global Counterspace Capabilities (2026), CC BY-NC 4.0",
   "ll2": "Launch data: Launch Library 2, The Space Devs (thespacedevs.com)",
   "footprints": "Orbit, The Intelligence Company, with the sources named in each case",
-  "roles": "Orbit, The Intelligence Company, with the sources named in each entry"
+  "roles": "Orbit, The Intelligence Company, with the sources named in each entry",
+  "igs": "Broadcast messages and satellite metadata: International GNSS Service (IGS) and its contributing organizations; daily file from the IGS data centre at ESA's GNSS Science Support Centre"
  },
  "not_listed": [
   {"where": "site:/data/cesium.json", "why": "Setting for the globe's imagery, not data"}
@@ -56,7 +58,8 @@
    "rhythm": "Written at every site update: about 00:55, 06:55, 12:55 and 18:55 UTC, and after a code change. GitHub can start a run late.",
    "licence": "mixed",
    "credit": "feed",
-   "sources": ["gcat-mcdowell", "space-track", "celestrak-gp", "usgs-landsatlook-stac", "cdse-stac", "tic-noisefloor-swx"],
+   "sources": ["gcat-mcdowell", "space-track", "celestrak-gp", "usgs-landsatlook-stac", "cdse-stac", "tic-noisefloor-swx", "igs-brdc-gssc",
+               "igs-satellite-metadata"],
    "doc": "doctrine/method.md",
    "fields": [
     {"name": "type", "type": "string", "unit": null, "what": "FeatureCollection"},
@@ -135,7 +138,8 @@
    "rhythm": "Written at every site update: about 00:55, 06:55, 12:55 and 18:55 UTC, and after a code change. GitHub can start a run late.",
    "licence": "mixed",
    "credit": "feed",
-   "sources": ["gcat-mcdowell", "space-track", "celestrak-gp", "celestrak-gp-active", "swf-counterspace", "swf-rpo", "tic-noisefloor-swx"],
+   "sources": ["gcat-mcdowell", "space-track", "celestrak-gp", "celestrak-gp-active", "swf-counterspace", "swf-rpo", "tic-noisefloor-swx",
+               "igs-brdc-gssc", "igs-satellite-metadata"],
    "doc": "doctrine/method.md",
    "fields": [
     {"name": "generated_at", "type": "datetime", "unit": "UTC", "what": "When the update run wrote the file"},
@@ -168,6 +172,7 @@
     {"name": "catalog_changes", "type": "object", "unit": null, "what": "Differences between Orbit's last two readings of GCAT", "optional": true},
     {"name": "baseline", "type": "object", "unit": null, "what": "Launches, payloads, reentries and breakups in 30 days against the 24 windows of 30 days before", "optional": true},
     {"name": "constellations", "type": "object", "unit": null, "what": "As /data/constellations.json, without the daily counts", "optional": true},
+    {"name": "navhealth", "type": "object", "unit": null, "what": "Navigation satellites' health flags, as /data/navhealth.json", "optional": true},
     {"name": "payload_sets", "type": "object", "unit": null, "what": "Element sets of payloads launched in the last 30 days, from CelesTrak", "optional": true},
     {"name": "payload_sets.by_launch", "type": "object", "unit": null, "what": "Per launch_tag, a list of objects: norad, name, cospar, gcat_payload, elements (epoch, n, e, i, raan, argp, ma)", "optional": true},
     {"name": "counterspace", "type": "object", "unit": null, "what": "Secure World Foundation's list of anti-satellite tests", "optional": true},
@@ -490,6 +495,73 @@
     {"name": "groups", "type": "object", "unit": null, "what": "Which letters make each group"},
     {"name": "constellations", "type": "list", "unit": "satellites", "what": "Each: key, name, country, in_orbit, working, operational, raising, drifting, off_station, retiring, failed, graveyard, unstated, by_letter, dated, change"},
     {"name": "days", "type": "object", "unit": "satellites", "what": "Counts of the last 40 days with a reading"}
+   ]
+  },
+  {
+   "id": "navhealth",
+   "title": "Navigation satellites: health as broadcast, newest day and changes",
+   "group": "satellites",
+   "status": "live",
+   "meaning": "Which GPS, GLONASS, Galileo, BeiDou, QZSS and NavIC satellites broadcast on the newest day read, which were flagged unhealthy, when and for how many days in a row, and what changed over the last 14 days.",
+   "cannot_see": "The flag is the operator's own statement. It gives no reason and does not measure interference. A satellite with no message in the file may still have been on the air. QZSS is given as raw values. Before the first day is read, only `schema` and a null `day` are given.",
+   "path": "/data/navhealth.json",
+   "format": "JSON",
+   "schema_id": "orbit-navhealth/1",
+   "time_field": "read_at",
+   "cadence": "site update",
+   "rhythm": "Written at every site update. A new day is read once, usually by the first update of the UTC day two days after it.",
+   "licence": "igs",
+   "credit": "igs",
+   "sources": ["igs-brdc-gssc", "igs-satellite-metadata"],
+   "doc": "doctrine/method.md",
+   "fields": [
+    {"name": "schema", "type": "string", "unit": null, "what": "Name and version of this file's format"},
+    {"name": "day", "type": "string", "unit": null, "what": "The newest UTC day read; null before the first"},
+    {"name": "read_at", "type": "datetime", "unit": "UTC", "what": "When that day's file was read", "optional": true},
+    {"name": "first_day", "type": "string", "unit": null, "what": "The oldest day held", "optional": true},
+    {"name": "days_held", "type": "integer", "unit": "days", "what": "Number of days held", "optional": true},
+    {"name": "note", "type": "string", "unit": null, "what": "What a flag is and is not", "optional": true},
+    {"name": "limits", "type": "list", "unit": null, "what": "What the file cannot say", "optional": true},
+    {"name": "attribution", "type": "string", "unit": null, "what": "Credit line", "optional": true},
+    {"name": "source", "type": "object", "unit": null, "what": "The day's file: url, bytes, sha256", "optional": true},
+    {"name": "metadata", "type": "object", "unit": null, "what": "IGS's satellite metadata: url, release, last_modified", "optional": true},
+    {"name": "systems", "type": "list", "unit": "satellites", "what": "Each system: in_file, flagged_all_day, flagged_part_of_day, not_flagged, too_few_messages (null for QZSS), not_in_file", "optional": true},
+    {"name": "flagged", "type": "list", "unit": null, "what": "Each flagged satellite: prn, system, norad, name, block, messages, flagged, share, first_flagged, last_flagged, flagged_at_end, signals, codes, run", "optional": true},
+    {"name": "raw", "type": "list", "unit": null, "what": "QZSS satellites: the health values sent, with their number of messages", "optional": true},
+    {"name": "few", "type": "list", "unit": null, "what": "Satellites with under four messages, not judged", "optional": true},
+    {"name": "not_in_file", "type": "list", "unit": null, "what": "Satellites IGS lists with a number that are in none of the day's messages", "optional": true},
+    {"name": "changes", "type": "list", "unit": null, "what": "Last 14 days: change (flagged, returned, reassigned), day, against, prn, system, norad, name, messages, flagged and what the change needs", "optional": true},
+    {"name": "day_files", "type": "string", "unit": null, "what": "Address pattern of the day files", "optional": true}
+   ]
+  },
+  {
+   "id": "navhealth-days",
+   "title": "Navigation satellites: health as broadcast, one file per day",
+   "group": "satellites",
+   "status": "live",
+   "meaning": "Every GPS, GLONASS, Galileo, BeiDou, QZSS and NavIC satellite in one UTC day's broadcast messages, with its catalog number, number of messages, share flagged unhealthy and first and last flagged time. Kept for good.",
+   "cannot_see": "The flag is the operator's own statement. It gives no reason and does not measure interference. A share counts messages, not time. Catalog numbers are as IGS listed them when the day was read. A day not read within 14 days has no file.",
+   "path": "/data/navhealth/{day}.json",
+   "format": "JSON",
+   "schema_id": "orbit-navhealth-day/1",
+   "time_field": "read_at",
+   "cadence": "daily",
+   "rhythm": "One file per UTC day, usually read about a day after it ends.",
+   "licence": "igs",
+   "credit": "igs",
+   "sources": ["igs-brdc-gssc", "igs-satellite-metadata"],
+   "doc": "doctrine/method.md",
+   "fields": [
+    {"name": "schema", "type": "string", "unit": null, "what": "Name and version of this file's format"},
+    {"name": "day", "type": "string", "unit": null, "what": "The UTC day"},
+    {"name": "read_at", "type": "datetime", "unit": "UTC", "what": "When the day's file was read"},
+    {"name": "note", "type": "string", "unit": null, "what": "What a flag is and is not"},
+    {"name": "source", "type": "object", "unit": null, "what": "The file read: url, bytes, sha256"},
+    {"name": "metadata", "type": "object", "unit": null, "what": "IGS's satellite metadata: url, release, last_modified"},
+    {"name": "attribution", "type": "string", "unit": null, "what": "Credit line"},
+    {"name": "systems", "type": "list", "unit": "satellites", "what": "As in /data/navhealth.json"},
+    {"name": "satellites", "type": "list", "unit": null, "what": "Each: prn, system, norad, name, cospar, svn, block, prn_since, messages, flagged, share, codes (health value: number of records), and when flagged first_flagged, last_flagged, flagged_at_end, signals"},
+    {"name": "not_in_file", "type": "list", "unit": null, "what": "Satellites IGS lists with a number that are in none of the day's messages"}
    ]
   },
   {

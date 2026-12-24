@@ -32,6 +32,11 @@ def inputs():
     snap["lanes"]["catalog"]["fetched_at"] = "2026-12-22T00:56:00Z"
     rows = gcat.parse_tsv((FIX / "constellation_rows_20261223.tsv").read_bytes())
     snap["constellations"] = constellations.read(gcat.objects({"satcat": rows}), date(2026, 12, 22), "2026-12-22T00:56:00Z", None)
+    change = {"day": "2026-12-21", "against": "2026-12-20", "system": "BeiDou", "prn": "C01", "norad": 44231, "name": "BEIDOU 3 G1",
+              "messages": 24}
+    snap["navhealth"] = {"day": "2026-12-21", "read_at": "2026-12-22T21:00:00Z", "changes": [
+        {**change, "change": "flagged", "flagged": 3, "first_flagged": "2026-12-21T01:00:00Z", "last_flagged": "2026-12-21T03:00:00Z",
+         "flagged_at_end": False, "signals": ["satellite"]}]}
     obj = lambda j: {"name": f"OBJ {j}", "jcat": j}  # noqa: E731
     group = {"launch_date": "2026-03-15", "by_type": {"debris": 1}, "states": ["CN"], "countries": ["CN"], "parents": []}
     snap["catalog_changes"] = {

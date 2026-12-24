@@ -12,6 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 
 import test_notable as tn  # noqa: E402  (its fixtures: a recorded Luch 5X orbit change)
+sys.path.append(str(ROOT / "tools"))
+import geo_page  # noqa: E402
+from orbit import subscribe  # noqa: E402
 from tic_doctrine import feeds  # noqa: E402
 
 
@@ -43,7 +46,7 @@ class Feeds(unittest.TestCase):
         paths = {f["path"] for f in self.index["feeds"]}
         for p in ("feeds/feed.xml", "feeds/feed.json", "feeds/changes.xml", "feeds/changes.json"):
             self.assertIn(p, paths)
-        for kind in tn.cli.FEED_KINDS:      # written even with no item of that kind
+        for kind in subscribe.FEED_KINDS:      # written even with no item of that kind
             self.assertIn(f"feeds/kind/{kind}.xml", paths)
 
     def test_the_main_feed_has_every_item_and_changes_has_the_orbit_change(self):
@@ -53,6 +56,29 @@ class Feeds(unittest.TestCase):
         self.assertTrue(maneuvers)
         self.assertEqual(n["feeds/changes.xml"], len(maneuvers))
         self.assertIn("https://orbit.theintelligence.company/feeds/changes.xml", self.changes)
+
+    def test_a_relocation_added_after_the_build_reaches_the_subscription_files(self):
+        move = {"norad": 55841, "name": "LUCH (OLYMP) 2", "owner": "CIS", "stale": False, "longitude": 9.97,
+                "rate_deg_day": 0.0, "direction": "west", "departed_from": 23.46}
+        item = {"type": "Feature", "geometry": None, "properties": {
+            "id": "orbit:relocation:55841:2026-11-19", "title": "Luch (Olymp) 2 moved", "summary": "Moved.",
+            "kind": "observation", "tier": "routine", "status": "active", "last_change_at": tn.AT, "sources": []}}
+        real = tn.feed.merge_relocations
+        tn.feed.merge_relocations = lambda doc, tracker, owners: doc["features"].append(item)
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            (tmp / "data").mkdir()
+            (tmp / "data" / "feed.geojson").write_text(json.dumps(
+                {"type": "FeatureCollection", "program": "orbit", "generated_at": tn.AT, "features": []}),
+                encoding="utf-8")
+            geo_page.add_relocations(str(tmp), {"movers": [move]})
+            n = {f["path"]: f["entries"] for f in
+                 json.loads((tmp / "feeds" / "index.json").read_text(encoding="utf-8"))["feeds"]}
+        finally:
+            tn.feed.merge_relocations = real
+            shutil.rmtree(tmp, ignore_errors=True)
+        for path in ("feeds/feed.xml", "feeds/changes.xml", "feeds/kind/relocation.xml"):
+            self.assertEqual(n[path], 1, path)
 
     def test_the_home_page_links_the_feeds(self):
         page = (ROOT / "site_src" / "index.html").read_text(encoding="utf-8")

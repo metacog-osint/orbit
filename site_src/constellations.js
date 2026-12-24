@@ -1,4 +1,5 @@
-/* Constellations page (orbit-2.92): reads data/constellations.json (orbit/constellations.py) and draws its tables. Counts are
+/* Constellations page (orbit-2.92; navigation satellites from orbit-2.96): reads data/constellations.json (orbit/constellations.py)
+   and data/navhealth.json (orbit/navhealth.py) and draws their tables. Counts are
    GCAT's status letters; an absent count or change stays blank, never a zero. No inline scripts or styles (CSP). */
 (function () {
   "use strict";
@@ -88,12 +89,81 @@
     }), true));
     doc.limits.forEach(function (x) { lim.appendChild(el("li", "", x)); });
   }
+  /* Navigation satellites (orbit-2.96): data/navhealth.json (orbit/navhealth.py). Times are the messages' own. */
+  var nav = null;
+  function cc(code, words) {
+    var s = el("span", "cc g-" + (BIG[code] || "other"));
+    if (code) {
+      var img = document.createElement("img");
+      img.src = "flags/" + code.toLowerCase() + ".svg"; img.alt = ""; img.width = 16; img.height = 12;
+      img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
+      s.appendChild(img);
+    }
+    s.appendChild(document.createTextNode(words));
+    return s;
+  }
+  function sat(r) {
+    var b = el("span", "", r.system + " " + r.prn);
+    b.appendChild(el("br"));
+    var a = el(r.norad ? "a" : "span", "small", (r.name || "not named by IGS") + (r.norad ? " (" + r.norad + ")" : ""));
+    if (r.norad) { a.href = "object.html?n=" + r.norad; a.title = "Object page"; }
+    b.appendChild(a);
+    return b;
+  }
+  function when(iso) { return T ? T.format(iso) : iso.replace("T", " "); }
+  function days(run) { return (run.at_least ? "at least " : "") + run.days + (run.days === 1 ? " day" : " days"); }
+  function fold(t) { t.setAttribute("data-tic-fold", ""); return t; }
+  function span(r) {
+    if (r.first_flagged === r.last_flagged) return when(r.first_flagged);
+    return when(r.first_flagged) + " to " + when(r.last_flagged);
+  }
+  var KIND = { flagged: "Newly flagged", returned: "No longer flagged", reassigned: "Number reassigned" };
+  function what(c) {
+    if (c.change === "flagged") return n(c.flagged) + " of " + n(c.messages) + " messages, " + span(c);
+    if (c.change === "returned") return "After " + days(c.was_flagged) + " with a flag";
+    return "Was " + (c.was_name || "another satellite") + " (" + c.was_norad + ")";
+  }
+  function drawNav() {
+    if (!nav) return;
+    if (!nav.day) { $("nh-systems").textContent = "No day has been read yet."; return; }
+    $("nh-day").textContent = day(nav.day) + " " + nav.day.slice(0, 4) + " (UTC day)";
+    $("nh-file").href = "data/navhealth/" + nav.day + ".json";
+    ["nh-systems", "nh-flagged", "nh-changes", "nh-raw", "nh-limits"].forEach(function (id) { $(id).textContent = ""; });
+    $("nh-systems").appendChild(table(["System", "Broadcasting", "Not flagged", "Flagged all day", "Flagged in part",
+      "Few messages", "No message"], nav.systems.map(function (s) {
+      var q = s.not_flagged === null;
+      return [cc(s.country, s.system)].concat([s.in_file, q ? "not judged" : s.not_flagged, q ? "" : s.flagged_all_day,
+        q ? "" : s.flagged_part_of_day, q ? "" : s.too_few_messages], [s.not_in_file.join(", ") || "none"]);
+    })));
+    if (nav.flagged.length) {
+      $("nh-flagged").appendChild(fold(table(["Satellite", "Messages flagged", "First and last", "Signals", "Days in a row"],
+        nav.flagged.map(function (r) {
+          return [sat(r), n(r.flagged) + " of " + n(r.messages), span(r), r.signals[0] === "satellite" ? "whole satellite" : r.signals.join(", "),
+            days(r.run)];
+        }), true)));
+    } else $("nh-flagged").textContent = "No satellite carried a flag.";
+    if (nav.changes.length) {
+      $("nh-changes").appendChild(fold(table(["Day", "Satellite", "Change", "Detail"], nav.changes.map(function (c) {
+        return [day(c.day), sat(c), KIND[c.change], what(c)];
+      }), true)));
+    } else $("nh-changes").textContent = nav.days_held < 2 ? "Changes come with the second day read." : "No change in the days held.";
+    $("nh-raw").appendChild(table(["QZSS satellite", "Values sent (messages)"], nav.raw.map(function (r) {
+      return [sat(r), Object.keys(r.codes).map(function (k) { return k + " (" + n(r.codes[k]) + ")"; }).join(", ")];
+    }), true));
+    $("nh-few").textContent = nav.few.length ? "Too few messages to judge: " + nav.few.map(function (r) {
+      return r.system + " " + r.prn + " (" + r.messages + ")"; }).join(", ") + "." : "";
+    nav.limits.forEach(function (x) { $("nh-limits").appendChild(el("li", "", x)); });
+  }
   if (T && T.mountSettings) T.mountSettings($("time-settings"));
-  if (T && T.onChange) T.onChange(draw);
-  fetch("data/constellations.json", { cache: "no-cache" }).then(function (r) {
+  if (T && T.onChange) T.onChange(function () { draw(); drawNav(); });
+  function json(r) {
     if (!r.ok || (r.headers.get("content-type") || "").indexOf("json") < 0) throw new Error("not on the site yet");
     return r.json();
-  }).then(function (d) { doc = d; draw(); }).catch(function () {
+  }
+  fetch("data/navhealth.json", { cache: "no-cache" }).then(json).then(function (d) { nav = d; drawNav(); }).catch(function () {
+    $("nh-systems").textContent = "The navigation file is not on the site yet.";
+  });
+  fetch("data/constellations.json", { cache: "no-cache" }).then(json).then(function (d) { doc = d; draw(); }).catch(function () {
     $("cn-now").textContent = "The constellation file is not on the site yet.";
   });
 })();

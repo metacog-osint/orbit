@@ -18,7 +18,7 @@ from pathlib import Path
 from orbit import archive, constellations, feed, gcat, lead, maneuver, names, tip
 
 SCHEMA = "orbit-brief/1"
-METHOD = "orbit-2.96"
+METHOD = "orbit-2.97"
 PERIODS = {"1d": 1, "7d": 7, "30d": 30}
 PERIOD_RULE = ("1 day is the 24 hours before `to`. 7 and 30 days are that many UTC dates, the date of `to` the last of them and "
                "so far incomplete: the same dates as the 30-day counts when GCAT's file was read that day.")
