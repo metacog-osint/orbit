@@ -389,7 +389,7 @@ class _Brief:
             for r in base.get(series) or []:
                 out = r["position"] != "within"
                 cc = r.get("country") if "{}" in words else None
-                if "{}" in words and r.get("state") not in ("US", "CN", "RU") and not (out and r["recent"] >= 3):
+                if "{}" in words and (r.get("state") or cc) not in ("US", "CN", "RU") and not (out and r["recent"] >= 3):
                     continue
                 self.add(f"orbit:brief:count:{series}:{str(r['key']).lower()}", "count", {"status": "standing"}, end,
                          f"{r['recent']} {words.format(country(cc, r.get('state')))} in the 30 days to {day(end)}, "
