@@ -42,6 +42,7 @@ from collections import Counter
 import sys
 import tempfile
 import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -766,6 +767,17 @@ def sources_doc(root: Path = ROOT) -> dict:
     return {"basis": adm["basis"], "sources": out}
 
 
+NOT_IN_SITEMAP = ("404", "object")   # the object page shows nothing without a catalog number
+
+
+def sitemap(src_dir: Path) -> str:
+    """sitemap.xml: every page of the site, at the address it answers on."""
+    pages = sorted(p.stem for p in src_dir.glob("*.html") if p.stem not in NOT_IN_SITEMAP)
+    urls = "".join(f"  <url><loc>{feed.SITE}/{'' if p == 'index' else p}</loc></url>\n" for p in sorted(pages, key=lambda p: (p != "index", p)))
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + urls + "</urlset>\n")
+
+
 def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str]:
     snap_path = root / "data" / "snapshot.json"
     if snapshot is None:
@@ -795,6 +807,10 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     files["data/corrections.json"] = dump(snapshot.get("corrections") or {})
     # Communications constellations by GCAT's status letter (orbit-2.92): orbit/constellations.py.
     files["data/constellations.json"] = dump(constellations.public(snapshot, json.loads(files["data/archive.json"])))
+    # One small file per topic, the snapshot's own blocks (orbit/topics.py).
+    from orbit import topics
+    for name, doc in topics.build(snapshot).items():
+        files[f"data/topics/{name}.json"] = json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n"
     # ITU filings linked to objects by review (orbit-2.42, doctrine/itu-filings.md): reviewed entries of
     # orbit/data/catalog/itu-links.yml only, per object; no ITU table is published. A bad entry stops the build.
     from orbit import itu
@@ -836,6 +852,7 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
                     files[rel] = p.read_text(encoding="utf-8")
                 else:  # images, wasm and the like in vendor/ (CesiumJS): copied byte for byte
                     binary[rel] = p
+        files["sitemap.xml"] = sitemap(src_dir)
     out_dir = root / "site"
     out_dir.mkdir(parents=True, exist_ok=True)
     for rel, text in files.items():
@@ -1130,6 +1147,8 @@ def check_all(root: Path = ROOT) -> list[str]:
     if not feed_path.exists():
         return errs + ["site/data/feed.geojson is missing: run collect and build first"]
     feed_doc = json.loads(feed_path.read_text(encoding="utf-8"))
+    from orbit import dataindex
+    errs += dataindex.build_errors(root / "site")
     errs += feed_id_errors(feed_doc)
     for feat in feed_doc.get("features", []):
         fid = (feat.get("properties") or {}).get("id", "?")
@@ -1371,6 +1390,47 @@ def source_health_step(site: Path, geo: Path, state: Path) -> int:
     print("Health: " + ", ".join(f"{k} {v['state']}" for k, v in doc["health"].items()))
     print("Space-Track requests: " + ", ".join(f"{d} {r['requests']}" for d, r in list(budget["days"].items())[:7]))
     return 0
+
+
+def data_index(site: Path, releases: bool = True) -> int:
+    """update.yml, after every other step that writes a data file: /data/index.json (orbit/dataindex.py), what Orbit publishes. One paged
+    request to GitHub for the release files; when it fails the index says so and keeps their descriptions."""
+    from orbit import dataindex
+    listed = None
+    if releases:
+        try:
+            listed = dataindex.listing()
+        except Exception as exc:  # noqa: BLE001 - the index is written without the counts and says so
+            print(f"::warning::data index: {type(exc).__name__}: {exc}")
+    doc, warn = dataindex.write(site, listed)
+    for w in warn[:40]:
+        print(f"::warning::data index: {w}")
+    print(f"Data index: {len(doc['datasets'])} entries, {sum(d['files'] or 0 for d in doc['datasets'])} files, releases {doc['releases']['state']}, "
+          f"{len(doc['uncatalogued'])} files with no entry.")
+    return 0
+
+
+def data_index_live(base: str) -> int:
+    """The index on the live site against the files it names: one HEAD request for each address it gives."""
+    from concurrent.futures import ThreadPoolExecutor
+    from orbit import dataindex
+    doc = json.loads(fetch.get(f"{base}/{dataindex.OUT}"))
+    urls = sorted({u for d in doc["datasets"] for u in (d.get("urls") or []) + ([d["newest"]["url"]] if d["newest"] else [])})
+
+    def status(url: str):
+        try:
+            req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": fetch.UA})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return url, r.status
+        except Exception as exc:  # noqa: BLE001 - reported below
+            return url, f"{type(exc).__name__}: {exc}"
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        bad = [(u, s) for u, s in pool.map(status, urls) if s != 200]
+    for u, s in bad:
+        print(f"::warning::data index: {u}: {s}")
+    print(f"Live index of {doc['built_utc']}: {len(doc['datasets'])} entries, {len(urls) - len(bad)} of {len(urls)} addresses answer, "
+          f"uncatalogued {doc['uncatalogued'] or 'none'}.")
+    return 1 if bad or doc["uncatalogued"] else 0
 
 
 def _geo_pull(day: str, out: Path, upload: bool, getter, retry: bool = False, row: dict | None = None) -> int:
@@ -1795,6 +1855,10 @@ def main(argv=None) -> int:
     sh.add_argument("--site", default=str(ROOT / "site"))
     sh.add_argument("--geo", required=True, help="folder with the geo-YYYY release's day files and pull log")
     sh.add_argument("--state", required=True, help="folder with release `catalog`'s two state files")
+    di = sub.add_parser("data-index", help="/data/index.json: every file Orbit publishes (update.yml; one request to GitHub)")
+    di.add_argument("--site", default=str(ROOT / "site"))
+    di.add_argument("--no-releases", action="store_true", help="leave GitHub alone: release files are described, not counted")
+    di.add_argument("--live", nargs="?", const=feed.SITE, help="check the published index instead: every address it names must answer")
     cg = sub.add_parser("catalog", help="TIC's satellite catalog (tic-catalog/1) from the GCAT copies already in "
                                         "data/raw; local only, no request (build step 2)")
     cg.add_argument("--raw", default=str(ROOT / "data" / "raw"))
@@ -1850,6 +1914,8 @@ def main(argv=None) -> int:
         return geo_log(Path(args.out))
     if args.cmd == "spacetrack-turn":
         return spacetrack_turn(ROOT / "data")
+    if args.cmd == "data-index":
+        return data_index_live(args.live) if args.live else data_index(Path(args.site), not args.no_releases)
     if args.cmd == "source-health":
         return source_health_step(Path(args.site), Path(args.geo), Path(args.state))
 
