@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.92`, 24 Dec 2026)
+# Orbit method (`orbit-2.93`, 24 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -28,6 +28,7 @@ history" below). Orbit makes no warnings.
 | `decay` (`orbit-2.13`) | Space-Track.org TIP messages (USSPACECOM, 18th Space Defense Squadron), class `tip` | The newest reentry prediction for each object messaged in the last 5 days: predicted time, window, the object's place at that time, next report |
 | `rpo` (`orbit-2.7`, matching `orbit-2.16`) | Secure World Foundation, "History of Robotic Rendezvous and Proximity Operations in Space" sheet (same report, CC BY-NC 4.0), CSV export of three data tabs and the About tab | Every rendezvous and proximity operation SWF lists (Commercial/Civil, Military/Intelligence, Planned), in SWF's words, with Orbit's reading of each date and GCAT matches |
 | `swx` (`orbit-2.82`) | Noisefloor, the suite's spectrum program: its published space weather file, contract `nf-swx/1` (the values are NOAA Space Weather Prediction Center's) | Kp, Ap and F10.7 into a stored history, the reading as it stands, GOES particle flux; storm windows and the storm mark on low-orbit changes (on the pages; in the feed's items from `orbit-2.84`) |
+| `navhealth` (`orbit-2.93`) | International GNSS Service (IGS): the merged broadcast file of all systems, one a day, from its data centre at ESA's GSSC; and IGS's satellite metadata file | Each navigation satellite's messages and health flags for the day, with its catalog number, and what changed from the day before |
 
 GCAT republishes about once a day, at no fixed time (file headers seen 13 Nov 2026 00:21 UTC and 15 Nov 10:18
 UTC), so a run reads it within six hours of an update. A run asks each file's Last-Modified date first and downloads
@@ -2084,3 +2085,44 @@ the catalog lane already downloads. No new request.
    the Constellations page, and one off-map feed item, `orbit:constellations:communications` (standard, OR-EEI-7).
 
 Tests: `tests/test_constellations.py`.
+
+## Navigation satellite health (`orbit-2.93`, 24 Dec 2026)
+Which GPS, GLONASS, Galileo, BeiDou, QZSS and NavIC satellites were broadcasting each day, and which their operators flagged unhealthy.
+A navigation satellite sends a health field in its own message. **The flag is the operator's statement. It gives no reason, and it does not
+measure interference:** a satellite can read healthy while its signals are jammed on the ground.
+1. **Sources.** IGS's merged file of a UTC day's broadcast messages (`BRDC00IGS`, RINEX 3.04, about 1.3 MB), read once, by FTP, from its data
+   centre at ESA's GSSC; and IGS's satellite metadata, asked for at most once a UTC day and downloaded only when changed. The daily file was
+   on the server at about 20:00 UTC the next day, so a day is asked for from 18:00 UTC the day after it ends. A day not held is asked for
+   again for 14 days, two files a run at most. A file with fewer than 90 satellites, or with no message in the day's last two
+   hours, is not whole yet and is left for a later run.
+2. **Messages.** Those whose reference time falls inside the day; the file also holds the edges of the days beside it. One reference time
+   is one message, so Galileo's two message types of one time count once.
+3. **Health bits.** Places from RINEX 3.04, meanings from the interface documents.
+   - GPS (IS-GPS-200N, 20.3.3.3.1.4): six bits. The first says "some or all LNAV data are bad", the other five are a code whose 0 is "All
+     Signals OK". Flagged: any value but 0.
+   - GLONASS: one bit, 1 is unhealthy.
+   - Galileo (OS SIS ICD 2.2, tables 81 and 84): per signal, 0 "Signal OK", 1 "Signal out of service", 2 "Signal in Extended Operations Mode",
+     3 "Signal Component currently in Test". E5a is read from F/NAV messages, E1 and E5b from I/NAV. Flagged: 1 or 3 on any signal.
+     Value 2 and the validity bit ("Working without guarantee") stay in the raw value and do not flag.
+   - BeiDou: `SatH1`, 1 is unhealthy. BeiDou-3's newer messages have further health fields that this file does not carry.
+   - NavIC: 1 is S, 2 is L5, 3 both. Flagged: any value but 0.
+   - QZSS: raw values only. The field has a bit per signal, and satellites their operator lists as in service send 1 or 16. The document
+     that defines the bits has not been read, so nothing is called healthy or unhealthy.
+   - SBAS is left out: its field is a mask of several statements.
+4. **Judging a day.** `share` is flagged messages over messages, not time. Under 4 messages a satellite is listed and not judged (BeiDou's C56
+   and C58 sent one each on two of the 14 test days). A satellite missing from the file is listed as such: IGS's stations did not
+   log it, which does not show it was off.
+5. **Which satellite.** IGS's metadata gives the holder of each broadcast number (PRN) at the end of the day, with its catalog number.
+   IGS dates changes after the event, so a day keeps the holder IGS listed when the day was read.
+6. **Changes**, against the newest of the three days before on which the satellite had enough messages: `flagged` (some message flagged, none before), `returned` (none
+   flagged, some before) and `reassigned` (the number went to another satellite). GLONASS satellites often switch many times in a day or
+   on days running; they count as flagged throughout. `run` is the number of days in a row with a flag, `at_least` when it
+   reaches a day that is not held.
+7. **Feed.** One off-map item per change of the newest two days, `orbit:navhealth:<prn>:<change>:<day>`, OR-PIR-5, linked to the object's page:
+   `flagged` is standard, the others background. More than six of a kind in one system on one day make one item. In the 14 test
+   days there were 20 changes, none in GPS or Galileo.
+8. **Check.** One day against the operators' own tables: `docs/validation/navigation-health.md`.
+9. **Where.** `/data/navhealth.json` (`orbit-navhealth/1`), a file per day kept for good at `/data/navhealth/YYYY-MM-DD.json`
+   (`orbit-navhealth-day/1`), the snapshot's `navhealth`, and the Constellations page.
+
+Tests: `tests/test_navhealth.py`.

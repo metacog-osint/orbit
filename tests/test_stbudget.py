@@ -220,7 +220,8 @@ class Health(unittest.TestCase):
         read = {"read_at": self.NOW}
         h = feed.source_health({"generated_at": self.NOW, "lanes": lanes, "maneuvers": read, "payload_sets": read, "sats": read,
                                 "imaging": read, "intelsat_pm": read, "decay": read, "counterspace": {"updated": "2026-02-17"},
-                                "rpo": {"updated": "2026-02-17"}, "swx": {"generated": "2026-12-23T16:51:09Z"}})
+                                "rpo": {"updated": "2026-02-17"}, "swx": {"generated": "2026-12-23T16:51:09Z"},
+                                "navhealth": {"day": "2026-12-22", "metadata": {"last_modified": "Fri, 11 Dec 2026 14:40:00 GMT"}}})
         self.assertEqual(set(h), set(feed.SOURCE_LANES))
         self.assertEqual([k for k, v in h.items() if not v["data_as_of"]], [])
         self.assertEqual(h["gcat-mcdowell"]["data_as_of"], "2026-12-22T00:11:48Z")

@@ -317,6 +317,28 @@
       "independence_group": "noaa-swpc",
       "commercial_ok": true,
       "note": "orbit-2.82 (11 Dec 2026): three files read once by hand for the storm-mark back test (tests/fixtures/noaa_dgd_2024Q*.txt, docs/validation/storm-mark.md). No lane reads NOAA: current values come from Noisefloor."
+    },
+    {
+      "id": "igs-brdc-gssc",
+      "name": "International GNSS Service (IGS): merged broadcast navigation file of all systems (BRDC00IGS), one per UTC day, from the IGS global data centre at ESA's GNSS Science Support Centre (GSSC)",
+      "url": "ftp://gssc.esa.int/gnss/data/daily/",
+      "licence": "IGS terms of use, 5 August 2020 (https://iwww.igs.org/wp-content/uploads/2020/09/IGS-Data-and-Product-Disclaimer-and-Terms-of-Use-200805.pdf, read 24 Dec 2026): 'IGS data and products have been made openly available for use without restriction'; 'users agree to appropriately cite and attribute these resources to providers and their sponsors, acknowledgment of IGS and its contributing organizations'. GSSC's own terms (https://gssc.esa.int/terms-and-conditions/, read 24 Dec 2026) leave a provider's data under that provider's terms: 'Such third-party content may be subject to separate rights, license terms and restrictions imposed by the relevant third-party providers.' The file's header names IGS as its maker. GSSC's separate terms for data ESA owns answered 404; they do not cover this file. GSSC also points to esa.int's general terms, which reserve the material of ESA's website. Orbit republishes no file, only facts decoded from it.",
+      "use": "ingest",
+      "grade": "A2",
+      "independence_group": "gnss-operators",
+      "commercial_ok": true,
+      "note": "Read by orbit/navhealth.py (lane `navhealth`): one file per UTC day, by anonymous FTP, after the day has ended; a day not held is asked for again. IGS names this server and path on its products page. No request limit was found stated. The health fields are the operators' own statements in their satellites' messages, received by IGS stations; the grade is Orbit's call."
+    },
+    {
+      "id": "igs-satellite-metadata",
+      "name": "International GNSS Service (IGS): satellite metadata file (igs_satellite_metadata.snx): each navigation satellite's number, COSPAR id, catalog number, block, plane, slot and the dates it held each PRN",
+      "url": "https://files.igs.org/pub/station/general/igs_satellite_metadata.snx",
+      "licence": "IGS terms of use, 5 August 2020 (https://iwww.igs.org/wp-content/uploads/2020/09/IGS-Data-and-Product-Disclaimer-and-Terms-of-Use-200805.pdf, read 24 Dec 2026): 'IGS data and products have been made openly available for use without restriction'; 'users agree to appropriately cite and attribute these resources to providers and their sponsors, acknowledgment of IGS and its contributing organizations'. The file cites itself as Steigenberger P, Montenbruck O (2024), IGS Satellite Metadata File Description, doi:10.57677/metadata-sinex.",
+      "use": "ingest",
+      "grade": "A2",
+      "independence_group": "igs",
+      "commercial_ok": true,
+      "note": "Read by orbit/navhealth.py at most once a UTC day with If-None-Match and If-Modified-Since, so an unchanged file is not downloaded again. IGS corrects PRN dates after the event, so a reassignment is dated by the file."
     }
   ]
 }

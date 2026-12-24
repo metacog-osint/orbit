@@ -42,7 +42,7 @@ from collections import Counter
 import sys
 import tempfile
 import urllib.error
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,7 +50,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from orbit import (aliases, archive, constellations, neighbours, sso, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, lead, maneuver, names, notable, objpage, stbudget,  # noqa: E402
-                   imaging, intelsat, oscar, oscarlinks, retention, rpo, spacetrack, stcat, swx, tip)
+                   imaging, intelsat, navhealth, oscar, oscarlinks, retention, rpo, spacetrack, stcat, swx, tip)
 from tic_doctrine import contract, registers  # noqa: E402
 
 LANE_FIELDS = {
@@ -65,10 +65,11 @@ LANE_FIELDS = {
     "imaging": ["imaging"],
     "pmsets": ["intelsat_pm"],
     "swx": ["swx"],
+    "navhealth": ["navhealth"],
 }
 EMPTY = {"baseline": {}, "constellations": {}, "gcat_updated": {}, "launches": [], "reentries": [], "breakups": [], "hygiene": {}, "catalog_changes": {},
          "payload_sets": {}, "counterspace": {}, "rpo": {}, "maneuvers": {}, "reentry_sets": {}, "decay": {}, "sats": {},
-         "imaging": {}, "intelsat_pm": {}, "swx": {}}
+         "imaging": {}, "intelsat_pm": {}, "swx": {}, "navhealth": {}}
 ST_DIR = Path("state") / "spacetrack"  # Space-Track sets, kept in the private Actions cache, never published
 ST_CLIENT = spacetrack.Client            # replaceable in tests
 ST_WAIT = spacetrack.wait_for_clear_minute
@@ -83,12 +84,15 @@ IMAGING = Path("state") / "imaging.json"  # the imaging lane's file (orbit/imagi
 IMAGING_CAL = Path("state") / "landsat_calendar.json"  # USGS's Landsat calendar as last read, re-read after 7 days
 PMSETS = Path("state") / "intelsat_pm.json"  # Intelsat's [PM] sets as seen (orbit/intelsat.py), private, never published
 SWX_HISTORY = Path("state") / "swx_history.json"  # Kp, Ap and F10.7 as Noisefloor published them (orbit/swx.py)
+NAVHEALTH = Path("state") / "navhealth"  # a file per day of navigation satellites' health flags (orbit/navhealth.py)
+NAV_META = navhealth.get_if_changed      # replaceable in tests
 ARCHIVE = Path("state") / "daily_archive.json"  # Orbit's own daily counts (orbit/archive.py), published at /data/archive.json
 MIN_KEEP = 0.9  # a reading with under 90% of the previous reading's objects fails the lane
 # Which register source feeds each lane (doctrine/sources.json), so the page can show each lane's grade.
 LANE_SOURCE = {"catalog": ["gcat-mcdowell"], "paths": ["celestrak-gp"], "counterspace": ["swf-counterspace"], "rpo": ["swf-rpo"],
                "maneuver": ["space-track"], "decay": ["space-track"], "sats": ["celestrak-gp-active"],
-               "imaging": ["usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac"], "pmsets": ["celestrak-intelsat"], "swx": ["tic-noisefloor-swx"]}
+               "imaging": ["usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac"], "pmsets": ["celestrak-intelsat"], "swx": ["tic-noisefloor-swx"],
+               "navhealth": ["igs-brdc-gssc", "igs-satellite-metadata"]}
 
 
 def _read_index(data_dir: Path) -> dict | None:
@@ -554,10 +558,58 @@ def _lane_swx(raw_dir: Path, prev: dict, getter, **_):
     return {"swx": {"read_at": rec["fetched_at"], **swx.snapshot_block(reading, store, now)}}, recs, None
 
 
+def _lane_navhealth(raw_dir: Path, prev: dict, getter, **_):
+    """Navigation satellites' health flags, one file per UTC day (orbit/navhealth.py, orbit-2.93): the merged broadcast
+    file of each ended day not held yet, newest first, two a run at most, and IGS's satellite metadata at most once a
+    UTC day, only if it changed. Each day's record is kept for good in data/state/navhealth/days; the raw files are not
+    (IGS keeps them). A day whose file is not there yet is asked for again on a later run."""
+    folder = raw_dir.parent / NAVHEALTH
+    now = datetime.now(timezone.utc)
+    held = navhealth.load_days(folder / "days")
+    ask = navhealth.wanted(held, now)
+    if not ask:
+        return None, [], f"every ended day is held; the next file is due after {navhealth.READY_HOUR}:00 UTC"
+    recs, late = [], []
+    meta_path = folder / "satellites.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else None
+
+    def metadata():
+        if meta and meta["checked_at"][:10] == now.strftime("%Y-%m-%d"):
+            return meta
+        body, stamp = NAV_META(navhealth.META_URL, (meta or {}).get("etag"), (meta or {}).get("last_modified"))
+        if body is None and not meta:
+            raise RuntimeError("IGS's metadata answered 'not changed' with no copy held")
+        doc = {**(navhealth.parse_metadata(body) if body is not None else meta), **stamp, "checked_at": fetch.now_utc()}
+        meta_path.parent.mkdir(parents=True, exist_ok=True)
+        meta_path.write_text(json.dumps(doc, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+        if body is not None:
+            recs.append({"source_id": "igs-satellite-metadata", "url": navhealth.META_URL, "bytes": len(body),
+                         "sha256": hashlib.sha256(body).hexdigest()})
+        return doc
+
+    for day in ask:
+        url = navhealth.DAY_URL.format(date.fromisoformat(day))
+        try:
+            body, rec = fetch.fetch("igs-brdc-gssc", url, None, "rnx", timeout=90, getter=getter or navhealth.ftp_get)
+            navhealth.parse_day(body, day)
+        except navhealth.NotReady as exc:
+            late.append(f"{day}: {exc}")
+            continue
+        meta = metadata()
+        held[day] = navhealth.day_record(body, meta, day, rec["fetched_at"], rec["sha256"])
+        (folder / "days").mkdir(parents=True, exist_ok=True)
+        (folder / "days" / f"{day}.json").write_text(json.dumps(held[day], separators=(",", ":"), ensure_ascii=False) + "\n",
+                                                     encoding="utf-8", newline="\n")
+        recs.append(rec)
+    if not recs:
+        return None, [], "; ".join(late)
+    return {"navhealth": navhealth.public(held)}, recs, None
+
+
 LANES = {"catalog": _lane_catalog, "paths": _lane_paths,
          "counterspace": _lane_counterspace, "rpo": _lane_rpo, "decay": _lane_decay,
          "maneuver": _lane_maneuver, "sats": _lane_sats, "imaging": _lane_imaging, "pmsets": _lane_pmsets,
-         "swx": _lane_swx}
+         "swx": _lane_swx, "navhealth": _lane_navhealth}
 
 
 def collect(root: Path = ROOT, getter=None, header=None, only: list[str] | None = None, force: bool = False) -> dict:
@@ -791,6 +843,10 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     files["data/corrections.json"] = dump(snapshot.get("corrections") or {})
     # Communications constellations by GCAT's status letter (orbit-2.92): orbit/constellations.py.
     files["data/constellations.json"] = dump(constellations.public(snapshot, json.loads(files["data/archive.json"])))
+    # Navigation satellites' health flags (orbit-2.93, orbit/navhealth.py): the newest day and the changes, and every day's file.
+    files["data/navhealth.json"] = dump(snapshot.get("navhealth") or {"schema": navhealth.SCHEMA, "day": None})
+    for p in sorted((root / "data" / NAVHEALTH / "days").glob("*.json")):
+        files[f"data/navhealth/{p.name}"] = p.read_text(encoding="utf-8")
     # ITU filings linked to objects by review (orbit-2.42, doctrine/itu-filings.md): reviewed entries of
     # orbit/data/catalog/itu-links.yml only, per object; no ITU table is published. A bad entry stops the build.
     from orbit import itu
@@ -861,7 +917,7 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
 # The kinds of feed item (the second part of an item id) that get a feed of their own even when none is in the feed
 # this run, so a subscription never breaks; and the kinds in the "changes" feed.
 FEED_KINDS = ("launch", "late-object", "reentries", "breakup", "relocation", "maneuver", "owner-change", "baseline",
-              "imaging", "reentry-forecast", "constellations")
+              "imaging", "reentry-forecast", "constellations", "navhealth")
 FEED_CHANGE_KINDS = ("relocation", "maneuver", "breakup")
 
 
