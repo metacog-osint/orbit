@@ -86,6 +86,14 @@
     },
     {
       "match": {
+        "event_type": "navhealth"
+      },
+      "ncf": [
+        "provide_pnt"
+      ]
+    },
+    {
+      "match": {
         "event_type": "imaging"
       },
       "ncf": []

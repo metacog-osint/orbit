@@ -122,6 +122,17 @@
         "usgs_landsat_calendar"
       ],
       "note": "Live from orbit-2.58 (3 Dec 2026): one off-map feed item per place of the imaging lane (method.md, Imaging)."
+    },
+    {
+      "id": "OR-PIR-5",
+      "type": "pir",
+      "parent": "OR-REQ-1",
+      "question": "Which GPS, GLONASS, Galileo, BeiDou, QZSS and NavIC satellites were broadcasting each day, which did their operators flag unhealthy and for how long, and what changed from the day before?",
+      "series": [
+        "igs_broadcast_navigation",
+        "igs_satellite_metadata"
+      ],
+      "note": "Live from orbit-2.96 (24 Dec 2026): one off-map feed item per change, orbit:navhealth:* (method.md, Navigation satellite health). The operators' own flags, not a measurement of interference."
     }
   ]
 }

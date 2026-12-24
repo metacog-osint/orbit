@@ -14,7 +14,7 @@ KIT = Path(__file__).resolve().parents[1] / "doctrine" / "kit" / "python"
 # The kinds of feed item (the second part of an item id) that get a feed of their own even when none is in the feed
 # this run, so a subscription never breaks; and the kinds in the "changes" feed.
 FEED_KINDS = ("launch", "late-object", "reentries", "breakup", "relocation", "maneuver", "owner-change", "baseline",
-              "imaging", "reentry-forecast", "constellations")
+              "imaging", "reentry-forecast", "constellations", "navhealth")
 FEED_CHANGE_KINDS = ("relocation", "maneuver", "breakup")
 
 

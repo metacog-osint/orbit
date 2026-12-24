@@ -37,10 +37,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 
-from orbit import constellations, gcat, maneuver, names, notable, satmap, stcat, swx, tip  # noqa: E402
+from orbit import constellations, gcat, maneuver, names, navhealth, notable, satmap, stcat, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.95"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.96"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -80,6 +80,7 @@ def _iso(dt: datetime) -> str:
 # information environment, National Critical Functions). The functions are doctrine/ncf_map.json's, by the same kind.
 # A reentry or a scene listing tells nothing about satellite service, so those carry no function.
 _SAT = ("provide_satellite_access",)
+_NAV = ("provide_pnt",)
 TAGS = {
     "launch": (("infrastructure",), ("capabilities",), ("physical",), _SAT),
     "reentries": (("physical_environment",), ("events",), ("physical",), ()),
@@ -92,6 +93,7 @@ TAGS = {
     "maneuver": (("infrastructure", "military"), ("capabilities", "events"), ("physical",), _SAT),
     "relocation": (("infrastructure", "military"), ("capabilities", "events"), ("physical",), _SAT),
     "constellations": (("infrastructure",), ("capabilities",), ("physical",), _SAT),
+    "navhealth": (("infrastructure",), ("capabilities",), ("informational", "physical"), _NAV),
     "imaging": (("information", "infrastructure"), ("areas",), ("informational", "physical"), ()),
 }
 
@@ -136,6 +138,8 @@ def prominence(p: dict) -> str:
         return "lead" if m.get("notable") else "standard"
     if kind == "reentry-forecast":
         return "lead" if m.get("high_interest") else "background" if m.get("constellation") else "standard"
+    if kind == "navhealth":   # a satellite back in service, or a number that changed hands, comes last
+        return "standard" if m.get("change") == "flagged" else "background"
     return "background" if kind == "imaging" else "standard"
 
 
@@ -1011,17 +1015,56 @@ def constellation_features(snap: dict, generated: str) -> list[dict]:
         "sources": [{**SRC_GCAT, "accessed_at": at}]}}]
 
 
+SRC_IGS = {
+    "id": "igs-brdc-gssc",
+    "publisher": "International GNSS Service (IGS)",
+    "title": "Merged broadcast navigation file of all systems (BRDC00IGS), from the IGS data centre at ESA's GSSC",
+    "url": "https://igs.org/products-access/",
+    "licence": "IGS terms of use, 5 August 2020: open, with attribution to IGS and its contributing organizations",
+    "grade": "A2",
+    "independence_group": "gnss-operators",
+    "source_type": "registry",
+}
+SRC_IGS_META = {**SRC_IGS, "id": "igs-satellite-metadata", "title": "IGS satellite metadata file (igs_satellite_metadata.snx)",
+                "url": navhealth.META_URL, "independence_group": "igs"}
+NAVHEALTH_READ_HOURS = 96   # with no new day read for longer than this, its changes leave the feed
+
+
+def navhealth_features(snap: dict, generated: str) -> list[dict]:
+    """One off-map item per navigation satellite newly flagged unhealthy, no longer flagged, or on a reassigned
+    broadcast number, in the newest two days read (orbit-2.96, orbit/navhealth.py)."""
+    block = snap.get("navhealth") or {}
+    if not block.get("read_at") or _dt(generated) - _dt(block["read_at"]) > timedelta(hours=NAVHEALTH_READ_HOURS):
+        return []
+    at, out = min(block["read_at"], generated), []   # a run stamps itself before it reads the file
+    for own in navhealth.items(block):
+        owners, change = _countries(own.pop("_country")), own.pop("_change")
+        out.append({"type": "Feature", "geometry": None, "properties": {
+            **_base(generated, "navhealth"), **_change("changed", own["event_start"], generated), "data_as_of": at,
+            "countries": owners, **({"place_basis": "named"} if owners else {}), "requirement_ids": ["OR-PIR-5"],
+            "coverage_fraction": 1.0, "precision_class": "none", **own,
+            "sources": [{**(SRC_IGS_META if change == "reassigned" else SRC_IGS), "accessed_at": at}]}})
+    return out
+
+
 # Every source the update run's lanes read (orbit-2.91; before it, only the sources items name). The GEO region and what
 # the catalog workflow reads are added after the GEO page is built (tools/orbit.py source-health, orbit/stbudget.py).
 SOURCE_LANES = {"gcat-mcdowell": "catalog", "space-track": "maneuver", TIP_LANE: "decay", "usgs-landsatlook-stac": "imaging",
                 "cdse-stac": "imaging", "usgs-landsat-calendar": "imaging", "swf-counterspace": "counterspace",
                 "swf-rpo": "rpo", "celestrak-gp": "paths", "celestrak-gp-active": "sats", "celestrak-intelsat": "pmsets",
-                "tic-noisefloor-swx": "swx"}
+                "tic-noisefloor-swx": "swx", "igs-brdc-gssc": "navhealth", "igs-satellite-metadata": "navhealth"}
 # Hours after which a source that still answers counts as late: its newest reading is older than two of its turns.
 # The update run is due every six hours; the lanes read once a UTC day get 36, and GCAT, which republishes about daily
 # at no fixed time, 72.
-LATE_H = {"catalog": 72, "sats": 36, "imaging": 36}
+LATE_H = {"catalog": 72, "sats": 36, "imaging": 36, "navhealth": 48}
 LATE_DEFAULT_H = 13
+
+
+def _http_time(stamp: str | None) -> str | None:
+    try:
+        return parsedate_to_datetime(stamp).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if stamp else None
+    except (TypeError, ValueError):
+        return None
 
 
 def _source_data_time(snap: dict, src: str) -> str | None:
@@ -1031,15 +1074,16 @@ def _source_data_time(snap: dict, src: str) -> str | None:
         return snap.get(k) if isinstance(snap.get(k), dict) else {}
     if src == "gcat-mcdowell":
         stamp = ((((snap.get("lanes") or {}).get("catalog") or {}).get("last_modified")) or {}).get("satcat")
-        try:
-            return parsedate_to_datetime(stamp).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if stamp else None
-        except (TypeError, ValueError):
-            return None
+        return _http_time(stamp)
     if src in ("swf-counterspace", "swf-rpo"):
         day = block("counterspace" if src == "swf-counterspace" else "rpo").get("updated")
         return f"{day}T00:00:00Z" if day and len(day) == 10 else None
     if src == "tic-noisefloor-swx":
         return block("swx").get("generated")
+    if src == "igs-brdc-gssc":
+        return f"{block('navhealth')['day']}T23:59:59Z" if block("navhealth").get("day") else None
+    if src == "igs-satellite-metadata":
+        return _http_time((block("navhealth").get("metadata") or {}).get("last_modified"))
     key = {"space-track": "maneuvers", "celestrak-gp": "payload_sets", "celestrak-gp-active": "sats",
            "celestrak-intelsat": "intelsat_pm", "cdse-stac": "imaging", "usgs-landsatlook-stac": "imaging",
            "usgs-landsat-calendar": "imaging", TIP_LANE: "decay"}.get(src)
@@ -1115,6 +1159,8 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
     forecasts = reentry_forecast_features(snap, generated)
     features += forecasts
     features += constellation_features(snap, generated)
+    nav = navhealth_features(snap, generated)
+    features += nav
 
     changes = snap.get("catalog_changes") or {}
     # Change items stay in the feed for two days after the reading that found them.
@@ -1140,6 +1186,8 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
     if "gfz-kp" in kp_used:
         credit += (". Kp where NOAA's is not held: GFZ Helmholtz Centre for Geosciences, Matzka et al., 2021, "
                    "https://doi.org/10.1029/2020SW002641, CC BY 4.0, read from Noisefloor")
+    if nav:
+        credit += f". {navhealth.CITATION}"
     imaged = imaging_features(imaging_doc, generated)
     features += imaged
     if imaged:
