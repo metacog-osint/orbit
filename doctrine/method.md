@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.95`, 24 Dec 2026)
+# Orbit method (`orbit-2.96`, 24 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -23,7 +23,7 @@ The sections below stand in the order they were written. This list groups them; 
 - **Reentries:** [Predicted reentries](#predicted-reentries-orbit-213-17-nov-2026), [How far off TIP's predictions were](#how-far-off-tips-predictions-were-orbit-266-9-dec-2026), [Reentry predictions in the feed](#reentry-predictions-in-the-feed-orbit-285-17-dec-2026).
 - **Orbit changes in watched objects:** [Orbit changes in watched objects](#orbit-changes-in-watched-objects-orbit-24), [GEO changes wait for a confirming set](#geo-changes-wait-for-a-confirming-set-orbit-247-27-nov-2026), [GEO north-south episodes at their net size](#geo-north-south-episodes-at-their-net-size-orbit-260-4-dec-2026), [Intelsat's post-manoeuvre sets, kept for scoring](#intelsats-post-manoeuvre-sets-kept-for-scoring-orbit-276-10-dec-2026), [A stop not yet confirmed](#a-stop-not-yet-confirmed-orbit-278-10-dec-2026), [Old changes and old sets](#old-changes-and-old-sets-orbit-286-23-dec-2026), [Listed changes that were withdrawn or re-dated](#listed-changes-that-were-withdrawn-or-re-dated-orbit-288-23-dec-2026).
 - **The GEO belt:** [The GEO region](#the-geo-region-16-nov-2026-step-2-of-geo-move-planmd), [GEO callouts](#geo-callouts-17-nov-2026-step-3-of-geo-move-planmd), [The GEO page](#the-geo-page-18-nov-2026-step-4-of-geo-move-planmd), [What a GEO change did, notable changes and other names](#what-a-geo-change-did-notable-changes-and-other-names-orbit-226-23-nov-2026-ideas249-250-251), [GEO relocation tracker](#geo-relocation-tracker-orbit-227-25-nov-2026-ideas248-calibrated-by-ideas256), [GEO movers: chart, summary and phone tables](#geo-movers-chart-summary-and-phone-tables-orbit-228-24-nov-2026-ideas321), [GEO movers: terms in place, open stop history, last 24 hours](#geo-movers-terms-in-place-open-stop-history-last-24-hours-orbit-229-24-nov-2026-ideas322), [GEO movers: what a stale card keeps, set cadence, C7 beside a mover](#geo-movers-what-a-stale-card-keeps-set-cadence-c7-beside-a-mover-orbit-263-8-dec-2026-ideas248), [GEO relocation feed items](#geo-relocation-feed-items-orbit-230-24-nov-2026-ideas323), [GEO slot search and who held a slot](#geo-slot-search-and-who-held-a-slot-orbit-231-25-nov-2026-ideas366), [GEO uploads never lose what the releases hold](#geo-uploads-never-lose-what-the-releases-hold-orbit-236-26-nov-2026), [GEO two-set rule](#geo-two-set-rule-orbit-238-26-nov-2026-ideas252), [Gaps in public element sets](#gaps-in-public-element-sets-orbit-240-27-nov-2026), [The GEO role list: claim and status](#the-geo-role-list-claim-and-status-orbit-245-27-nov-2026), [The GEO role list: sources that were opened](#the-geo-role-list-sources-that-were-opened-orbit-248-27-nov-2026), [The GEO page's notes and the Footprints cases fold](#the-geo-pages-notes-and-the-footprints-cases-fold-orbit-269-9-dec-2026), [The GEO page's tables open in a window](#the-geo-pages-tables-open-in-a-window-orbit-273-10-dec-2026), [The Belt board and the no-recent-set list fold by part](#the-belt-board-and-the-no-recent-set-list-fold-by-part-orbit-275-10-dec-2026).
-- **Satellites, names and constellations:** [Object pages](#object-pages-orbit-220-18-nov-2026), [The satellite map's data](#the-satellite-maps-data-orbit-223-20-nov-2026-ideas71-map-design-approved), [Rocket bodies and debris on the map](#rocket-bodies-and-debris-on-the-map-orbit-251-27-nov-2026), [The satellite map](#the-satellite-map-orbit-224-20-nov-2026-ideas71), [The satellite map's added options](#the-satellite-maps-added-options-orbit-237-26-nov-2026-ideas138), [Current and former names](#current-and-former-names-orbit-233-26-nov-2026-ideas376), [The current declared name beside the catalogue name](#the-current-declared-name-beside-the-catalogue-name-orbit-234-26-nov-2026-ideas379), [Name swaps from the alias file, Prowler, and "PAYLOAD x" placeholders](#name-swaps-from-the-alias-file-prowler-and-payload-x-placeholders-orbit-235-26-nov-2026), [Names registered with the United Nations](#names-registered-with-the-united-nations-orbit-250-27-nov-2026), [Sun-synchronous orbits](#sun-synchronous-orbits-orbit-279-10-dec-2026), [Sun-synchronous upkeep status](#sun-synchronous-upkeep-status-orbit-281-11-dec-2026), [Constellation counts](#constellation-counts-orbit-292-24-dec-2026), [Imaging: last acquired and Landsat next due](#imaging-last-acquired-and-landsat-next-due-orbit-252-27-nov-2026), [Whose catalog number it is, and empty replies](#whose-catalog-number-it-is-and-empty-replies-orbit-294-24-dec-2026).
+- **Satellites, names and constellations:** [Object pages](#object-pages-orbit-220-18-nov-2026), [The satellite map's data](#the-satellite-maps-data-orbit-223-20-nov-2026-ideas71-map-design-approved), [Rocket bodies and debris on the map](#rocket-bodies-and-debris-on-the-map-orbit-251-27-nov-2026), [The satellite map](#the-satellite-map-orbit-224-20-nov-2026-ideas71), [The satellite map's added options](#the-satellite-maps-added-options-orbit-237-26-nov-2026-ideas138), [Current and former names](#current-and-former-names-orbit-233-26-nov-2026-ideas376), [The current declared name beside the catalogue name](#the-current-declared-name-beside-the-catalogue-name-orbit-234-26-nov-2026-ideas379), [Name swaps from the alias file, Prowler, and "PAYLOAD x" placeholders](#name-swaps-from-the-alias-file-prowler-and-payload-x-placeholders-orbit-235-26-nov-2026), [Names registered with the United Nations](#names-registered-with-the-united-nations-orbit-250-27-nov-2026), [Sun-synchronous orbits](#sun-synchronous-orbits-orbit-279-10-dec-2026), [Sun-synchronous upkeep status](#sun-synchronous-upkeep-status-orbit-281-11-dec-2026), [Constellation counts](#constellation-counts-orbit-292-24-dec-2026), [Navigation satellite health](#navigation-satellite-health-orbit-296-24-dec-2026), [Imaging: last acquired and Landsat next due](#imaging-last-acquired-and-landsat-next-due-orbit-252-27-nov-2026), [Whose catalog number it is, and empty replies](#whose-catalog-number-it-is-and-empty-replies-orbit-294-24-dec-2026).
 - **Counts against normal:** [Baselines from GCAT's history](#baselines-from-gcats-history-orbit-28), [Anomalies against GCAT's history](#anomalies-against-gcats-history-orbit-249-27-nov-2026).
 - **ASAT tests and close approaches:** [Anti-satellite test history](#anti-satellite-test-history-orbit-23), [Rendezvous and proximity operations](#rendezvous-and-proximity-operations-orbit-27).
 - **Space weather:** [The space environment beside the records](#the-space-environment-beside-the-records-orbit-282-11-dec-2026), [Whose reading it is: satellites, Ap and the older Kp](#whose-reading-it-is-satellites-ap-and-the-older-kp-orbit-283-16-dec-2026), [The storm mark and the launch's Kp in the feed](#the-storm-mark-and-the-launchs-kp-in-the-feed-orbit-284-16-dec-2026).
@@ -44,6 +44,7 @@ The sections below stand in the order they were written. This list groups them; 
 | `decay` (`orbit-2.13`) | Space-Track.org TIP messages (USSPACECOM, 18th Space Defense Squadron), class `tip` | The newest reentry prediction for each object messaged in the last 5 days: predicted time, window, the object's place at that time, next report |
 | `rpo` (`orbit-2.7`, matching `orbit-2.16`) | Secure World Foundation, "History of Robotic Rendezvous and Proximity Operations in Space" sheet (same report, CC BY-NC 4.0), CSV export of three data tabs and the About tab | Every rendezvous and proximity operation SWF lists (Commercial/Civil, Military/Intelligence, Planned), in SWF's words, with Orbit's reading of each date and GCAT matches |
 | `swx` (`orbit-2.82`) | Noisefloor, the suite's spectrum program: its published space weather file, contract `nf-swx/1` (the values are NOAA Space Weather Prediction Center's) | Kp, Ap and F10.7 into a stored history, the reading as it stands, GOES particle flux; storm windows and the storm mark on low-orbit changes (on the pages; in the feed's items from `orbit-2.84`) |
+| `navhealth` (`orbit-2.96`) | International GNSS Service (IGS): the merged broadcast file of all systems, one a day, from its data centre at ESA's GSSC; and IGS's satellite metadata file | Each navigation satellite's messages and health flags for the day, with its catalog number, and what changed from the day before |
 
 GCAT republishes about once a day, at no fixed time (file headers seen 13 Nov 2026 00:21 UTC and 15 Nov 10:18
 UTC), so a run reads it within six hours of an update. A run asks each file's Last-Modified date first and downloads
@@ -2152,3 +2153,44 @@ Tests: `tests/test_windows.py`, `tests/test_satmap.py`.
 7. **Sitemap.** `/sitemap.xml` names every page but the object page, which shows nothing without a catalog number.
 
 Tests: `tests/test_dataindex.py`, `tests/test_contracts.py`, `tests/test_topics.py`.
+
+## Navigation satellite health (`orbit-2.96`, 24 Dec 2026)
+Which GPS, GLONASS, Galileo, BeiDou, QZSS and NavIC satellites were broadcasting each day, and which their operators flagged unhealthy.
+A navigation satellite sends a health field in its own message. **The flag is the operator's statement. It gives no reason, and it does not
+measure interference:** a satellite can read healthy while its signals are jammed on the ground.
+1. **Sources.** IGS's merged file of a UTC day's broadcast messages (`BRDC00IGS`, RINEX 3.04, about 1.3 MB), read once, by FTP, from its data
+   centre at ESA's GSSC; and IGS's satellite metadata, asked for at most once a UTC day and downloaded only when changed. The daily file was
+   on the server at about 20:00 UTC the next day, so a day is asked for from 18:00 UTC the day after it ends. A day not held is asked for
+   again for 14 days, two files a run at most. A file with fewer than 90 satellites, or with no message in the day's last two
+   hours, is not whole yet and is left for a later run.
+2. **Messages.** Those whose reference time falls inside the day; the file also holds the edges of the days beside it. One reference time
+   is one message, so Galileo's two message types of one time count once.
+3. **Health bits.** Places from RINEX 3.04, meanings from the interface documents.
+   - GPS (IS-GPS-200N, 20.3.3.3.1.4): six bits. The first says "some or all LNAV data are bad", the other five are a code whose 0 is "All
+     Signals OK". Flagged: any value but 0.
+   - GLONASS: one bit, 1 is unhealthy.
+   - Galileo (OS SIS ICD 2.2, tables 81 and 84): per signal, 0 "Signal OK", 1 "Signal out of service", 2 "Signal in Extended Operations Mode",
+     3 "Signal Component currently in Test". E5a is read from F/NAV messages, E1 and E5b from I/NAV. Flagged: 1 or 3 on any signal.
+     Value 2 and the validity bit ("Working without guarantee") stay in the raw value and do not flag.
+   - BeiDou: `SatH1`, 1 is unhealthy. BeiDou-3's newer messages have further health fields that this file does not carry.
+   - NavIC: 1 is S, 2 is L5, 3 both. Flagged: any value but 0.
+   - QZSS: raw values only. The field has a bit per signal, and satellites their operator lists as in service send 1 or 16. The document
+     that defines the bits has not been read, so nothing is called healthy or unhealthy.
+   - SBAS is left out: its field is a mask of several statements.
+4. **Judging a day.** `share` is flagged messages over messages, not time. Under 4 messages a satellite is listed and not judged (BeiDou's C56
+   and C58 sent one each on two of the 14 test days). A satellite missing from the file is listed as such: IGS's stations did not
+   log it, which does not show it was off.
+5. **Which satellite.** IGS's metadata gives the holder of each broadcast number (PRN) at the end of the day, with its catalog number.
+   IGS dates changes after the event, so a day keeps the holder IGS listed when the day was read.
+6. **Changes**, against the newest of the three days before on which the satellite had enough messages: `flagged` (some message flagged, none before), `returned` (none
+   flagged, some before) and `reassigned` (the number went to another satellite). GLONASS satellites often switch many times in a day or
+   on days running; they count as flagged throughout. `run` is the number of days in a row with a flag, `at_least` when it
+   reaches a day that is not held.
+7. **Feed.** One off-map item per change of the newest two days, `orbit:navhealth:<prn>:<change>:<day>`, OR-PIR-5, linked to the object's page:
+   `flagged` is standard, the others background. More than six of a kind in one system on one day make one item. In the 14 test
+   days there were 20 changes, none in GPS or Galileo.
+8. **Check.** One day against the operators' own tables: `docs/validation/navigation-health.md`.
+9. **Where.** `/data/navhealth.json` (`orbit-navhealth/1`), a file per day kept for good at `/data/navhealth/YYYY-MM-DD.json`
+   (`orbit-navhealth-day/1`), the snapshot's `navhealth`, and the Constellations page.
+
+Tests: `tests/test_navhealth.py`.

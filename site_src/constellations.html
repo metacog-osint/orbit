@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Constellations · Orbit · The Intelligence Company</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23142235'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' fill='none' stroke='%23e3a83b' stroke-width='2.5' transform='rotate(-25 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e3a83b'/%3E%3C/svg%3E">
-<meta name="description" content="Satellites in operational orbit, raising, retiring and failed in Starlink, OneWeb, Kuiper, Guowang, Qianfan and other communications constellations, with changes over 1, 7 and 30 days, from GCAT.">
+<meta name="description" content="Satellites in operational orbit, raising, retiring and failed in Starlink, OneWeb, Kuiper, Guowang, Qianfan and other communications constellations, with changes over 1, 7 and 30 days, from GCAT; and which GPS, GLONASS, Galileo, BeiDou, QZSS and NavIC satellites were flagged unhealthy each day.">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tic-time.css">
 <link rel="stylesheet" href="tic-nav.css">
@@ -49,6 +49,7 @@
     <p class="lede">How many satellites of each large communications constellation are in their operational orbit, on the way
       up, coming down or failed. These are one analyst's calls, made from each satellite's orbit for the GCAT catalog. They are
       not an operator's statement of service. <span id="cn-asof" class="muted"></span></p>
+    <p class="small">Below them: <a href="#navigation-health">navigation satellites and the health flags they broadcast</a>.</p>
   </section>
 
   <section class="card" id="constellation-counts" aria-labelledby="cn-now-h">
@@ -85,11 +86,43 @@
     <p class="small muted">GCAT's <a href="https://planet4589.org/space/gcat/web/intro/type.html">definitions</a>.
       <a href="data/constellations.json">Data file</a>, with the last 40 days' counts.</p>
   </section>
+
+  <section class="card" id="navigation-health" aria-labelledby="nh-h">
+    <div class="card-head">
+      <h2 id="nh-h">Navigation satellites: health as broadcast</h2>
+      <p class="muted open">Each navigation satellite sends its operator's health flag in its own signal. This is what they sent on
+        <span id="nh-day">the newest day read</span>. The flag gives no reason and does not measure interference: a satellite can
+        read healthy while its signals are jammed on the ground.</p>
+      <details class="how small">
+        <summary>How to read this</summary>
+        <p class="muted">Orbit reads one file a day in which the International GNSS Service (IGS) merges the messages its stations
+          received. "All day" means every message of the day carried the flag; "in part" means some did. "Few
+          messages" counts satellites with under four, which are not judged. "No message" names those IGS lists that are in none of the
+          day's messages; they may still have been on the air. QZSS sends a value for each signal, and Orbit has
+          not read the document that defines them, so its values are given as sent.</p>
+      </details>
+    </div>
+    <div class="tbl-wrap" id="nh-systems"></div>
+    <h3>Flagged unhealthy</h3>
+    <div class="tbl-wrap" id="nh-flagged"></div>
+    <h3>What changed, last 14 days</h3>
+    <div class="tbl-wrap" id="nh-changes"></div>
+    <details class="how small">
+      <summary>QZSS values, satellites with few messages, and limits</summary>
+      <div class="tbl-wrap" id="nh-raw"></div>
+      <p class="muted" id="nh-few"></p>
+      <ul class="muted" id="nh-limits"></ul>
+    </details>
+    <p class="small muted">Data files: <a href="data/navhealth.json">newest day and changes</a>, and
+      <a id="nh-file" href="data/navhealth.json">every satellite of the day</a>. Each day's file is kept.
+      Source: International GNSS Service and its contributing organizations, from its data centre at ESA's GNSS Science Support Centre.</p>
+  </section>
 </main>
 
 <footer class="wrap foot small muted">
   <p>Orbit, The Intelligence Company. Data from GCAT (J. McDowell,
     <a href="https://planet4589.org/space/gcat">planet4589.org/space/gcat</a>), CC BY 4.0; the counts by constellation are Orbit's.
+    Navigation messages: International GNSS Service (IGS).
     Publicly available information only. <a href="https://theintelligence.company/tradecraft/">Tradecraft</a>.</p>
 </footer>
 <script src="constellations.js"></script>
