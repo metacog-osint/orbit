@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.92`, 24 Dec 2026)
+# Orbit method (`orbit-2.93`, 24 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -2084,3 +2084,19 @@ the catalog lane already downloads. No new request.
    the Constellations page, and one off-map feed item, `orbit:constellations:communications` (standard, OR-EEI-7).
 
 Tests: `tests/test_constellations.py`.
+
+## Data index and field contracts (`orbit-2.93`, 24 Dec 2026)
+`/data/index.json` (`orbit-index/1`, its schema at `/data/index.schema.json`) lists every file Orbit publishes on the site and on GitHub releases.
+1. **Written by hand**, in `doctrine/datasets.json`: address, meaning, fields with units, licence, credit, how often the file is written, and
+   what it cannot see.
+2. **Measured at every site update** by `orbit/dataindex.py`: number of files, the newest with its size and time, first and last day, days
+   missing. `newest.data_time` is the time the file itself gives for its data. The entry format is that of Noisefloor's data catalog.
+3. **Nothing left out.** A file the build writes with no entry fails `tools/orbit.py check`. A file from a later step or on a release is named
+   in `uncatalogued`, and the run warns.
+4. **Fields other programs read** (`stable_fields` in the index, `held` in the register) keep their names and types.
+   `tests/test_contracts.py` writes each file from the fixtures with the code that publishes it and checks every one. The update run
+   checks the real files too, and warns.
+5. **What it can't see.** When GitHub's release list cannot be read, release counts are null and `releases.state` says so. A field deeper than an
+   entry describes can change with no failure unless it is held.
+
+Tests: `tests/test_dataindex.py`, `tests/test_contracts.py`.

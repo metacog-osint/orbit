@@ -29,4 +29,5 @@ jobs:
           mkdir -p data
           cp site/data/snapshot.json data/snapshot.json
           python tools/orbit.py build
+          python tools/orbit.py data-index --no-releases
           python tools/orbit.py check
