@@ -221,6 +221,7 @@ class Health(unittest.TestCase):
         h = feed.source_health({"generated_at": self.NOW, "lanes": lanes, "maneuvers": read, "payload_sets": read, "sats": read,
                                 "imaging": read, "intelsat_pm": read, "decay": read, "counterspace": {"updated": "2026-02-17"},
                                 "rpo": {"updated": "2026-02-17"}, "swx": {"generated": "2026-12-23T16:51:09Z"},
+                                "nspoc": {"latest": {"published": "2026-12-17T15:25:14.000+00:00"}},
                                 "navhealth": {"day": "2026-12-22", "metadata": {"last_modified": "Fri, 11 Dec 2026 14:40:00 GMT"}},
                                 "navburns": {"source": {"last_modified": "Sun, 27 Dec 2026 10:34:23 GMT"}}})
         self.assertEqual(set(h), set(feed.SOURCE_LANES))
