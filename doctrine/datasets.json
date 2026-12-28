@@ -18,7 +18,8 @@
   "footprints": "Each case names its sources and their terms; element sets from CelesTrak",
   "igs": "IGS terms of use, 5 August 2020: open, without restriction on use, with attribution to IGS and its contributing organizations",
   "code": "No licence names the source file. The University of Bern allows quoting with credit, for non-commercial use; Orbit gives satellites and times, not the file",
-  "noaa": "US government work, no copyright (17 U.S.C. 105). Read from NOAA's notices by Orbit; not a NOAA product"
+  "noaa": "US government work, no copyright (17 U.S.C. 105). Read from NOAA's notices by Orbit; not a NOAA product",
+  "navscore": "Manoeuvre times: quoted from CODE's list with credit, for non-commercial use. Changes from element sets: basic SSA data under USSPACECOM's blanket approval, with citation. Not for operational use"
  },
  "credits": {
   "tic": "Orbit, The Intelligence Company (orbit.theintelligence.company)",
@@ -41,7 +42,8 @@
   "roles": "Orbit, The Intelligence Company, with the sources named in each entry",
   "igs": "Broadcast messages and satellite metadata: International GNSS Service (IGS) and its contributing organizations; daily file from the IGS data centre at ESA's GNSS Science Support Centre",
   "code": "Manoeuvre times: Center for Orbit Determination in Europe (CODE), Astronomical Institute, University of Bern, yearly satellite problem file. Satellite numbers: International GNSS Service (IGS) and its contributing organizations",
-  "noaa": "Notices: NOAA, Office of Satellite and Product Operations. The reading of each notice is Orbit's, not NOAA's"
+  "noaa": "Notices: NOAA, Office of Satellite and Product Operations. The reading of each notice is Orbit's, not NOAA's",
+  "navscore": "Manoeuvre times: Center for Orbit Determination in Europe (CODE), Astronomical Institute, University of Bern. Satellite numbers: International GNSS Service (IGS) and its contributing organizations. Element sets: Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense Squadron, redistributed under USSPACECOM's blanket approval for basic SSA data, in part through CelesTrak. Orbit-change analysis: The Intelligence Company, not reviewed or endorsed by USSPACECOM. Not for operational use."
  },
  "not_listed": [
   {"where": "site:/data/cesium.json", "why": "Setting for the globe's imagery, not data"}
@@ -601,6 +603,33 @@
     {"name": "link", "type": "string", "unit": null, "what": "NOAA's list of notices", "optional": true},
     {"name": "announced", "type": "list", "unit": null, "what": "Latest manoeuvre first. Each: id, url, title, issued, satellite, norad, orbit, kind, days, window (from, to; null when not stated or contradicted), burns (from, to; the burn time as stated), size (dv_ms in m/s, or sma_m, the change of the semi-major axis in m, added over the burns), contradicts_itself, after_the_fact (posted after the manoeuvre), and when they apply changed, replaced_by", "optional": true},
     {"name": "unread", "type": "list", "unit": null, "what": "Notices that could not be read at the last reading: id, url, title, issued", "optional": true}
+    ]
+   },
+   {
+   "id": "nav-maneuver-score",
+   "title": "Orbit's change detector against CODE's manoeuvre list",
+   "group": "checks",
+   "status": "live",
+   "meaning": "One run of Orbit's change detector on public element sets of navigation satellites to 28 December 2026, compared with the manoeuvres CODE lists for them. Each manoeuvre is given with whether it could be tested and whether it was found, and each listed change that matches none.",
+   "cannot_see": "No rate: under 10 manoeuvres could be tested in either kind of orbit. An unmatched change may still be a real manoeuvre, because CODE does not say its list is complete. CODE lists no Galileo or geostationary manoeuvre, so finding those is not tested.",
+   "path": "/nav-maneuver-score.json",
+   "format": "JSON",
+   "schema_id": "orbit-nav-score/1",
+   "cadence": "fixed",
+   "rhythm": "Written when the test is run again.",
+   "licence": "navscore",
+   "credit": "navscore",
+   "sources": ["code-aiub-crx", "igs-satellite-metadata", "celestrak-gp-active", "space-track"],
+   "doc": "docs/validation/navigation-maneuvers.md",
+   "fields": [
+    {"name": "schema", "type": "string", "unit": null, "what": "Name and version of this file's format"},
+    {"name": "until", "type": "string", "unit": null, "what": "The last UTC day of element sets in the test"},
+    {"name": "list_last_modified", "type": "string", "unit": null, "what": "When CODE last changed the file its list was read from, as CODE's server gives it"},
+    {"name": "note", "type": "string", "unit": null, "what": "What testable and found mean"},
+    {"name": "limits", "type": "list", "unit": null, "what": "What the test cannot say"},
+    {"name": "attribution", "type": "string", "unit": null, "what": "Credit line"},
+    {"name": "rule", "type": "object", "unit": null, "what": "The test's and the detector's settings"},
+    {"name": "groups", "type": "object", "unit": null, "what": "medium and inclined-synchronous, each with name, satellites, systems, first_set, sets, satellite_days, testable, found, missed, found_72h, found_share (null under 10 testable), unmatched_count, unmatched_satellites, maneuvers (each: at, prn, norad, name, testable, why_not, found, found_72h, changes, near_share) and unmatched (each: from, to, dv_ms, dominant, da_km, z)"}
    ]
   },
   {

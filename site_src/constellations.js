@@ -215,6 +215,24 @@
     s.appendChild(link); s.appendChild(document.createTextNode(", after the planned time"));
     return s;
   }
+  /* Orbit's detector against CODE's list (orbit-2.104): nav-maneuver-score.json, written by tools/nav_burn_score.py. */
+  function drawScore(d) {
+    var g = Object.keys(d.groups).map(function (k) { return d.groups[k]; });
+    function row(what, of) { return [what].concat(g.map(of)); }
+    $("ns-count").textContent = "The test covers public element sets up to " + day(d.until) + " " + d.until.slice(0, 4) +
+      ". A manoeuvre can be tested when enough element sets lie around it.";
+    $("ns-table").appendChild(table(["Count"].concat(g.map(function (b) { return b.name; })), [
+      row("First element set", function (b) { return day(b.first_set.slice(0, 10)); }),
+      row("Satellites", function (b) { return b.satellites; }),
+      row("Manoeuvres CODE lists in the period", function (b) { return b.maneuvers.length; }),
+      row("Of those, testable", function (b) { return b.testable; }),
+      row("Testable and found within " + d.rule.tolerance_h + " hours", function (b) { return b.found; }),
+      row("Testable and found within " + d.rule.wide_h + " hours", function (b) { return b.found_72h; }),
+      row("Changes Orbit lists that match no manoeuvre", function (b) { return b.unmatched_count; }),
+      row("Satellites with such a change", function (b) { return b.unmatched_satellites; })
+    ]));
+    d.limits.forEach(function (x) { $("ns-limits").appendChild(el("li", "", x)); });
+  }
   if (T && T.mountSettings) T.mountSettings($("time-settings"));
   if (T && T.onChange) T.onChange(function () { draw(); drawNav(); drawBurns(); drawPlans(); });
   function json(r) {
@@ -229,6 +247,9 @@
   });
   fetch("data/planned-maneuvers.json", { cache: "no-cache" }).then(json).then(function (d) { plans = d; drawPlans(); }).catch(function () {
     $("pm-list").textContent = "The file of announced manoeuvres is not on the site yet.";
+  });
+  fetch("nav-maneuver-score.json", { cache: "no-cache" }).then(json).then(drawScore).catch(function () {
+    $("ns-table").textContent = "The test's file could not be read.";
   });
   fetch("data/constellations.json", { cache: "no-cache" }).then(json).then(function (d) { doc = d; draw(); }).catch(function () {
     $("cn-now").textContent = "The constellation file is not on the site yet.";
