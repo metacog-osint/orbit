@@ -361,6 +361,28 @@
       "independence_group": "code-aiub",
       "commercial_ok": false,
       "note": "Read by orbit/navburns.py (lane `navburns`) at most once a UTC day, in memory, with If-None-Match, so an unchanged file is not sent again. The server's robots.txt does not disallow the path and no request limit was found stated. CODE is one of the analysis centres of the International GNSS Service. A mark means CODE treats the satellite's orbit as broken at that time; CODE finds it from its own processing or an operator's notice, and the file does not say which. Grade is Orbit's call."
+    },
+    {
+      "id": "ids-doris-maneuvers",
+      "name": "International DORIS Service (IDS): manoeuvre history files of the satellites that carry a DORIS receiver (start, end, duration and velocity change of each burn)",
+      "url": "https://ids-doris.org/documents/BC/satellites/",
+      "licence": "No licence names these files. The site's citation page (https://ids-doris.org/citation.html, read 28 Dec 2026): 'It is important that you acknowledge the IDS in your papers and presentations that rely on DORIS data and results.' Its legal notice page (https://ids-doris.org/legal-notice.html, read 28 Dec 2026) holds only the words 'To be added'. The footer of every page: 'Copyright © 1999-2026 CNES - CLS . All Rights Reserved.' So Orbit stores and publishes no copy of a file: it publishes scores, and the satellite, time and size of single burns as facts, credited and linked.",
+      "use": "ingest",
+      "grade": "A2",
+      "independence_group": "ids-doris",
+      "commercial_ok": false,
+      "note": "Times are TAI, 37 seconds ahead of UTC since 1 January 2017. Citation asked for: Willis et al. 2015, The International DORIS Service (IDS), recent developments in preparation for ITRF2013, DOI 10.1007/1345_2015_164. The site's robots.txt does not disallow the path and no request limit was found stated. Grade is Orbit's call."
+    },
+    {
+      "id": "noaa-ospo-messages",
+      "name": "NOAA, Office of Satellite and Product Operations: satellite alert messages, among them notices of planned manoeuvres",
+      "url": "https://www.ospo.noaa.gov/operations/messages.html",
+      "licence": "No statement on the office's own site; its 'Disclaimer' link leads to NOAA's page on external links (https://www.noaa.gov/disclaimer, read 28 Dec 2026). The notices are written by a US federal office, and 'Copyright protection under this title is not available for any work of the United States Government' (17 U.S.C. 105). NOAA's National Weather Service says of its own pages that they 'are in the public domain, unless specifically noted otherwise' and must not be modified 'and then presented as official government material' (https://www.weather.gov/disclaimer, read 28 Dec 2026). Orbit publishes the satellite, window and purpose from each notice, credited and linked to the notice, as its own reading and not as a NOAA product.",
+      "use": "ingest",
+      "grade": "A2",
+      "independence_group": "noaa-ospo",
+      "commercial_ok": true,
+      "note": "The site's robots.txt disallows nothing and no request limit was found stated. A notice says what is planned; it does not say the manoeuvre was flown. Some notices pass on another operator's plan. Grade is Orbit's call."
     }
   ]
 }
