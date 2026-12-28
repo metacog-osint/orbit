@@ -1280,6 +1280,37 @@
    ]
   },
   {
+   "id": "geo-belt-moves",
+   "title": "Moves across the whole GEO belt",
+   "group": "geo",
+   "status": "live",
+   "meaning": "Every payload near the belt whose average height changed by 8 km or more in the last 30 days and stayed changed, one entry each: what the element sets show, each step, its newest position and its track. Satellites the GEO tracker follows are included without a step.",
+   "cannot_see": "Changes under about 0.3 m/s along the track, changes of tilt or shape alone, and a step in the newest set. About 2 rocket bodies or pieces of debris in 1,000 pass the same rule in 30 days, so an entry can be an error in the element sets.",
+   "path": "/data/geo/belt-moves.json",
+   "format": "JSON",
+   "time_field": "at_utc",
+   "cadence": "site update",
+   "rhythm": "Written at every site update: about 00:55, 06:55, 12:55 and 18:55 UTC, and after a code change. GitHub can start a run late.",
+   "licence": "spacetrack",
+   "credit": "maneuver",
+   "sources": ["space-track"],
+   "doc": "doctrine/method.md",
+   "fields": [
+    {"name": "schema", "type": "string", "unit": null, "what": "Format of the file", "optional": true},
+    {"name": "at_utc", "type": "datetime", "unit": "UTC", "what": "When it was worked out", "optional": true},
+    {"name": "window_days", "type": "integer", "unit": "days", "what": "How far back a step counts", "optional": true},
+    {"name": "payloads", "type": "integer", "unit": "objects", "what": "Payloads near the belt that were read", "optional": true},
+    {"name": "too_few_sets", "type": "integer", "unit": "objects", "what": "Of those, with under 6 element sets, so not judged", "optional": true},
+    {"name": "groups", "type": "list", "unit": null, "what": "The groups in order: key, title, what, count", "optional": true},
+    {"name": "rule", "type": "object", "unit": null, "what": "Limits used", "optional": true},
+    {"name": "limits", "type": "list", "unit": null, "what": "What the list can't see", "optional": true},
+    {"name": "track_cols", "type": "list", "unit": null, "what": "Columns of each entry's track", "optional": true},
+    {"name": "satellites", "type": "list", "unit": null, "what": "Each: id, norad, name, owner, cc, role, role_only, group, changed_at, confirmed_at, new, text (times in double square brackets), newest, steps, tilt, statement, track", "optional": true},
+    {"name": "attribution", "type": "string", "unit": null, "what": "Credit line", "optional": true},
+    {"name": "error", "type": "string", "unit": null, "what": "Set when it was not worked out", "optional": true}
+   ]
+  },
+  {
    "id": "geo-callouts",
    "title": "GEO callouts",
    "group": "geo",
@@ -2298,6 +2329,26 @@
     {"name": "claims", "type": "object", "unit": null, "what": "declared or attributed, in words"},
     {"name": "statuses", "type": "object", "unit": null, "what": "The statuses in words"},
     {"name": "objects", "type": "list", "unit": null, "what": "Each: id (catalog number), name, role, claim, basis, status, status_date, sources"}
+   ]
+  },
+  {
+   "id": "geo-statements",
+   "title": "What operators have said about belt satellites",
+   "group": "reference",
+   "status": "live",
+   "meaning": "Public statements by an operator or a government agency about a satellite near the geostationary belt, such as a notice that it has left service, each with its publisher, date and link. The Orbit changes page shows one beside the orbit data.",
+   "cannot_see": "Written by hand for the few satellites someone has checked. No entry says nothing about whether a statement exists, and an entry never gives the cause of an orbit change.",
+   "path": "/geo_statements.json",
+   "format": "JSON",
+   "cadence": "fixed",
+   "rhythm": "Written by hand when an entry changes.",
+   "licence": "orbit",
+   "credit": "roles",
+   "sources": [],
+   "doc": "doctrine/method.md",
+   "fields": [
+    {"name": "about", "type": "string", "unit": null, "what": "What the list is"},
+    {"name": "objects", "type": "object", "unit": null, "what": "By catalog number, each: retired, publisher, date, read, language, says, url"}
    ]
   },
   {

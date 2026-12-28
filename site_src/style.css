@@ -486,3 +486,43 @@ table.folded tr.more { display: none; }
   border: 1px solid var(--border); border-radius: 4px; font-size: 0.78rem; pointer-events: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
 .oh-table { margin: 8px 0; }
 .oh-table td { font-variant-numeric: tabular-nums; }
+
+/* Orbit changes page (orbit-2.108): one row per satellite, with its chart and its steps under it */
+.bm-group { margin: 0 0 28px; }
+.bm-group:last-child { margin-bottom: 0; }
+.bm-group h3 { margin: 0; font-size: 1.1rem; }
+.bm-group h3 .muted { font-weight: 400; }
+.bm-group > p { margin: 2px 0 10px; max-width: 760px; font-size: 0.95rem; }
+.bm-list { border: 1px solid var(--border); border-radius: 6px; }
+.bm-row + .bm-row { border-top: 1px solid var(--border); }
+.bm-row > summary { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr) minmax(0, 270px); gap: 8px 24px; align-items: start;
+  padding: 14px 18px 14px 40px; cursor: pointer; list-style: none; position: relative; }
+.bm-row > summary::-webkit-details-marker { display: none; }
+.bm-row > summary::before { content: ""; position: absolute; left: 18px; top: 22px; width: 8px; height: 8px; border-right: 2px solid var(--link);
+  border-bottom: 2px solid var(--link); transform: rotate(-45deg); }
+.bm-row[open] > summary::before { transform: rotate(45deg); }
+.bm-row > summary:hover { background: var(--bg); }
+.bm-row > summary:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.bm-who { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+.bm-name { font-weight: 600; }
+.bm-new { font-size: 0.8rem; font-weight: 600; color: var(--warn); border: 1px solid var(--warn); border-radius: 4px; padding: 0 7px; }
+.bm-now > span { display: block; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.bm-more { padding: 2px 18px 18px 40px; }
+.bm-more > p { max-width: 800px; }
+.bm-two { display: flex; flex-wrap: wrap; gap: 20px 32px; align-items: flex-start; }
+.bm-two > p { flex: 1 1 280px; margin: 0; }
+.bm-fig { margin: 0; flex: 1 1 380px; min-width: 0; max-width: 560px; }
+.bm-steps { flex: 1 1 380px; min-width: 0; }
+.bm-steps td + td { white-space: nowrap; }
+.bm-chart { display: block; width: 100%; height: auto; margin-top: 6px; }
+.bm-chart text { font-size: 12px; fill: var(--muted); }
+.bm-grid { stroke: var(--border); stroke-width: 1; }
+.bm-zero { stroke: var(--muted); stroke-width: 1; }
+.bm-edge { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.bm-band { fill: var(--link); fill-opacity: 0.22; }
+.bm-line { fill: none; stroke: var(--link); stroke-width: 2; }
+#watched-fold > summary { margin-bottom: 8px; }
+@media (max-width: 760px) {
+  .bm-row > summary { grid-template-columns: minmax(0, 1fr); padding-right: 12px; }
+  .bm-more { padding: 2px 12px 16px 16px; }
+}

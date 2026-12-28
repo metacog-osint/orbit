@@ -15,10 +15,10 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
-from orbit import archive, constellations, feed, gcat, lead, maneuver, names, tip
+from orbit import archive, beltmoves, constellations, feed, gcat, lead, maneuver, names, tip
 
 SCHEMA = "orbit-brief/1"
-METHOD = "orbit-2.97"
+METHOD = "orbit-2.108"
 PERIODS = {"1d": 1, "7d": 7, "30d": 30}
 PERIOD_RULE = ("1 day is the 24 hours before `to`. 7 and 30 days are that many UTC dates, the date of `to` the last of them and "
                "so far incomplete: the same dates as the 30-day counts when GCAT's file was read that day.")
@@ -28,7 +28,8 @@ KINDS = ("breakup", "geo-move", "orbit-change", "correction", "launch", "neighbo
          "count")
 READING = {
     "breakup": "GCAT's record of an object that exploded or collided in orbit. GCAT dates some of them weeks late.",
-    "geo-move": "A satellite with a listed role on the GEO page drifting along the belt or newly stopped, by its public element sets. "
+    "geo-move": "A satellite that moved along or off the geostationary belt, by its public element sets: one with a listed role on the "
+                "GEO page that is drifting or newly stopped, or any payload whose height changed by 8 km or more and stayed changed. "
                 "No statement of where it is going or why.",
     "orbit-change": "A change in a watched object's published element sets. Not a confirmed manoeuvre, an intent or a warning.",
     "correction": "A listed orbit change that later element sets, or a changed rule, no longer support.",
@@ -348,6 +349,31 @@ class _Brief:
         if stale:
             self.gaps.append(f"No public element set for more than 3 days, so no position now: {_and(stale)}.")
 
+    def belt(self, moves, owners):
+        """Payloads that moved along or off the belt in the period (orbit-2.108), less those the tracker or the listed changes already
+        tell. A change is new by its own set or by the set that confirmed it."""
+        if self.past or not moves or "error" in moves:
+            self.gaps.append("Moves across the whole belt are not in this file: they are " + ("not rebuilt for a past date." if self.past
+                             else "worked out later in the run, or were not on this one."))
+            return
+        self.source("geo-belt", "Space-Track.org (USSPACECOM), analysed by Orbit", f"{SITE}/changes#moves", moves["attribution"], "maneuver",
+                    moves["at_utc"])
+        told = {(r.get("object") or {}).get("norad") for r in self.rows if r["kind"] in ("geo-move", "orbit-change")}
+        for e in moves["satellites"]:
+            if not e["id"] or e["norad"] in told or not (self.inside(e["changed_at"]) or self.inside(e["confirmed_at"])):
+                continue
+            new, said, cc = e["newest"], e.get("statement"), (owners or {}).get(e["norad"]) or feed.owner_country(e.get("owner"))
+            stale = e["group"] == "unseen"
+            text = f"{e['name']} ({country(cc, e.get('owner'))}): {beltmoves.plain(e['text'])}"
+            if said:
+                text += f" {said['publisher']} said on {day(said['date'])}: {said['says']}"
+            self.add(e["id"], "geo-move", {"status": "new"}, e["changed_at"], text,
+                     {"lon_deg": new["lon"], "drift_deg_day": new["drift"], "stopped": e["group"] == "arrived", "stale": stale, "group": e["group"],
+                      "low_km": new["low"], "high_km": new["high"], "newest_set_at": new["t"], "newest_set_age_h": new["age_h"]},
+                     feed.object_url(e["norad"]), "geo-belt", [cc],
+                     _regions([cc], lon=None if stale else new["lon"], when=f" on {day(new['t'])}"), {"norad": e["norad"], "name": e["name"]},
+                     as_of=new["t"])
+
     def neighbours(self):
         objs = self.neigh.get("objects") or {}
         for x in [] if self.past else self.snap.get("launches") or []:
@@ -449,8 +475,8 @@ class _Brief:
 
 
 def build(snap: dict, arc: dict | None, period: str, movers: dict | None = None, neigh: dict | None = None,
-          owners: dict | None = None, as_of: str | None = None) -> dict:
-    """One period's file. `movers` is the GEO tracker's output, `neigh` neighbours.json, `owners` {norad: ISO country};
+          owners: dict | None = None, as_of: str | None = None, moves: dict | None = None) -> dict:
+    """One period's file. `movers` is the GEO tracker's output, `neigh` neighbours.json, `owners` {norad: ISO country}, `moves` the whole belt's (orbit/beltmoves.py);
     `as_of` cuts it at an earlier time, for a back-test."""
     b = _Brief(snap, arc, period, movers, neigh, as_of)
     stamp = lead.gcat_stamp((snap.get("gcat_updated") or {}).get("satcat"))
@@ -468,6 +494,7 @@ def build(snap: dict, arc: dict | None, period: str, movers: dict | None = None,
     b.breakups()
     b.geo(owners)
     b.changes()
+    b.belt(moves, owners)
     b.launches()
     b.neighbours()
     b.reentries()
@@ -484,10 +511,10 @@ def build(snap: dict, arc: dict | None, period: str, movers: dict | None = None,
             "region_rule": REGION_RULE,
             "regions": {k: {"name": r["name"], "countries": r["countries"], "longitude": r["longitude"],
                             "rows": [x["id"] for x in rows if k in {g["region"] for g in x["regions"]}]} for k, r in REGIONS.items()},
-            "sources": {k: v for k, v in b.sources.items() if k in used or k != "geo-tracker"}, "gaps": b.gaps}
+            "sources": {k: v for k, v in b.sources.items() if k in used or k not in ("geo-tracker", "geo-belt")}, "gaps": b.gaps}
 
 
-def write(site: Path, movers: dict | None = None) -> list[str]:
+def write(site: Path, movers: dict | None = None, moves: dict | None = None) -> list[str]:
     """Write site/data/brief/{1d,7d,30d}.json from the files the build put in site/data. Run by the build, and again by
     tools/geo_page.py once the tracker's output is there."""
     data = Path(site) / "data"
@@ -507,7 +534,7 @@ def write(site: Path, movers: dict | None = None) -> list[str]:
     arc, neigh, out = read("archive.json"), read("neighbours.json"), []
     (data / "brief").mkdir(parents=True, exist_ok=True)
     for key in PERIODS:
-        doc = build(snap, arc, key, movers, neigh, owners)
+        doc = build(snap, arc, key, movers, neigh, owners, moves=moves)
         (data / "brief" / f"{key}.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
         out.append(f"data/brief/{key}.json")
     return out

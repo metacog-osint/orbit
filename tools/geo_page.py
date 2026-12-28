@@ -545,10 +545,13 @@ def build(release, site, now=None, snapshot=None, data_dir=None):
     mv = (doc["belt"] or {}).get("movers") if "error" not in (doc["belt"] or {}) else {"error": doc["belt"]["error"]}
     with open(os.path.join(out_dir, "movers.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(mv or {"error": "not built"}, f, separators=(",", ":"), ensure_ascii=False)
-    add_relocations(site, mv)
+    moves = belt_moves(objs, elsets, mv, now, owner_countries(site))
+    with open(os.path.join(out_dir, "belt-moves.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(moves, f, separators=(",", ":"), ensure_ascii=False)
+    add_relocations(site, mv, moves)
     doc["lead_line"] = add_lead(site, doc["set_gaps"], data_dir)
     try:
-        add_brief(site, mv)
+        add_brief(site, mv, moves)
     except Exception as e:  # noqa: BLE001: the build's own files stay, and they say the GEO moves are missing
         print(f"brief files: GEO moves not added: {e!r}")
     return doc
@@ -568,15 +571,47 @@ def add_history(release, site):
     return doc
 
 
-def add_brief(site, tracker):
-    """The brief files (orbit/brief.py, orbit-2.90) again, now with the tracker's GEO moves."""
+def owner_countries(site):
+    """GCAT's owner country by catalog number, where the site has it."""
+    try:
+        with open(os.path.join(site, "data", "sats.json"), encoding="utf-8") as f:
+            sats = json.load(f)
+        n, cc = sats["fields"].index("norad"), sats["fields"].index("cc")
+        return {int(r[n]): r[cc] for r in sats["rows"] if r[cc]}
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
+        print(f"GEO moves: no owner countries from sats.json ({type(e).__name__}); owner codes used")
+        return {}
+
+
+def belt_moves(objs, elsets, tracker, now, countries=None):
+    """Every satellite that moved along or off the belt in the last 30 days (orbit/beltmoves.py, orbit-2.108), for every payload in
+    the day file; {"error": ...} on a failure, so the rest of the build goes on."""
+    sys.path.insert(0, ROOT)                           # the orbit package before tools/orbit.py
+    from orbit import beltmoves
+    try:
+        with open(os.path.join(ROOT, "site_src", "geo_statements.json"), encoding="utf-8") as f:
+            said = json.load(f)["objects"]
+        follow = {m["norad"] for k in ("movers", "arrived") for m in (tracker or {}).get(k) or []}
+        payloads = [o for o in (dict(zip(OBJ_COLS, row)) for row in objs) if o["type"] == "PAYLOAD"]
+        doc = beltmoves.build(payloads, elsets, {k: v["role"] for k, v in roles().items()}, said, follow, now.replace(tzinfo=timezone.utc))
+        from orbit import feed
+        for e in doc["satellites"]:
+            e["cc"] = (countries or {}).get(e["norad"]) or feed.owner_country(e["owner"])
+        return doc
+    except Exception as e:  # noqa: BLE001: reported on the page and in the log
+        print(f"::warning::belt moves left out: {e!r}")
+        return {"error": f"{type(e).__name__}: {e}"}
+
+
+def add_brief(site, tracker, moves=None):
+    """The brief files (orbit/brief.py, orbit-2.90) again, now with the tracker's GEO moves and the belt's (orbit-2.108)."""
     sys.path.insert(0, ROOT)                           # the orbit package before tools/orbit.py
     from orbit import brief
-    return brief.write(site, tracker)
+    return brief.write(site, tracker, moves)
 
 
-def add_relocations(site, tracker):
-    """Put the relocation items (orbit-2.30, ideas#323) into the feed the build wrote; the check step lints it next."""
+def add_relocations(site, tracker, moves=None):
+    """Put the relocation items (orbit-2.30, ideas#323) and the belt moves (orbit-2.108) into the feed the build wrote; the check step lints it next."""
     path = os.path.join(site, "data", "feed.geojson")
     if not os.path.exists(path):
         return
@@ -584,15 +619,9 @@ def add_relocations(site, tracker):
     from orbit import feed
     with open(path, encoding="utf-8") as f:
         doc = json.load(f)
-    owners = {}                                        # GCAT's owner country by catalog number, where the site has it
-    try:
-        with open(os.path.join(site, "data", "sats.json"), encoding="utf-8") as f:
-            sats = json.load(f)
-        n, cc = sats["fields"].index("norad"), sats["fields"].index("cc")
-        owners = {int(r[n]): r[cc] for r in sats["rows"] if r[cc]}
-    except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
-        print(f"relocation items: no owner countries from sats.json ({type(e).__name__}); owner codes used")
+    owners = owner_countries(site)
     feed.merge_relocations(doc, tracker or {}, owners)
+    feed.merge_belt_moves(doc, moves or {}, owners)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
     from orbit import subscribe
