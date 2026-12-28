@@ -339,6 +339,17 @@
       "independence_group": "igs",
       "commercial_ok": true,
       "note": "Read by orbit/navhealth.py at most once a UTC day with If-None-Match and If-Modified-Since, so an unchanged file is not downloaded again. IGS corrects PRN dates after the event, so a reassignment is dated by the file."
+    },
+    {
+      "id": "code-aiub-crx",
+      "name": "Center for Orbit Determination in Europe (CODE), Astronomical Institute of the University of Bern: yearly satellite problem file (SAT_yyyy.CRX), satellites and times CODE marks for its GNSS processing, manoeuvres among them",
+      "url": "https://www.aiub.unibe.ch/download/BSWUSER54/CONFIG/",
+      "licence": "No licence names this file. CODE's guide to its public download area (https://www.aiub.unibe.ch/download/AIUB_AFTP.TXT, read 28 Dec 2026) places it among files 'to be used with the operational CODE products' and says 'The usage of the operational products is expected to be acknowledged by the following references'. The DOI records of those products say open access (10.48620/97773, read at DataCite 28 Dec 2026). The University of Bern's legal notice (https://www.unibe.ch/legal_notice/index_eng.html, read 28 Dec 2026) allows copying 'only for personal, academic and non-commercial use', says documents 'may not be reproduced or stored on other servers' without written consent, and 'expressly permits documents and websites to be quoted providing their source is cited correctly'. So Orbit stores and publishes no copy of the file: it keeps the satellite and the time of each manoeuvre, credited and linked.",
+      "use": "ingest",
+      "grade": "A2",
+      "independence_group": "code-aiub",
+      "commercial_ok": false,
+      "note": "Read by orbit/navburns.py (lane `navburns`) at most once a UTC day, in memory, with If-None-Match, so an unchanged file is not sent again. The server's robots.txt does not disallow the path and no request limit was found stated. CODE is one of the analysis centres of the International GNSS Service. A mark means CODE treats the satellite's orbit as broken at that time; CODE finds it from its own processing or an operator's notice, and the file does not say which. Grade is Orbit's call."
     }
   ]
 }

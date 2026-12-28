@@ -154,14 +154,34 @@
       return r.system + " " + r.prn + " (" + r.messages + ")"; }).join(", ") + "." : "";
     nav.limits.forEach(function (x) { $("nh-limits").appendChild(el("li", "", x)); });
   }
+  /* Navigation satellites' manoeuvres (orbit-2.101): data/nav-maneuvers.json (orbit/navburns.py). Times are CODE's own. */
+  var burns = null;
+  function drawBurns() {
+    if (!burns) return;
+    ["nm-count", "nm-list", "nm-limits"].forEach(function (id) { $(id).textContent = ""; });
+    if (!burns.read_at) { $("nm-list").textContent = "CODE's list has not been read yet."; return; }
+    $("nm-count").textContent = Object.keys(burns.counts).sort().reverse().map(function (y) {
+      var c = burns.counts[y], names = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; });
+      var parts = names.map(function (s) { return c[s] + " " + s; }), total = names.reduce(function (t, s) { return t + c[s]; }, 0);
+      return "CODE lists " + total + (total === 1 ? " manoeuvre in " : " manoeuvres in ") + y + ": " +
+        (parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " : "") + parts[parts.length - 1] + ".";
+    }).join(" ") + " Orbit last asked for the list on " + when(burns.read_at) + ".";
+    $("nm-list").appendChild(fold(table(["Time", "Satellite", "Operator's country"], burns.maneuvers.map(function (r) {
+      return [(r.approximate ? "About " : "") + (T ? T.format(r.at, { year: true }) : when(r.at)), sat(r), r.country ? cc(r.country, r.country) : ""];
+    }), true)));
+    burns.limits.forEach(function (x) { $("nm-limits").appendChild(el("li", "", x)); });
+  }
   if (T && T.mountSettings) T.mountSettings($("time-settings"));
-  if (T && T.onChange) T.onChange(function () { draw(); drawNav(); });
+  if (T && T.onChange) T.onChange(function () { draw(); drawNav(); drawBurns(); });
   function json(r) {
     if (!r.ok || (r.headers.get("content-type") || "").indexOf("json") < 0) throw new Error("not on the site yet");
     return r.json();
   }
   fetch("data/navhealth.json", { cache: "no-cache" }).then(json).then(function (d) { nav = d; drawNav(); }).catch(function () {
     $("nh-systems").textContent = "The navigation file is not on the site yet.";
+  });
+  fetch("data/nav-maneuvers.json", { cache: "no-cache" }).then(json).then(function (d) { burns = d; drawBurns(); }).catch(function () {
+    $("nm-list").textContent = "The manoeuvre file is not on the site yet.";
   });
   fetch("data/constellations.json", { cache: "no-cache" }).then(json).then(function (d) { doc = d; draw(); }).catch(function () {
     $("cn-now").textContent = "The constellation file is not on the site yet.";
