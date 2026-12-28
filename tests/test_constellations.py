@@ -183,7 +183,8 @@ class Lane(unittest.TestCase):
             self.assertEqual((out["launches"], out["catalog_changes"]), (prev["launches"], prev["catalog_changes"]))
             self.assertTrue(out["constellations"]["constellations"])
             self.assertEqual((Path(tmp) / cli.INDEX).read_bytes(), before)       # the next diff still has its base
-            out, recs, _ = cli._lane_catalog(raw, {**prev, "constellations": out["constellations"]}, getter,
+            out, recs, _ = cli._lane_catalog(raw, {**prev, "constellations": out["constellations"],
+                                                "reentry_months": out["reentry_months"]}, getter,
                                              header=lambda u: "same")
             self.assertIsNone(out)
             self.assertEqual(len(asked), 4)

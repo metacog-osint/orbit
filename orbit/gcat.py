@@ -384,6 +384,27 @@ def recent_reentries(objs: list[dict], today: date, days: int = 30) -> list[dict
     return _ended(objs, today, days, REENTERED, "reentry")
 
 
+# Came down in its own right, not attached to or inside something else that did (AR, AL).
+OWN_DESCENT = {"R", "D", "L", "LF", "R?", "D?", "L?"}
+REENTRY_MONTHS = 14
+
+
+def reentry_months(objs: list[dict], today: date, months: int = REENTRY_MONTHS) -> dict[str, dict]:
+    """Objects with a US catalog number that GCAT dates as down, by calendar month of DDate and by GCAT's type."""
+    first = today.year * 12 + today.month - months
+    keys = [f"{n // 12}-{n % 12 + 1:02d}" for n in range(first, first + months)]
+    out = {k: {"total": 0, "payloads": 0, "rocket_stages": 0, "other": 0} for k in keys}
+    for o in objs:
+        if o["status"] not in OWN_DESCENT or not o["norad"]:
+            continue
+        d = vague_date(o["ddate"])["date"]
+        row = out.get(d[:7]) if d and d <= today.isoformat() else None
+        if row:
+            row["total"] += 1
+            row[{"P": "payloads", "R": "rocket_stages"}.get(o["type"], "other")] += 1
+    return out
+
+
 def recent_breakups(objs: list[dict], today: date, days: int = 30) -> list[dict]:
     """Objects GCAT marks exploded (E) or collided (C) with a DDate in the last `days` days; `status` says which."""
     return _ended(objs, today, days, BROKEN_UP, "breakup")
