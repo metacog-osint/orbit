@@ -31,6 +31,16 @@ WIDE_H = 72
 MIN_INCLINATION = 10.0      # synchronous satellites under this are left out: CODE's list has none of them
 RATE_FROM = 10              # testable manoeuvres in a group before a rate is given
 GROUPS = {"medium": "Medium orbit", "inclined-synchronous": "Inclined synchronous orbit"}
+NOTE = ("Orbit's change detector, run on public element sets of navigation satellites and compared with the manoeuvres CODE lists for them. "
+        "A manoeuvre is testable when enough element sets lie around it. It is found when a listed change comes within 12 hours of it.")
+LIMITS = [
+    "No rate is given for a kind of orbit until 10 manoeuvres can be tested in it.",
+    "An unmatched change may still be a real manoeuvre. CODE does not say its list is complete.",
+    "The list has no manoeuvre by a Galileo or a geostationary satellite, so the test says nothing about finding theirs.",
+    "A manoeuvre with fewer than two element sets in the five days after it is not tested.",
+    "The medium-orbit sets are one reading a day of the public list. A satellite read more often could give another result.",
+]
+CREDIT = (navburns.CITATION + ". " + maneuver.ATTRIBUTION + " Medium-orbit sets, and some of the others, were read through CelesTrak (celestrak.org).")
 
 
 def _t(s: str) -> datetime:
@@ -94,7 +104,7 @@ def score(listed: list[dict], meta: dict, held: dict[int, dict[str, list]], unti
     by_sat: dict[int, list[dict]] = {}
     for r in listed:
         by_sat.setdefault(r["norad"], []).append(r)
-    out = {g: {"name": name, "satellites": 0, "sets": 0, "satellite_days": 0.0, "manoeuvres": [], "unmatched": []}
+    out = {g: {"name": name, "satellites": 0, "systems": {}, "first_set": None, "sets": 0, "satellite_days": 0.0, "maneuvers": [], "unmatched": []}
            for g, name in GROUPS.items()}
     for norad, epochs in sorted(held.items()):
         sets = [epochs[k] for k in sorted(epochs) if _t(k) <= until]
@@ -113,14 +123,17 @@ def score(listed: list[dict], meta: dict, held: dict[int, dict[str, list]], unti
         hit = maneuver.score(events, truth, TOLERANCE_H)
         wide = maneuver.score(events, truth, WIDE_H)
         box = out[g]
+        system = navburns.navhealth.SYSTEMS[spans[-1][0][0]][0]
         box["satellites"] += 1
+        box["systems"][system] = box["systems"].get(system, 0) + 1
+        box["first_set"] = min(filter(None, (box["first_set"], sets[0][0])))
         box["sets"] += len(sets)
         box["satellite_days"] += (end - start).total_seconds() / 86400
-        who = {"norad": norad, "system": navburns.navhealth.SYSTEMS[spans[-1][0][0]][0], "sets": len(sets)}
+        who = {"norad": norad, "system": system, "sets": len(sets)}
         brief = lambda e: {k: e[k] for k in ("from", "to", "dv_ms", "dominant", "da_km", "z")}
         for r, h, w in zip(mine, hit["announced"], wide["announced"]):
             no = why_not(sets, r["at"])
-            box["manoeuvres"].append({**who, "prn": r["prn"], "name": r["name"], "at": r["at"], "approximate": r["approximate"],
+            box["maneuvers"].append({**who, "prn": r["prn"], "name": r["name"], "at": r["at"], "approximate": r["approximate"],
                                       "testable": no is None, **({"why_not": no} if no else {}), "found": bool(h["events"]),
                                       "found_72h": bool(w["events"]), "changes": [brief(e) for e in h["events"]],
                                       "near_share": near_share(events, start, end)})
@@ -128,13 +141,13 @@ def score(listed: list[dict], meta: dict, held: dict[int, dict[str, list]], unti
         name = next((w.get("name") for w in meta["satellites"].values() if w.get("norad") == norad), None)
         box["unmatched"] += [{**who, "prn": prn(e), "name": name, "noise_ms": found.get("noise_ms"), **brief(e)} for e in hit["extra"]]
     for box in out.values():
-        test = [m for m in box["manoeuvres"] if m["testable"]]
+        test = [m for m in box["maneuvers"] if m["testable"]]
         n, f = len(test), sum(m["found"] for m in test)
         box.update(satellite_days=round(box["satellite_days"]), testable=n, found=f, missed=n - f,
                    found_72h=sum(m["found_72h"] for m in test), unmatched_count=len(box["unmatched"]),
                    unmatched_satellites=len({u["norad"] for u in box["unmatched"]}),
                    found_share=round(f / n, 2) if n >= RATE_FROM else None)
-        box["manoeuvres"].sort(key=lambda m: m["at"])
+        box["maneuvers"].sort(key=lambda m: m["at"])
         box["unmatched"].sort(key=lambda u: (u["from"], u["norad"]))
     return out
 
@@ -153,12 +166,13 @@ def main(argv=None) -> int:
     numbered = {w["norad"] for w in meta["satellites"].values() if w.get("norad")}   # those IGS gives a broadcast number
     groups = score(listed["maneuvers"], meta, read_sets(a.sets, numbered), until)
     doc = {"schema": SCHEMA, "until": a.until, "list_last_modified": listed["source"]["last_modified"],
+           "note": NOTE, "limits": LIMITS, "attribution": CREDIT,
            "rule": {"min_sets": MIN_SETS, "near_days": NEAR_DAYS, "tolerance_h": TOLERANCE_H, "wide_h": WIDE_H,
                     "min_inclination": MIN_INCLINATION, "rate_from": RATE_FROM, "z": maneuver.Z, "floor_ms": maneuver.FLOOR_MS,
                     "report_ms": maneuver.REPORT_MS}, "groups": groups}
     a.out.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     for g, b in groups.items():
-        print(g, {k: v for k, v in b.items() if k not in ("manoeuvres", "unmatched")})
+        print(g, {k: v for k, v in b.items() if k not in ("maneuvers", "unmatched")})
     return 0
 
 
