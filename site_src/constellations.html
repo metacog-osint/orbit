@@ -138,9 +138,20 @@
       <summary>Limits of the list</summary>
       <ul class="muted" id="nm-limits"></ul>
     </details>
-    <p class="small muted"><a href="data/nav-maneuvers.json">Data file</a>.
+    <h3 id="navigation-score">Orbit's own detector against this list</h3>
+    <p class="small muted">Orbit looks for orbit changes in public element sets. This test ran that detector on navigation satellites and
+      compared the changes it lists with the manoeuvres CODE lists. The rule was written before the run.</p>
+    <p id="ns-count" class="small"></p>
+    <div class="tbl-wrap" id="ns-table"></div>
+    <p class="small">What this test can't see:</p>
+    <ul class="small muted" id="ns-limits"></ul>
+    <p class="small muted"><a href="https://github.com/metacog-osint/orbit/blob/main/docs/validation/navigation-maneuvers.md">How the test
+      was run, and why two were missed</a>. <a href="nav-maneuver-score.json">Data file</a>.</p>
+    <p class="small muted"><a href="data/nav-maneuvers.json">Data file of the list</a>.
       Source: <a href="https://www.aiub.unibe.ch/research/code___analysis_center/index_eng.html">CODE, Astronomical Institute, University of Bern</a>.
-      Satellite numbers: International GNSS Service.</p>
+      Satellite numbers: International GNSS Service. Element sets for the test: Space-Track.org, United States Space Command (USSPACECOM), 18th
+      Space Defense Squadron, redistributed under USSPACECOM's blanket approval for basic SSA data, in part read through CelesTrak. The
+      analysis is Orbit's and is not reviewed or endorsed by USSPACECOM. Not for operational use.</p>
   </section>
 </main>
 
