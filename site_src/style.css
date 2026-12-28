@@ -181,6 +181,12 @@ ul.lanes > li { margin-bottom: 8px; }
 .view-pick button[aria-pressed="true"] { background: var(--text); color: var(--panel); }
 .globe { overflow: hidden; position: relative; }
 .globe .cesium-widget-credits { font-size: 0.7rem; }
+/* The ion logo's alignment, which Cesium set in a style attribute (vendor/cesium/PATCHED.md). */
+.cesium-credit-wrapper img[title="Cesium ion"] { vertical-align: -7px; }
+/* Cesium's own fades and slides, for a reader who asked for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .cesium-widget *, .cesium-credit-lightbox-overlay * { transition: none !important; animation: none !important; }
+}
 .pick { border-left: 3px solid var(--border); padding: 2px 0 2px 10px; }
 .pick-h { font-weight: 600; }
 .pick ul { margin: 4px 0; }
