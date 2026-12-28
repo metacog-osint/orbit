@@ -192,7 +192,8 @@ jobs:
           fi
       # Retention (18 Nov 2026): after the deploy, so a failed upload never blocks the live site. GCAT's whole catalog diff
       # (one file per reading, uncut) goes to release catalog-changes-YYYY-MM, and the daily archive (also public at
-      # /data/archive.json) to archive-YYYY-MM, one dated copy a day. Unique names, no clobber (orbit/retention.py).
+      # /data/archive.json) to archive-YYYY-MM, one dated copy a day. The active satellites (also public at /data/sats.json) go to
+      # sats-archive-YYYY-MM, one dated copy per reading. Unique names, no clobber (orbit/retention.py).
       # If the upload fails the files are kept as a workflow artifact.
       - name: Archive to monthly releases (GCAT catalog changes, daily archive)
         id: archive

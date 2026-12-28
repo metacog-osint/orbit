@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.98`, 28 Dec 2026)
+# Orbit method (`orbit-2.99`, 28 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -28,7 +28,7 @@ The sections below stand in the order they were written. This list groups them; 
 - **ASAT tests and close approaches:** [Anti-satellite test history](#anti-satellite-test-history-orbit-23), [Rendezvous and proximity operations](#rendezvous-and-proximity-operations-orbit-27).
 - **Space weather:** [The space environment beside the records](#the-space-environment-beside-the-records-orbit-282-11-dec-2026), [Whose reading it is: satellites, Ap and the older Kp](#whose-reading-it-is-satellites-ap-and-the-older-kp-orbit-283-16-dec-2026), [The storm mark and the launch's Kp in the feed](#the-storm-mark-and-the-launchs-kp-in-the-feed-orbit-284-16-dec-2026).
 - **The feed, the lead and the briefs:** [Daily lead](#daily-lead-orbit-218-18-nov-2026), [Feed contract revision 2.1](#feed-contract-revision-21-orbit-225-23-nov-2026), [One id per feed item; no digest of the watch-list reply; unread GEO day files named](#one-id-per-feed-item-no-digest-of-the-watch-list-reply-unread-geo-day-files-named-orbit-264-9-dec-2026), [Feeds a reader can subscribe to](#feeds-a-reader-can-subscribe-to-orbit-277-10-dec-2026), [Links, tags and countries on every item](#links-tags-and-countries-on-every-item-orbit-287-23-dec-2026), [Which items come first in the feed](#which-items-come-first-in-the-feed-orbit-289-23-dec-2026), [What changed in 1, 7 and 30 days](#what-changed-in-1-7-and-30-days-orbit-290-24-dec-2026).
-- **Data files, archives and sources' health:** [Orbit's own daily archive](#orbits-own-daily-archive-orbit-211-16-nov-2026), [Per-source health in the feed](#per-source-health-in-the-feed-orbit-219-18-nov-2026), [Retention](#retention-18-nov-2026-no-program-loses-data-views-may-filter-storage-keeps-all), [Which run asks Space-Track, and what is late](#which-run-asks-space-track-and-what-is-late-orbit-291-24-dec-2026), [Data index and field contracts](#data-index-and-field-contracts-orbit-295-24-dec-2026).
+- **Data files, archives and sources' health:** [Orbit's own daily archive](#orbits-own-daily-archive-orbit-211-16-nov-2026), [Per-source health in the feed](#per-source-health-in-the-feed-orbit-219-18-nov-2026), [Retention](#retention-18-nov-2026-no-program-loses-data-views-may-filter-storage-keeps-all), [Which run asks Space-Track, and what is late](#which-run-asks-space-track-and-what-is-late-orbit-291-24-dec-2026), [Data index and field contracts](#data-index-and-field-contracts-orbit-295-24-dec-2026), [Dated copies of the active satellites](#dated-copies-of-the-active-satellites-orbit-299-28-dec-2026).
 - **Pages:** [The globe](#the-globe-orbit-211-16-nov-2026), [Pages](#pages-orbit-222-20-nov-2026-ideas71-and-ideas83), [Reading order and plain words on the pages](#reading-order-and-plain-words-on-the-pages-orbit-265-9-dec-2026), [The home page opens on the map; long notes fold](#the-home-page-opens-on-the-map-long-notes-fold-orbit-267-9-dec-2026), [Links to Launch and Noisefloor](#links-to-launch-and-noisefloor-orbit-270-9-dec-2026), ["Elsewhere today" on the home page](#elsewhere-today-on-the-home-page-orbit-271-9-dec-2026), [Six tabs](#six-tabs-orbit-272-9-dec-2026), [Worked examples on the Sources page](#worked-examples-on-the-sources-page-orbit-280-11-dec-2026).
 
 ## Lanes
@@ -891,6 +891,8 @@ citation; nothing from the watch list's element sets or case reads.
   is made from December 2026.
 - Map rocket bodies and debris (`orbit-2.51`): `catalog.yml` keeps `sats-rd-<day>.json.gz` for each day read on
   release `sats-rd-archive-YYYY-MM` (Space-Track basic SSA data, published with the citation).
+- Map active satellites (`orbit-2.99`): `update.yml` keeps `sats-<day>.json.gz` for each day read on release
+  `sats-archive-YYYY-MM` (see "Dated copies of the active satellites").
 - Ended NAVAREA warnings: Cordon is the record (it commits `data/navarea.json` hourly and logs changes in its history
   log); Orbit's `navwarn` lane keeps only the areas in force and the daily archive's area keys. No second store.
 - Needs a private store, not built (Space-Track data and the watch list may not go in a public repo): the element-set
@@ -2246,3 +2248,15 @@ slowly as well, so the published drift read too far west, by a median 0.0077 deg
    18.6-year turn of its orbit. Theory gives L from about 0.0059, near its value now, to 0.0070 around 2034, so L needs a new fit as the years pass.
 
 Tests: `tests/test_geo_drift.py`.
+
+## Dated copies of the active satellites (`orbit-2.99`, 28 Dec 2026)
+`/data/sats.json` is replaced at each day's reading. From 28 Dec 2026 each reading is also kept, unchanged and gzipped, as
+`sats-<day>.json.gz` on the public release `sats-archive-YYYY-MM`. No new request.
+1. **Name.** The day is the UTC day of the file's own `read_at`. A run that kept an older file, because CelesTrak was not read or a
+   short reading was refused, adds nothing. A name already on the release is never replaced.
+2. **What it holds.** One element set per active satellite and day, about 17,000 rows, with GCAT's owner, type and launch date as
+   they stood that day. The columns are those of `/data/sats.json`.
+3. **What it can't see.** Other sets issued the same day, objects outside CelesTrak's active group, and days before 28 Dec 2026. The
+   sets come only from the public group, not from the list of watched satellites.
+
+Tests: `tests/test_retention.py`.
