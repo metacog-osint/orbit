@@ -80,6 +80,7 @@
     "map-card": "launches", launches: "launches", upcoming: "launches", hazards: "launches", ledger: "launches",
     globe: "launches", "launch-": "launches",
     reentries: "reentries", decay: "reentries", "decay-h": "reentries", "tipcheck-h": "reentries", "tiperror-h": "reentries", "re-": "reentries",
+    nspoc: "reentries", "nspoc-h": "reentries", "nspoc-body": "reentries",
     catalog: "catalog", breakups: "catalog", baseline: "catalog", "breakup-": "catalog",
     maneuvers: "changes", corrections: "changes", rpo: "rpo-asat", asat: "rpo-asat", "mv-": "changes",
     sources: "sources", "data-files": "sources", how: "sources", "how-h": "sources",
@@ -1276,6 +1277,56 @@
     if (a < 2880) return s + (a / 60).toFixed(1).replace(/\.0$/, "") + " h";
     return s + (a / 1440).toFixed(1).replace(/\.0$/, "") + " days";
   }
+  function nspocCard() {  // the UK NSpOC's monthly figures beside GCAT's reentries by month (orbit-2.99)
+    var box = document.getElementById("nspoc-body");
+    if (!box) return;
+    var n = (snap && snap.nspoc) || {}, months = n.months || {}, own = (snap && snap.reentry_months) || {};
+    var keys = Object.keys(months).sort().reverse();
+    if (!keys.length) return empty(box, "No NSpOC report has been read yet.");
+    box.textContent = "";
+    var revised = {};
+    (n.revisions || []).forEach(function (r) { (revised[r.month + r.count] = revised[r.month + r.count] || []).push(r.was); });
+    var num = function (v) { return Number(v).toLocaleString("en-US"); };
+    var rows = keys.map(function (k) {
+      var tr = el("tr"), m = months[k], mine = own[k];
+      var name = new Date(k + "-15T00:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+      var theirs = function (count) {
+        var f = m[count], d = el("div");
+        if (!f) return d;
+        var a = el("a", "", num(f.value));
+        a.href = f.report;
+        d.appendChild(a);
+        var said = count === "reentries" && m.detail && m.detail.stated_reentries;
+        if (said && said !== f.value) d.appendChild(el("div", "pl", "its text says " + num(said)));
+        if (revised[k + count]) d.appendChild(el("div", "pl", "earlier given as " + revised[k + count].map(num).join(", ")));
+        return d;
+      };
+      cell(tr, name);
+      cell(tr, theirs("reentries"), "num");
+      var o = el("div", "", mine ? num(mine.total) : "not counted");
+      if (mine) o.appendChild(el("div", "pl", num(mine.payloads) + " payloads, " + num(mine.rocket_stages) +
+        " rocket stages, " + num(mine.other) + " other"));
+      cell(tr, o, "num");
+      var alerts = theirs("collision_risks_uk");
+      if (m.collision_risks_uk) alerts.appendChild(el("div", "pl", "UK-licensed satellites only"));
+      cell(tr, alerts, "num");
+      cell(tr, theirs("tracked_objects"), "num");
+      return tr;
+    });
+    box.appendChild(table(["Month", { label: "NSpOC reentries", num: true }, { label: "Orbit reentries (GCAT)", num: true },
+      { label: "NSpOC collision alerts", num: true },
+      { label: "NSpOC objects", num: true }], rows));
+    fold(rows);
+    var last = n.latest && months[n.latest.month] && months[n.latest.month].detail;
+    if (last) {
+      var p = el("p", "small", "NSpOC on break-ups in its newest report: " + last.breakups_text + " ");
+      var a = el("a", "", "Read the report");
+      a.href = last.url;
+      p.appendChild(a);
+      box.appendChild(p);
+    }
+  }
+
   function tipCheckCard() {  // tip.check from the daily archive (orbit-2.17)
     var box = document.getElementById("tipcheck-body");
     if (!box) return;
@@ -1584,7 +1635,7 @@
     if (asof) asof.textContent = "Built " + fmt(snap.generated_at) + ".";
     if (meth) meth.textContent = snap.method_version || "";
     if (window.OrbitSwx) window.OrbitSwx.setSnapshot(snap);
-    tiles(); leadCard(); nextDown(); related(); launchTable(); maneuverCard(); correctionsCard(); baselineCard(); archiveNote(); counterspaceCard(); rpoCard(); reentryTable(); breakupTable(); decayCard(); tipCheckCard(); tipErrorCard(); catalogBody(); lanes(); howBox();
+    tiles(); leadCard(); nextDown(); related(); launchTable(); maneuverCard(); correctionsCard(); baselineCard(); archiveNote(); counterspaceCard(); rpoCard(); reentryTable(); nspocCard(); breakupTable(); decayCard(); tipCheckCard(); tipErrorCard(); catalogBody(); lanes(); howBox();
     if (document.getElementById("map-card")) {
       viewControls();
       var tr = /[?&]track=(re-\d+|launch-[\w-]+)/.exec(location.search);

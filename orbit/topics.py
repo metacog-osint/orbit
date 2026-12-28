@@ -9,7 +9,8 @@ SCHEMA = "orbit-topic/1"
 # topic: (the snapshot's blocks, the lanes they come from)
 TOPICS = {
     "launches": (("launches", "payload_sets"), ("catalog", "paths")),
-    "reentries": (("reentries", "decay", "reentry_sets", "tip_check", "tip_error"), ("catalog", "decay")),
+    "reentries": (("reentries", "reentry_months", "nspoc", "decay", "reentry_sets", "tip_check", "tip_error"),
+                  ("catalog", "decay", "nspoc")),
     "orbit-changes": (("maneuvers", "corrections"), ("maneuver",)),
     "catalog-counts": (("gcat_updated", "hygiene", "catalog_changes", "breakups", "baseline"), ("catalog",)),
     "asat-rpo": (("counterspace", "rpo"), ("counterspace", "rpo")),

@@ -339,6 +339,17 @@
       "independence_group": "igs",
       "commercial_ok": true,
       "note": "Read by orbit/navhealth.py at most once a UTC day with If-None-Match and If-Modified-Since, so an unchanged file is not downloaded again. IGS corrects PRN dates after the event, so a reassignment is dated by the file."
+    },
+    {
+      "id": "uk-nspoc-monthly",
+      "name": "UK National Space Operations Centre (NSpOC): its monthly report on GOV.UK, with 12 months of counts of reentries, collision risks to UK-licensed satellites, fragmentation events and tracked objects",
+      "url": "https://www.gov.uk/search/all?keywords=how+we+protected+the+UK+and+space",
+      "licence": "Open Government Licence v3.0 (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/, read 28 Dec 2026): 'You are free to: copy, publish, distribute and transmit the Information; adapt the Information'; 'acknowledge the source of the Information ... and, where possible, provide a link to this licence'; where no statement is specified: 'Contains public sector information licensed under the Open Government Licence v3.0.' Logos, crests and third parties' rights are not covered.",
+      "use": "ingest",
+      "grade": "B2",
+      "independence_group": "uk-nspoc",
+      "commercial_ok": true,
+      "note": "Read by orbit/nspoc.py: one request to GOV.UK's search API a UTC day, and the report itself (GOV.UK's content API) only when a new or updated one is listed. Figures are NSpOC's own, not recomputed by Orbit; its collision figure is risks to UK-licensed satellites only, not collisions and not a world total."
     }
   ]
 }

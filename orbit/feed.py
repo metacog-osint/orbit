@@ -40,7 +40,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from orbit import constellations, gcat, maneuver, names, navhealth, notable, satmap, stcat, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.98"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.99"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -1052,11 +1052,12 @@ def navhealth_features(snap: dict, generated: str) -> list[dict]:
 SOURCE_LANES = {"gcat-mcdowell": "catalog", "space-track": "maneuver", TIP_LANE: "decay", "usgs-landsatlook-stac": "imaging",
                 "cdse-stac": "imaging", "usgs-landsat-calendar": "imaging", "swf-counterspace": "counterspace",
                 "swf-rpo": "rpo", "celestrak-gp": "paths", "celestrak-gp-active": "sats", "celestrak-intelsat": "pmsets",
-                "tic-noisefloor-swx": "swx", "igs-brdc-gssc": "navhealth", "igs-satellite-metadata": "navhealth"}
+                "tic-noisefloor-swx": "swx", "igs-brdc-gssc": "navhealth", "igs-satellite-metadata": "navhealth",
+                "uk-nspoc-monthly": "nspoc"}
 # Hours after which a source that still answers counts as late: its newest reading is older than two of its turns.
 # The update run is due every six hours; the lanes read once a UTC day get 36, and GCAT, which republishes about daily
 # at no fixed time, 72.
-LATE_H = {"catalog": 72, "sats": 36, "imaging": 36, "navhealth": 48}
+LATE_H = {"catalog": 72, "sats": 36, "imaging": 36, "navhealth": 48, "nspoc": 36}
 LATE_DEFAULT_H = 13
 
 
@@ -1078,6 +1079,9 @@ def _source_data_time(snap: dict, src: str) -> str | None:
     if src in ("swf-counterspace", "swf-rpo"):
         day = block("counterspace" if src == "swf-counterspace" else "rpo").get("updated")
         return f"{day}T00:00:00Z" if day and len(day) == 10 else None
+    if src == "uk-nspoc-monthly":   # when GOV.UK published the newest report read
+        stamp = (block("nspoc").get("latest") or {}).get("published")
+        return _dt(stamp).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if stamp else None
     if src == "tic-noisefloor-swx":
         return block("swx").get("generated")
     if src == "igs-brdc-gssc":

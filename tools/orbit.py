@@ -51,11 +51,11 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from orbit import (aliases, archive, constellations, neighbours, sso, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, lead, maneuver, names, notable, objpage, stbudget,  # noqa: E402
-                   imaging, intelsat, navhealth, oscar, oscarlinks, retention, rpo, spacetrack, stcat, subscribe, swx, tip)
+                   imaging, intelsat, navhealth, nspoc, oscar, oscarlinks, retention, rpo, spacetrack, stcat, subscribe, swx, tip)
 from tic_doctrine import contract, registers  # noqa: E402
 
 LANE_FIELDS = {
-    "catalog": ["gcat_updated", "launches", "reentries", "breakups", "hygiene", "catalog_changes", "baseline",
+    "catalog": ["gcat_updated", "launches", "reentries", "reentry_months", "breakups", "hygiene", "catalog_changes", "baseline",
                 "constellations"],
     "paths": ["payload_sets"],
     "counterspace": ["counterspace"],
@@ -67,8 +67,9 @@ LANE_FIELDS = {
     "pmsets": ["intelsat_pm"],
     "swx": ["swx"],
     "navhealth": ["navhealth"],
+    "nspoc": ["nspoc"],
 }
-EMPTY = {"baseline": {}, "constellations": {}, "gcat_updated": {}, "launches": [], "reentries": [], "breakups": [], "hygiene": {}, "catalog_changes": {},
+EMPTY = {"baseline": {}, "constellations": {}, "gcat_updated": {}, "launches": [], "reentries": [], "reentry_months": {}, "nspoc": {}, "breakups": [], "hygiene": {}, "catalog_changes": {},
          "payload_sets": {}, "counterspace": {}, "rpo": {}, "maneuvers": {}, "reentry_sets": {}, "decay": {}, "sats": {},
          "imaging": {}, "intelsat_pm": {}, "swx": {}, "navhealth": {}}
 ST_DIR = Path("state") / "spacetrack"  # Space-Track sets, kept in the private Actions cache, never published
@@ -87,13 +88,14 @@ PMSETS = Path("state") / "intelsat_pm.json"  # Intelsat's [PM] sets as seen (orb
 SWX_HISTORY = Path("state") / "swx_history.json"  # Kp, Ap and F10.7 as Noisefloor published them (orbit/swx.py)
 NAVHEALTH = Path("state") / "navhealth"  # a file per day of navigation satellites' health flags (orbit/navhealth.py)
 NAV_META = navhealth.get_if_changed      # replaceable in tests
+NSPOC = Path("state") / "nspoc.json"  # the UK NSpOC's monthly figures by month, with revisions (orbit/nspoc.py)
 ARCHIVE = Path("state") / "daily_archive.json"  # Orbit's own daily counts (orbit/archive.py), published at /data/archive.json
 MIN_KEEP = 0.9  # a reading with under 90% of the previous reading's objects fails the lane
 # Which register source feeds each lane (doctrine/sources.json), so the page can show each lane's grade.
 LANE_SOURCE = {"catalog": ["gcat-mcdowell"], "paths": ["celestrak-gp"], "counterspace": ["swf-counterspace"], "rpo": ["swf-rpo"],
                "maneuver": ["space-track"], "decay": ["space-track"], "sats": ["celestrak-gp-active"],
                "imaging": ["usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac"], "pmsets": ["celestrak-intelsat"], "swx": ["tic-noisefloor-swx"],
-               "navhealth": ["igs-brdc-gssc", "igs-satellite-metadata"]}
+               "navhealth": ["igs-brdc-gssc", "igs-satellite-metadata"], "nspoc": ["uk-nspoc-monthly"]}
 
 
 def _read_index(data_dir: Path) -> dict | None:
@@ -120,9 +122,9 @@ def _lane_catalog(raw_dir: Path, prev: dict, getter, force: bool = False, header
     index_doc = _read_index(data_dir)
     if (not force and index_doc and prev_lane.get("last_modified") == stamps
             and prev_lane.get("status") in ("ok", "unchanged")):
-        if prev.get("constellations"):
+        if prev.get("constellations") and prev.get("reentry_months"):
             return None, [], stamps  # nothing new: the caller keeps the last reading
-        # a snapshot from before orbit-2.92 has no constellation counts: read the four object tables for them, once
+        # a snapshot from before orbit-2.99 lacks a block counted from the objects: read the four object tables, once
         wanted = gcat.CATALOGS
     else:
         wanted = tuple(gcat.URLS)
@@ -140,8 +142,10 @@ def _lane_catalog(raw_dir: Path, prev: dict, getter, force: bool = False, header
                            "refusing a short reading")
     today = gcat.today_utc()
     counts = constellations.read(objs, today, recs[0]["fetched_at"], gcat.updated_stamp(bodies["satcat"]))
+    months = gcat.reentry_months(objs, today)
     if wanted == gcat.CATALOGS:
-        return {**{k: prev.get(k, EMPTY[k]) for k in LANE_FIELDS["catalog"]}, "constellations": counts}, recs, stamps
+        return {**{k: prev.get(k, EMPTY[k]) for k in LANE_FIELDS["catalog"]}, "constellations": counts,
+                "reentry_months": months}, recs, stamps
     sites = gcat.sites_table(gcat.parse_tsv(bodies["sites"]))
     orgs = gcat.orgs_table(gcat.parse_tsv(bodies["orgs"]))
     launch_rows = gcat.parse_tsv(bodies["launch"])
@@ -150,6 +154,7 @@ def _lane_catalog(raw_dir: Path, prev: dict, getter, force: bool = False, header
         "launches": gcat.recent_launches(launch_rows, objs, sites, today, orgs=orgs),
         "baseline": gcat.baseline(launch_rows, objs, orgs, today),
         "reentries": gcat.recent_reentries(objs, today),
+        "reentry_months": months,
         "breakups": gcat.recent_breakups(objs, today),
         "hygiene": gcat.hygiene(objs),
         "catalog_changes": {},
@@ -611,10 +616,54 @@ def _lane_navhealth(raw_dir: Path, prev: dict, getter, **_):
     return {"navhealth": navhealth.public(held)}, recs, None
 
 
+def _lane_nspoc(raw_dir: Path, prev: dict, getter, **_):
+    """The UK National Space Operations Centre's monthly figures (orbit/nspoc.py, orbit-2.99): one request to GOV.UK's
+    search a UTC day, and the newest month's report only when it is new or updated. A failure stands until the next
+    day's request: it is repeated to the later runs of the day, not retried."""
+    path = raw_dir.parent / NSPOC
+    store = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    now = fetch.now_utc()
+
+    def save():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(store, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8",
+                        newline="\n")
+
+    if (store.get("checked_at") or "")[:10] == now[:10]:
+        if store.get("error"):
+            raise RuntimeError(f"{store['error']} (checked {store['checked_at']}; next request tomorrow)")
+        if (prev.get("nspoc") or {}).get("months"):
+            return None, [], None
+        return {"nspoc": nspoc.public(store)}, [], None
+    store["checked_at"] = now
+    try:
+        body, rec = fetch.fetch("uk-nspoc-monthly", nspoc.SEARCH_URL, raw_dir, "json", timeout=30, getter=getter)
+        recs = [rec]
+        top = nspoc.newest(body, datetime.now(timezone.utc).date())
+        held = store.get("latest") or {}
+        if (top["month"], top["published"]) != (held.get("month"), held.get("published")):
+            body, rec = fetch.fetch("uk-nspoc-monthly", nspoc.CONTENT_URL + top["path"], raw_dir, "json", timeout=30,
+                                    getter=getter)
+            recs.append(rec)
+            report = nspoc.parse(body)
+            if report["month"] != top["month"]:
+                raise nspoc.ParseError(f"the report read is for {report['month']}, not {top['month']}")
+            store = nspoc.merge(store, report, rec["fetched_at"])
+            store["latest"] = {"month": top["month"], "published": top["published"], "url": report["url"],
+                               "read_at": rec["fetched_at"]}
+    except Exception as exc:
+        store["error"] = f"{type(exc).__name__}: {exc}"[:200]
+        save()
+        raise
+    store.pop("error", None)
+    save()
+    return {"nspoc": nspoc.public(store)}, recs, None
+
+
 LANES = {"catalog": _lane_catalog, "paths": _lane_paths,
          "counterspace": _lane_counterspace, "rpo": _lane_rpo, "decay": _lane_decay,
          "maneuver": _lane_maneuver, "sats": _lane_sats, "imaging": _lane_imaging, "pmsets": _lane_pmsets,
-         "swx": _lane_swx, "navhealth": _lane_navhealth}
+         "swx": _lane_swx, "navhealth": _lane_navhealth, "nspoc": _lane_nspoc}
 
 
 def collect(root: Path = ROOT, getter=None, header=None, only: list[str] | None = None, force: bool = False) -> dict:
