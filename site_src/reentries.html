@@ -55,6 +55,24 @@
     <div class="tbl-wrap" id="reentry-table"></div>
   </section>
 
+  <section class="card" id="nspoc" aria-labelledby="nspoc-h">
+    <div class="card-head">
+      <h2 id="nspoc-h">UK monthly counts beside Orbit's</h2>
+      <p class="muted small">The UK National Space Operations Centre (NSpOC) publishes these figures once a month.
+        Orbit copies them and does not recompute them. The collision figure counts alerts for UK-licensed satellites
+        only. It is not a count of collisions, and it is not a world total.</p>
+      <details class="how small">
+        <summary>Why the two reentry counts differ</summary>
+        <p class="muted">NSpOC counts the objects it monitored coming down, and its report does not give the rule for
+          which objects those are. Orbit's column counts every object with a US catalog number that GCAT (J. McDowell)
+          dates as down in that month: satellites, rocket bodies and debris, whether it was brought down on purpose or
+          not, including capsules that landed. Parts that came down attached to something else are not counted again.
+          GCAT dates some reentries weeks later, so Orbit's recent months can still rise.</p>
+      </details>
+    </div>
+    <div class="tbl-wrap" id="nspoc-body"></div>
+  </section>
+
   <section class="card" id="swx" aria-labelledby="swx-h">
     <div class="card-head">
       <h2 id="swx-h">Space weather on the predictions' time axis</h2>
@@ -121,7 +139,8 @@
 
 <footer class="wrap foot small muted">
   <p>Orbit (<span id="method"></span>), The Intelligence Company. Data from GCAT (J. McDowell,
-    <a href="https://planet4589.org/space/gcat">planet4589.org/space/gcat</a>), CC BY 4.0. Scheduled launches, launch
+    <a href="https://planet4589.org/space/gcat">planet4589.org/space/gcat</a>), CC BY 4.0. Monthly counts: UK National Space Operations Centre; contains public
+    sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>. Scheduled launches, launch
     closures and the launch ledger are the suite's <a href="https://launch.theintelligence.company">Launch</a> program's. Anti-satellite test history from Secure World Foundation, Global
     Counterspace Capabilities (2026) (<a href="https://www.swfound.org/publications-and-reports/2026-global-counterspace-capabilities-report">report</a>,
     <a href="https://docs.google.com/spreadsheets/d/1e5GtZEzdo6xk41i2_ei3c8jRZDjvP4Xwz3BVsUHwi48/">sheet</a>),

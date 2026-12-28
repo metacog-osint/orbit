@@ -23,6 +23,13 @@ class CesiumPatch(unittest.TestCase):
         note = (CESIUM / "PATCHED.md").read_text(encoding="utf-8")
         self.assertIn(hashlib.sha256(body).hexdigest(), note)  # the note names the patched file it describes
 
+    def test_no_blocked_inline_styles(self):
+        body = (CESIUM / "Cesium.js").read_bytes()
+        self.assertNotIn(b'setAttribute("style","image-rendering', body)
+        self.assertNotIn(b'style="vertical-align: -7px"', body)
+        self.assertEqual(body.count(b'alt="Cesium ion" title="Cesium ion"'), 1)
+        self.assertIn('img[title="Cesium ion"]', (ROOT / "site_src" / "style.css").read_text(encoding="utf-8"))
+
     def test_licences_present(self):
         self.assertTrue((CESIUM / "LICENSE.md").exists())
         self.assertTrue((ROOT / "site_src" / "vendor" / "satellite.js" / "LICENSE.md").exists())

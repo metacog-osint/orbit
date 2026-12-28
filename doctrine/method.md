@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.101`, 28 Dec 2026)
+# Orbit method (`orbit-2.103`, 28 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -18,11 +18,11 @@ history" below). Orbit makes no warnings.
 ## By topic
 The sections below stand in the order they were written. This list groups them; a later section can change an earlier one's rule.
 
-- **Rules and scope:** [Purpose](#purpose), [Lanes](#lanes), [Rules](#rules), [Not built](#not-built), [The last N days, and what counts as reentered](#the-last-n-days-and-what-counts-as-reentered-orbit-293-24-dec-2026), [The method stamp is the newest section](#the-method-stamp-is-the-newest-section-orbit-268-9-dec-2026).
+- **Rules and scope:** [Purpose](#purpose), [Lanes](#lanes), [Rules](#rules), [Not built](#not-built), [The last N days, and what counts as reentered](#the-last-n-days-and-what-counts-as-reentered-orbit-293-24-dec-2026), [The method stamp is the newest section](#the-method-stamp-is-the-newest-section-orbit-268-9-dec-2026), [The globe's inline styles and credit](#the-globes-inline-styles-and-credit-orbit-2103-28-dec-2026).
 - **Launches and new payloads:** [Launch hazard warnings](#launch-hazard-warnings-orbit-22), [Headlines for scheduled launches](#headlines-for-scheduled-launches-orbit-25), [Launch ledger](#launch-ledger-orbit-29-16-nov-2026), [Payload orbits](#payload-orbits-orbit-210-16-nov-2026), [Launch's place check](#launchs-place-check-orbit-210-16-nov-2026), [Paths of new payloads](#paths-of-new-payloads-orbit-212-16-nov-2026), [Launch lanes retired](#launch-lanes-retired-orbit-232-25-nov-2026-ideas69), [Launch items become object items](#launch-items-become-object-items-orbit-274-10-dec-2026), [Neighbours of a new object](#neighbours-of-a-new-object-orbit-279-10-dec-2026), [Links between Orbit and Launch](#links-between-orbit-and-launch-orbit-257-29-nov-2026).
-- **Reentries:** [Predicted reentries](#predicted-reentries-orbit-213-17-nov-2026), [How far off TIP's predictions were](#how-far-off-tips-predictions-were-orbit-266-9-dec-2026), [Reentry predictions in the feed](#reentry-predictions-in-the-feed-orbit-285-17-dec-2026).
+- **Reentries:** [Predicted reentries](#predicted-reentries-orbit-213-17-nov-2026), [How far off TIP's predictions were](#how-far-off-tips-predictions-were-orbit-266-9-dec-2026), [UK monthly counts](#uk-monthly-counts-orbit-2102-28-dec-2026), [Reentry predictions in the feed](#reentry-predictions-in-the-feed-orbit-285-17-dec-2026).
 - **Orbit changes in watched objects:** [Orbit changes in watched objects](#orbit-changes-in-watched-objects-orbit-24), [GEO changes wait for a confirming set](#geo-changes-wait-for-a-confirming-set-orbit-247-27-nov-2026), [GEO north-south episodes at their net size](#geo-north-south-episodes-at-their-net-size-orbit-260-4-dec-2026), [Intelsat's post-manoeuvre sets, kept for scoring](#intelsats-post-manoeuvre-sets-kept-for-scoring-orbit-276-10-dec-2026), [A stop not yet confirmed](#a-stop-not-yet-confirmed-orbit-278-10-dec-2026), [Old changes and old sets](#old-changes-and-old-sets-orbit-286-23-dec-2026), [Listed changes that were withdrawn or re-dated](#listed-changes-that-were-withdrawn-or-re-dated-orbit-288-23-dec-2026).
-- **The GEO belt:** [The GEO region](#the-geo-region-16-nov-2026-step-2-of-geo-move-planmd), [GEO drift counts the turn of perigee and node](#geo-drift-counts-the-turn-of-perigee-and-node-orbit-298-28-dec-2026), [GEO callouts](#geo-callouts-17-nov-2026-step-3-of-geo-move-planmd), [The GEO page](#the-geo-page-18-nov-2026-step-4-of-geo-move-planmd), [What a GEO change did, notable changes and other names](#what-a-geo-change-did-notable-changes-and-other-names-orbit-226-23-nov-2026-ideas249-250-251), [GEO relocation tracker](#geo-relocation-tracker-orbit-227-25-nov-2026-ideas248-calibrated-by-ideas256), [GEO movers: chart, summary and phone tables](#geo-movers-chart-summary-and-phone-tables-orbit-228-24-nov-2026-ideas321), [GEO movers: terms in place, open stop history, last 24 hours](#geo-movers-terms-in-place-open-stop-history-last-24-hours-orbit-229-24-nov-2026-ideas322), [GEO movers: what a stale card keeps, set cadence, C7 beside a mover](#geo-movers-what-a-stale-card-keeps-set-cadence-c7-beside-a-mover-orbit-263-8-dec-2026-ideas248), [GEO relocation feed items](#geo-relocation-feed-items-orbit-230-24-nov-2026-ideas323), [GEO slot search and who held a slot](#geo-slot-search-and-who-held-a-slot-orbit-231-25-nov-2026-ideas366), [GEO uploads never lose what the releases hold](#geo-uploads-never-lose-what-the-releases-hold-orbit-236-26-nov-2026), [GEO two-set rule](#geo-two-set-rule-orbit-238-26-nov-2026-ideas252), [Gaps in public element sets](#gaps-in-public-element-sets-orbit-240-27-nov-2026), [The GEO role list: claim and status](#the-geo-role-list-claim-and-status-orbit-245-27-nov-2026), [The GEO role list: sources that were opened](#the-geo-role-list-sources-that-were-opened-orbit-248-27-nov-2026), [The GEO page's notes and the Footprints cases fold](#the-geo-pages-notes-and-the-footprints-cases-fold-orbit-269-9-dec-2026), [The GEO page's tables open in a window](#the-geo-pages-tables-open-in-a-window-orbit-273-10-dec-2026), [The Belt board and the no-recent-set list fold by part](#the-belt-board-and-the-no-recent-set-list-fold-by-part-orbit-275-10-dec-2026).
+- **The GEO belt:** [The GEO region](#the-geo-region-16-nov-2026-step-2-of-geo-move-planmd), [GEO drift counts the turn of perigee and node](#geo-drift-counts-the-turn-of-perigee-and-node-orbit-298-28-dec-2026), [Element-set history near GEO](#element-set-history-near-geo-orbit-2100-28-dec-2026), [GEO callouts](#geo-callouts-17-nov-2026-step-3-of-geo-move-planmd), [The GEO page](#the-geo-page-18-nov-2026-step-4-of-geo-move-planmd), [What a GEO change did, notable changes and other names](#what-a-geo-change-did-notable-changes-and-other-names-orbit-226-23-nov-2026-ideas249-250-251), [GEO relocation tracker](#geo-relocation-tracker-orbit-227-25-nov-2026-ideas248-calibrated-by-ideas256), [GEO movers: chart, summary and phone tables](#geo-movers-chart-summary-and-phone-tables-orbit-228-24-nov-2026-ideas321), [GEO movers: terms in place, open stop history, last 24 hours](#geo-movers-terms-in-place-open-stop-history-last-24-hours-orbit-229-24-nov-2026-ideas322), [GEO movers: what a stale card keeps, set cadence, C7 beside a mover](#geo-movers-what-a-stale-card-keeps-set-cadence-c7-beside-a-mover-orbit-263-8-dec-2026-ideas248), [GEO relocation feed items](#geo-relocation-feed-items-orbit-230-24-nov-2026-ideas323), [GEO slot search and who held a slot](#geo-slot-search-and-who-held-a-slot-orbit-231-25-nov-2026-ideas366), [GEO uploads never lose what the releases hold](#geo-uploads-never-lose-what-the-releases-hold-orbit-236-26-nov-2026), [GEO two-set rule](#geo-two-set-rule-orbit-238-26-nov-2026-ideas252), [Gaps in public element sets](#gaps-in-public-element-sets-orbit-240-27-nov-2026), [The GEO role list: claim and status](#the-geo-role-list-claim-and-status-orbit-245-27-nov-2026), [The GEO role list: sources that were opened](#the-geo-role-list-sources-that-were-opened-orbit-248-27-nov-2026), [The GEO page's notes and the Footprints cases fold](#the-geo-pages-notes-and-the-footprints-cases-fold-orbit-269-9-dec-2026), [The GEO page's tables open in a window](#the-geo-pages-tables-open-in-a-window-orbit-273-10-dec-2026), [The Belt board and the no-recent-set list fold by part](#the-belt-board-and-the-no-recent-set-list-fold-by-part-orbit-275-10-dec-2026).
 - **Satellites, names and constellations:** [Object pages](#object-pages-orbit-220-18-nov-2026), [The satellite map's data](#the-satellite-maps-data-orbit-223-20-nov-2026-ideas71-map-design-approved), [Rocket bodies and debris on the map](#rocket-bodies-and-debris-on-the-map-orbit-251-27-nov-2026), [The satellite map](#the-satellite-map-orbit-224-20-nov-2026-ideas71), [The satellite map's added options](#the-satellite-maps-added-options-orbit-237-26-nov-2026-ideas138), [Current and former names](#current-and-former-names-orbit-233-26-nov-2026-ideas376), [The current declared name beside the catalogue name](#the-current-declared-name-beside-the-catalogue-name-orbit-234-26-nov-2026-ideas379), [Name swaps from the alias file, Prowler, and "PAYLOAD x" placeholders](#name-swaps-from-the-alias-file-prowler-and-payload-x-placeholders-orbit-235-26-nov-2026), [Names registered with the United Nations](#names-registered-with-the-united-nations-orbit-250-27-nov-2026), [Sun-synchronous orbits](#sun-synchronous-orbits-orbit-279-10-dec-2026), [Sun-synchronous upkeep status](#sun-synchronous-upkeep-status-orbit-281-11-dec-2026), [Constellation counts](#constellation-counts-orbit-292-24-dec-2026), [Constellations in the brief files](#constellations-in-the-brief-files-orbit-297-24-dec-2026), [Navigation satellite health](#navigation-satellite-health-orbit-296-24-dec-2026), [Navigation satellite manoeuvres](#navigation-satellite-manoeuvres-orbit-2101-28-dec-2026), [Imaging: last acquired and Landsat next due](#imaging-last-acquired-and-landsat-next-due-orbit-252-27-nov-2026), [Whose catalog number it is, and empty replies](#whose-catalog-number-it-is-and-empty-replies-orbit-294-24-dec-2026).
 - **Counts against normal:** [Baselines from GCAT's history](#baselines-from-gcats-history-orbit-28), [Anomalies against GCAT's history](#anomalies-against-gcats-history-orbit-249-27-nov-2026).
 - **ASAT tests and close approaches:** [Anti-satellite test history](#anti-satellite-test-history-orbit-23), [Rendezvous and proximity operations](#rendezvous-and-proximity-operations-orbit-27).
@@ -2262,6 +2262,29 @@ Tests: `tests/test_geo_drift.py`.
 
 Tests: `tests/test_retention.py`.
 
+## Element-set history near GEO (`orbit-2.100`, 28 Dec 2026)
+The object page of an object near geostationary orbit draws every element set Orbit holds for it. No new request and no new store.
+1. **Source.** The monthly `geo-elements-YYYY-MM.json.gz` files of the `geo-YYYY` releases, which the update run already downloads for
+   the GEO page: this year's and last year's. They hold what the public GEO region query returned (mean motion 0.9 to 1.1,
+   eccentricity under 0.3), from 1 July 2026. No other element set goes in.
+2. **Files.** `/data/history/geo/<year>/<nn>.json` (`orbit-geo-history/1`), 100 files a year, where `nn` is the last two digits of the
+   catalog number. `/data/history/geo/index.json` lists the objects and their number of sets in each year, so a page downloads a
+   history file only when its object has one. On 28 Dec 2026: 630,692 sets of 1,804 objects, 57 MB in all, 0.8 MB for the largest file.
+3. **Each set** has its epoch to the second, mean motion, eccentricity, inclination, node, argument of perigee and mean anomaly, rounded
+   as on the GEO page, with the mean longitude at the epoch and the drift (`maneuver.geo_position`, worked out before the
+   rounding). A repeated epoch keeps the last set read.
+4. **The page** (`site_src/objhist.js`) has three charts on one time axis: mean longitude, drift and inclination, for the last 30 days, the last 90
+   days or everything held. The periods count back from the newest epoch in the files, so an object that has gone quiet shows a gap at the
+   end. The line breaks where more than 7 days pass between sets. The same sets are in a table. The globe on that page can draw the
+   newest set.
+5. **What it can't see.** Two readings a day, so a set that was replaced between them is missing. A step in the line can be a manoeuvre
+   or a poor fit of one set. Mean longitude is where the object is on average over a day: one with an inclined or eccentric orbit swings
+   about it. Years before last year leave the site and stay on the releases.
+6. **Failure.** A month file that cannot be read leaves the site without history files until the next run, with a warning. The rest of the
+   site is deployed.
+
+Tests: `tests/test_geohistory.py`.
+
 ## Navigation satellite manoeuvres (`orbit-2.101`, 28 Dec 2026)
 Which GPS, BeiDou, QZSS and GLONASS satellites manoeuvred, and when, as the Center for Orbit Determination in Europe (CODE) lists it.
 CODE, at the University of Bern, computes precise orbits of navigation satellites for the International GNSS Service (IGS). A manoeuvre
@@ -2284,3 +2307,33 @@ breaks such an orbit in two, so CODE keeps a file of the times.
 7. **Where.** `/data/nav-maneuvers.json` (`orbit-nav-maneuvers/1`), the snapshot's `navburns`, and the Constellations page. No feed items.
 
 Tests: `tests/test_navburns.py`.
+
+## UK monthly counts (`orbit-2.102`, 28 Dec 2026)
+
+The UK National Space Operations Centre (NSpOC) publishes "How we protected the UK and space in <month>" on GOV.UK,
+17 to 30 days after the month ends, under the Open Government Licence v3.0. Lane `nspoc` (`orbit/nspoc.py`) asks
+GOV.UK's search API once a UTC day and reads the newest month's report only when it is new or updated. No new workflow.
+
+- **Kept by month:** objects that re-entered, collision risks to UK-licensed satellites and tracked objects in the US
+  Satellite Catalogue, each with the report that gave it, from that report's 12-month captions. The report's own month
+  also keeps the satellites, rocket bodies and debris it names, the net objects added, and its break-up sentence.
+- **Revisions:** a later report often changes an earlier month. The old figure, both reports and the time are kept
+  under `revisions`. NSpOC's parts do not always sum to its total, and its captions have had typing errors; figures
+  are given as published. October 2026's report said 59 objects re-entered where its caption and parts give 56;
+  the caption's figure is kept, and the sentence's is stored beside it.
+- **What the collision figure is:** alerts for UK-licensed satellites only. It is not a count of collisions and not a
+  world total.
+- **Fails loudly:** a missing section, a caption without 12 months in order, a month's caption that matches neither the
+  sentence's total nor the sum of its parts, or wording the parser does not know fails the lane, which keeps its last reading. So does a search whose
+  newest report is over 80 days old. A failed day is not asked again until the next one.
+- **Beside it, Orbit's count:** `reentry_months` counts objects with a US catalog number whose GCAT status is R, D, L
+  or LF (with `?` or not), by calendar month of GCAT's decay date and by type, for the last 14 months. Objects that
+  came down attached to something else (AR, AL) are left out. The two differ because NSpOC counts what it monitored
+  and does not give its rule, while GCAT counts every catalogued object, deliberate deorbits and landed capsules
+  included.
+
+## The globe's inline styles and credit (`orbit-2.103`, 28 Dec 2026)
+
+The CSP stays without `'unsafe-inline'`. The two `style` attributes Cesium set on the globe pages are patched out
+(`site_src/vendor/cesium/PATCHED.md`), the ion credit logo has a name, and Cesium's transitions stop for a reader
+who asks for reduced motion. No figure or feed item changes.
