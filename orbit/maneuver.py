@@ -54,7 +54,9 @@ known cases measure (`python tools/orbit.py maneuver-case sj21|iss|luch2`; docs/
 in low orbit all five of NASA's announced ISS reboosts of 2024, and no change outside NASA's list (10 listed,
 each within 12 hours of a reboost); at GEO the Shijian-21 tow of BeiDou-2
 G2 (January 2022). Before step 8, about a quarter of Luch (Olymp) 2's listed changes came in out-and-back pairs, the
-pattern of a single off set (21 pairs in 176 changes; 1 pair in 119 after it). No case covers medium or highly elliptical orbits, or small GEO station-keeping burns.
+pattern of a single off set (21 pairs in 176 changes; 1 pair in 119 after it). No case covers highly elliptical orbits or small GEO station-keeping burns.
+In medium orbit, satellites get listed changes about as often as rocket bodies and debris do (0.24 and 0.21 per object-month,
+Nov-Dec 2026), so one listed change there is weak evidence of a manoeuvre.
 """
 from __future__ import annotations
 
