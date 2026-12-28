@@ -464,3 +464,19 @@ table.folded tr.more { display: none; }
 .brief-list li { padding: 8px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
 .brief-mark { display: inline-block; font-size: 0.72rem; padding: 0 6px; border: 1px solid var(--border); border-radius: 3px; color: var(--muted); }
 .brief-mark.is-new { color: var(--text); border-color: var(--text); font-weight: 600; }
+
+/* Element-set history on the object page (objhist.js, orbit-2.100): one series a panel, in the accent colour. */
+.oh-ctl { margin: 8px 0 4px; }
+.oh-wrap { position: relative; }
+.oh-chart { display: block; max-width: 100%; height: auto; touch-action: pan-y; }
+.oh-chart text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+.oh-chart .oh-title { fill: var(--text); font-size: 12px; font-weight: 600; }
+.oh-grid { stroke: var(--border); stroke-width: 1; opacity: 0.6; }
+.oh-zero { stroke: var(--muted); stroke-width: 1; }
+.oh-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.oh-dot { fill: var(--accent); stroke: var(--panel); stroke-width: 1.5; pointer-events: none; }
+.oh-cross { stroke: var(--text); stroke-width: 1; opacity: 0.5; pointer-events: none; }
+.oh-tip { position: absolute; top: 30px; z-index: 2; padding: 6px 8px; background: var(--panel); color: var(--text); white-space: nowrap;
+  border: 1px solid var(--border); border-radius: 4px; font-size: 0.78rem; pointer-events: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
+.oh-table { margin: 8px 0; }
+.oh-table td { font-variant-numeric: tabular-nums; }

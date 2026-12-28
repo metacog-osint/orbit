@@ -10,7 +10,7 @@
   var KEY = (q.get("n") || q.get("j") || "").trim().toUpperCase().replace(/^S0*(?=\d)/, "").replace(/^0+(?=\d)/, "");
   var NUMBERED = /^\d+$/.test(KEY);
   var shard = null, rules = null, man = null, snap = null, arc = null, obj = null, movers = null, itu = null, unreg = null;
-  var nbrs = null, sso = null, fleet = null;
+  var nbrs = null, sso = null, fleet = null, hist = null;   // hist: the newest set of the element-set history (objhist.js)
   var BLACKOUT = "https://blackout.theintelligence.company";
 
   function el(tag, cls, text) {
@@ -222,6 +222,7 @@
     Object.keys(by).forEach(function (k) {
       by[k].forEach(function (o) { if (String(o.norad) === n && o.elements) out.push({ el: Object.assign({ norad: +n }, o.elements), src: "CelesTrak's last-30-days group (18th Space Defense Squadron data)" }); });
     });
+    if (hist && hist.norad === n) out.push({ el: Object.assign({ norad: +n }, hist.elements), src: "Space-Track.org (USSPACECOM) element set, the newest in the element-set history" });
     out.sort(function (a, b) { return Date.parse(b.el.epoch + (/Z$/.test(b.el.epoch) ? "" : "Z")) - Date.parse(a.el.epoch + (/Z$/.test(a.el.epoch) ? "" : "Z")); });
     return out;
   }
@@ -252,7 +253,7 @@
       return;
     }
     box.appendChild(el("p", "small", "Orbit holds no element set for this object: it keeps sets only for new launches' payloads " +
-      "(CelesTrak's last-30-days group), objects with an open TIP window and satellites with a listed orbit change. " +
+      "(CelesTrak's last-30-days group), objects with an open TIP window, satellites with a listed orbit change and objects near geostationary orbit. " +
       "The drawing shows the orbit's size, shape and tilt from the stated numbers; where the orbit's plane points and " +
       "where the object is along it are not known from these."));
     var r = orbitRecs()[0];
@@ -480,9 +481,9 @@
       sub(box, "Launch", [la.vehicle + (la.variant ? " " + la.variant : ""), la.flight || la.mission, st.name || la.site_code,
         la.time ? fmt(la.time) : day(la.date), la.outcome].filter(Boolean).join(" · ") + ". From GCAT; Orbit lists launches of the last 30 days.");
     }
-    box.appendChild(el("p", "small muted", (any ? "" : "Orbit holds nothing on this object beyond its catalog record. ") +
+    box.appendChild(el("p", "small muted", (any ? "" : "Orbit holds nothing " + (hist ? "else on this object beyond its catalog record and its element-set history. " : "on this object beyond its catalog record. ")) +
       "What Orbit keeps: TIP messages since " + fmt((snap.tip_check || {}).kept_since) + "; orbit changes in the satellites it watches over the last " +
-      ((snap.maneuvers || {}).window_days || 30) + " days; GCAT's changes between its last two readings; launches and reentries of the last 30 days; " +
+      ((snap.maneuvers || {}).window_days || 30) + " days; element sets of objects near geostationary orbit since 1 Jul 2026; GCAT's changes between its last two readings; launches and reentries of the last 30 days; " +
       "SWF's RPO sheet; ITU filings linked to an object by review. Snapshot of " + fmt(snap.generated_at) + "."));
   }
 
@@ -726,6 +727,12 @@
   }
   if (T && T.mountSettings) T.mountSettings(document.getElementById("time-settings"));
   if (T && T.onChange) T.onChange(render);
+  document.addEventListener("orbit-history", function (e) {
+    hist = e.detail;
+    if (!snap) return;                                      // the first render below picks it up
+    if (document.getElementById("obj-globe").hidden) globeCard();
+    holds();
+  });
 
   if (!KEY || !shardName(KEY)) {
     document.getElementById("obj-name").textContent = "Find an object";

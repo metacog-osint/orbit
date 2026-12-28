@@ -21,7 +21,7 @@ import test_geo_region as tg  # noqa: E402
 import test_notable as tn  # noqa: E402
 import test_orbit as to  # noqa: E402
 import test_satmap as ts  # noqa: E402
-from orbit import catshards, celestrak, dataindex as D, debrismap, geo_region, objpage, satmap  # noqa: E402
+from orbit import catshards, celestrak, dataindex as D, debrismap, geo_region, geohistory, objpage, satmap  # noqa: E402
 
 DEFS = {d["id"]: d for d in D.load()["datasets"]}
 
@@ -68,6 +68,10 @@ class Contracts(unittest.TestCase):
             geo_region.pull("2026-11-15", out, [tg.rec(1), tg.rec(2, n=0.985), tg.rec(3)], active={1, 2, 3}, fetched="2026-11-15T03:20Z")
             cls.docs["geo-region"] = [read(p) for p in sorted(Path(out).glob("*.geo-region.json"))]
             cls.docs["geo-elements"] = [read(p) for p in sorted(Path(out).glob("geo-elements-*.json.gz"))]
+            geohistory.write(Path(out), Path(out) / "site")
+            made = Path(out) / "site" / geohistory.FOLDER
+            cls.docs["geo-history"] = [read(p) for p in sorted(made.glob("2026/*.json"))]
+            cls.docs["geo-history-index"] = [read(made / "index.json")]
 
     def test_held_fields_keep_their_names_and_types(self):
         for i, d in DEFS.items():

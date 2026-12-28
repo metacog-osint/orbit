@@ -162,6 +162,7 @@ jobs:
       #   site             site/data/ as built and checked: the snapshot, feed, daily archive, notable changes, the
       #                    satellite map and the GEO page's data, each replaced by the next deploy. Not data/catalog/:
       #                    those are the shards of release `catalog`, which catalog.yml archives (lane catalog-release).
+      #                    Not data/history/: made again at every run from the geo-YYYY releases' monthly files.
       #                    Only once the feed check passed.
       #   catalog-changes  this run's GCAT catalog-change files, which the next step uploads to the public monthly
       #                    release and then removes from the runner. Before that step, so both copies are made.
@@ -178,7 +179,7 @@ jobs:
           fi
           failed=0
           if [ "$CHECKED" = "success" ]; then
-            python tools/tic_archive.py put --program orbit --lane site --src site/data --exclude 'catalog/*' || failed=1
+            python tools/tic_archive.py put --program orbit --lane site --src site/data --exclude 'catalog/*' --exclude 'history/*' || failed=1
           else
             echo "site: the feed check did not pass this run, so site/data was not archived"
           fi

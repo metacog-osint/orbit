@@ -29,7 +29,7 @@ REPO = "metacog-osint/orbit"
 DOWNLOAD = f"https://github.com/{REPO}/releases/download"
 OUT, OUT_SCHEMA = "data/index.json", "data/index.schema.json"
 VARS = {"day": r"\d{4}-\d{2}-\d{2}", "month": r"\d{4}-\d{2}", "year": r"\d{4}", "stamp": r"\d[0-9TZ-]*", "days": r"\d+",
-        "window": r"\d+d", "shard": r"(?!(?:index|search|rules)\.)[A-Za-z0-9_-]+", "name": r"(?!index\.)[a-z0-9/-]+", "ext": r"json|xml"}
+        "window": r"\d+d", "nn": r"\d{2}", "shard": r"(?!(?:index|search|rules)\.)[A-Za-z0-9_-]+", "name": r"(?!index\.)[a-z0-9/-]+", "ext": r"json|xml"}
 DAILY = ("daily", "twice daily")   # series where a day without a file is a gap
 MAX_URLS = 8                       # a site series this short lists every address
 MAX_GAPS = 40                      # gaps are listed one by one up to this many
