@@ -8,6 +8,7 @@ import json
 import re
 import shutil
 import sys
+import subprocess
 import tempfile
 import unittest
 import urllib.error
@@ -204,6 +205,16 @@ class Wanted(unittest.TestCase):
         held = {f"2026-12-{d:02d}" for d in range(10, 24)}
         self.assertEqual(N.wanted(held, self.at(24, 18, 55)), [])
 
+    def test_every_missing_day_gets_a_turn(self):
+        asked, seen = {}, []
+        for run in range(13):                                   # no file ever arrives: 14 missing days
+            days = N.wanted(set(), self.at(24, 18, 55), asked)
+            self.assertEqual((len(days), days[0]), (N.FILES_PER_RUN, "2026-12-23"))
+            asked.update({d: f"{run:02d}" for d in days})
+            seen += days[1:]
+        self.assertEqual(seen, [f"2026-12-{d:02d}" for d in range(22, 9, -1)])
+        self.assertEqual(N.wanted(set(), self.at(24, 18, 55), asked), ["2026-12-23", "2026-12-22"])   # round again
+
 
 def snap(at="2026-12-17T00:55:00Z", days=("2026-12-14", "2026-12-15", "2026-12-16")):
     return {"generated_at": at, "lanes": {"navhealth": {"status": "ok", "fetched_at": at, "from_previous": False}},
@@ -258,6 +269,24 @@ class FeedItems(unittest.TestCase):
         self.assertEqual(feed.navhealth_features({}, "2026-12-21T02:00:00Z"), [])
 
 
+class BehindLine(unittest.TestCase):
+    """The Constellations card says when the newest day is more than 3 days old."""
+
+    def test_the_card_has_the_line(self):
+        self.assertIn('id="nh-late"', (ROOT / "site_src" / "constellations.html").read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_words_from_the_fourth_day(self):
+        js = (ROOT / "site_src" / "constellations.js").read_text(encoding="utf-8")
+        fn = re.search(r"function lateWords\(.*?\n  }\n", js, re.S)[0]
+        out = subprocess.run(["node", "-e", fn + 'console.log(JSON.stringify([lateWords("2026-12-22", '
+                              'Date.parse("2026-12-25T23:00:00Z")), lateWords("2026-12-22", Date.parse("2026-12-26T01:00:00Z"))]))'],
+                             capture_output=True, text=True, check=True).stdout
+        near, late = json.loads(out)
+        self.assertEqual(near, "")
+        self.assertIn("4 days old", late)
+
+
 class Lane(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -269,7 +298,7 @@ class Lane(unittest.TestCase):
         def nav_meta(url, etag, modified):
             asked_meta.append((etag, modified))
             return (None if etag else SNX), STAMP
-        with mock.patch.object(N, "wanted", lambda held, now: [d for d in days if d not in held]), \
+        with mock.patch.object(N, "wanted", lambda held, now, asked=None: [d for d in days if d not in held]), \
                 mock.patch.object(self.cli, "NAV_META", nav_meta):
             return self.cli._lane_navhealth(Path(tmp) / "raw", {}, getter)
 
