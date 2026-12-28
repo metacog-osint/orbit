@@ -1277,7 +1277,7 @@
     if (a < 2880) return s + (a / 60).toFixed(1).replace(/\.0$/, "") + " h";
     return s + (a / 1440).toFixed(1).replace(/\.0$/, "") + " days";
   }
-  function nspocCard() {  // the UK NSpOC's monthly figures beside GCAT's reentries by month (orbit-2.99)
+  function nspocCard() {  // the UK NSpOC's monthly figures beside GCAT's reentries by month (orbit-2.102)
     var box = document.getElementById("nspoc-body");
     if (!box) return;
     var n = (snap && snap.nspoc) || {}, months = n.months || {}, own = (snap && snap.reentry_months) || {};

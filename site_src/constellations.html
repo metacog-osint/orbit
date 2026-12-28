@@ -49,7 +49,8 @@
     <p class="lede">How many satellites of each large communications constellation are in their operational orbit, on the way
       up, coming down or failed. These are one analyst's calls, made from each satellite's orbit for the GCAT catalog. They are
       not an operator's statement of service. <span id="cn-asof" class="muted"></span></p>
-    <p class="small">Below them: <a href="#navigation-health">navigation satellites and the health flags they broadcast</a>.</p>
+    <p class="small">Below them: <a href="#navigation-health">navigation satellites and the health flags they broadcast</a>, and
+      <a href="#navigation-maneuvers">their manoeuvres</a>.</p>
   </section>
 
   <section class="card" id="constellation-counts" aria-labelledby="cn-now-h">
@@ -117,12 +118,36 @@
       <a id="nh-file" href="data/navhealth.json">every satellite of the day</a>. Each day's file is kept.
       Source: International GNSS Service and its contributing organizations, from its data centre at ESA's GNSS Science Support Centre.</p>
   </section>
+
+  <section class="card" id="navigation-maneuvers" aria-labelledby="nm-h">
+    <div class="card-head">
+      <h2 id="nm-h">Navigation satellites: manoeuvres</h2>
+      <p class="muted open">The Center for Orbit Determination in Europe (CODE), at the University of Bern, computes precise orbits of
+        navigation satellites and lists the times at which a manoeuvre broke an orbit. These are the ones it lists since 1 January 2026.
+        The list gives no size and no reason.</p>
+      <details class="how small">
+        <summary>How to read this</summary>
+        <p class="muted">Orbit asks for CODE's list once a day and keeps the satellite and the time of each manoeuvre. The satellite is the one that
+          held the broadcast number at that time, by the International GNSS Service's record. "About" marks a time that looks
+          rounded. A row can arrive or change several days after the manoeuvre.</p>
+      </details>
+    </div>
+    <p id="nm-count" class="small"></p>
+    <div class="tbl-wrap" id="nm-list"></div>
+    <details class="how small">
+      <summary>Limits of the list</summary>
+      <ul class="muted" id="nm-limits"></ul>
+    </details>
+    <p class="small muted"><a href="data/nav-maneuvers.json">Data file</a>.
+      Source: <a href="https://www.aiub.unibe.ch/research/code___analysis_center/index_eng.html">CODE, Astronomical Institute, University of Bern</a>.
+      Satellite numbers: International GNSS Service.</p>
+  </section>
 </main>
 
 <footer class="wrap foot small muted">
   <p>Orbit, The Intelligence Company. Data from GCAT (J. McDowell,
     <a href="https://planet4589.org/space/gcat">planet4589.org/space/gcat</a>), CC BY 4.0; the counts by constellation are Orbit's.
-    Navigation messages: International GNSS Service (IGS).
+    Navigation messages: International GNSS Service (IGS). Navigation satellite manoeuvres: CODE, University of Bern.
     Publicly available information only. <a href="https://theintelligence.company/tradecraft/">Tradecraft</a>.</p>
 </footer>
 <script src="constellations.js"></script>

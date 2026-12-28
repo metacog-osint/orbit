@@ -51,7 +51,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from orbit import (aliases, archive, constellations, neighbours, sso, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, lead, maneuver, names, notable, objpage, stbudget,  # noqa: E402
-                   imaging, intelsat, navhealth, nspoc, oscar, oscarlinks, retention, rpo, spacetrack, stcat, subscribe, swx, tip)
+                   imaging, intelsat, navburns, navhealth, nspoc, oscar, oscarlinks, retention, rpo, spacetrack, stcat, subscribe, swx, tip)
 from tic_doctrine import contract, registers  # noqa: E402
 
 LANE_FIELDS = {
@@ -68,10 +68,11 @@ LANE_FIELDS = {
     "swx": ["swx"],
     "navhealth": ["navhealth"],
     "nspoc": ["nspoc"],
+    "navburns": ["navburns"],
 }
 EMPTY = {"baseline": {}, "constellations": {}, "gcat_updated": {}, "launches": [], "reentries": [], "reentry_months": {}, "nspoc": {}, "breakups": [], "hygiene": {}, "catalog_changes": {},
          "payload_sets": {}, "counterspace": {}, "rpo": {}, "maneuvers": {}, "reentry_sets": {}, "decay": {}, "sats": {},
-         "imaging": {}, "intelsat_pm": {}, "swx": {}, "navhealth": {}}
+         "imaging": {}, "intelsat_pm": {}, "swx": {}, "navhealth": {}, "navburns": {}}
 ST_DIR = Path("state") / "spacetrack"  # Space-Track sets, kept in the private Actions cache, never published
 ST_CLIENT = spacetrack.Client            # replaceable in tests
 ST_WAIT = spacetrack.wait_for_clear_minute
@@ -89,13 +90,16 @@ SWX_HISTORY = Path("state") / "swx_history.json"  # Kp, Ap and F10.7 as Noiseflo
 NAVHEALTH = Path("state") / "navhealth"  # a file per day of navigation satellites' health flags (orbit/navhealth.py)
 NAV_META = navhealth.get_if_changed      # replaceable in tests
 NSPOC = Path("state") / "nspoc.json"  # the UK NSpOC's monthly figures by month, with revisions (orbit/nspoc.py)
+NAVBURNS = Path("state") / "navburns.json"  # satellite and time of each manoeuvre CODE lists (orbit/navburns.py)
+NAVBURNS_GET = navhealth.get_if_changed  # replaceable in tests
 ARCHIVE = Path("state") / "daily_archive.json"  # Orbit's own daily counts (orbit/archive.py), published at /data/archive.json
 MIN_KEEP = 0.9  # a reading with under 90% of the previous reading's objects fails the lane
 # Which register source feeds each lane (doctrine/sources.json), so the page can show each lane's grade.
 LANE_SOURCE = {"catalog": ["gcat-mcdowell"], "paths": ["celestrak-gp"], "counterspace": ["swf-counterspace"], "rpo": ["swf-rpo"],
                "maneuver": ["space-track"], "decay": ["space-track"], "sats": ["celestrak-gp-active"],
                "imaging": ["usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac"], "pmsets": ["celestrak-intelsat"], "swx": ["tic-noisefloor-swx"],
-               "navhealth": ["igs-brdc-gssc", "igs-satellite-metadata"], "nspoc": ["uk-nspoc-monthly"]}
+               "navhealth": ["igs-brdc-gssc", "igs-satellite-metadata"], "nspoc": ["uk-nspoc-monthly"],
+               "navburns": ["code-aiub-crx"]}
 
 
 def _read_index(data_dir: Path) -> dict | None:
@@ -124,7 +128,7 @@ def _lane_catalog(raw_dir: Path, prev: dict, getter, force: bool = False, header
             and prev_lane.get("status") in ("ok", "unchanged")):
         if prev.get("constellations") and prev.get("reentry_months"):
             return None, [], stamps  # nothing new: the caller keeps the last reading
-        # a snapshot from before orbit-2.99 lacks a block counted from the objects: read the four object tables, once
+        # a snapshot from before orbit-2.102 lacks a block counted from the objects: read the four object tables, once
         wanted = gcat.CATALOGS
     else:
         wanted = tuple(gcat.URLS)
@@ -617,7 +621,7 @@ def _lane_navhealth(raw_dir: Path, prev: dict, getter, **_):
 
 
 def _lane_nspoc(raw_dir: Path, prev: dict, getter, **_):
-    """The UK National Space Operations Centre's monthly figures (orbit/nspoc.py, orbit-2.99): one request to GOV.UK's
+    """The UK National Space Operations Centre's monthly figures (orbit/nspoc.py, orbit-2.102): one request to GOV.UK's
     search a UTC day, and the newest month's report only when it is new or updated. A failure stands until the next
     day's request: it is repeated to the later runs of the day, not retried."""
     path = raw_dir.parent / NSPOC
@@ -660,10 +664,43 @@ def _lane_nspoc(raw_dir: Path, prev: dict, getter, **_):
     return {"nspoc": nspoc.public(store)}, recs, None
 
 
+def _lane_navburns(raw_dir: Path, prev: dict, getter, **_):
+    """Navigation satellites' manoeuvres as CODE lists them (orbit/navburns.py, orbit-2.101): its file of the year once a UTC
+    day, only if it changed (in January last year's file too). Only the satellite and the time are kept, for good, in
+    data/state/navburns.json; the file is never stored. The satellites come from the metadata the navhealth lane holds,
+    so this lane makes no other request."""
+    path = raw_dir.parent / NAVBURNS
+    now = datetime.now(timezone.utc)
+    store = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"files": {}, "rows": {}}
+    if (store.get("checked_at") or "")[:10] == now.strftime("%Y-%m-%d"):
+        return None, [], "CODE's file was read today already (once a UTC day)"
+    recs, at = [], fetch.now_utc()
+    for year in navburns.years(now):
+        url, held = navburns.FILE_URL.format(year), store["files"].get(str(year)) or {}
+        if getter:   # a caller's own reader, as the offline tests give, is used instead of the network
+            body, stamp = getter(url), {"etag": None, "last_modified": None}
+        else:
+            body, stamp = NAVBURNS_GET(url, held.get("etag"), held.get("last_modified"))
+        if body is not None:
+            navburns.merge(store, year, navburns.parse(body), at)
+            recs.append({"source_id": "code-aiub-crx", "url": url, "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest(),
+                         "fetched_at": at})
+        elif not held:
+            raise RuntimeError(f"CODE's {year} file answered 'not changed' with no reading held")
+        store["files"][str(year)] = stamp
+    store["checked_at"] = at
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(store, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    meta_path = raw_dir.parent / NAVHEALTH / "satellites.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else None
+    return {"navburns": navburns.public(store, meta)}, recs, None
+
+
 LANES = {"catalog": _lane_catalog, "paths": _lane_paths,
          "counterspace": _lane_counterspace, "rpo": _lane_rpo, "decay": _lane_decay,
          "maneuver": _lane_maneuver, "sats": _lane_sats, "imaging": _lane_imaging, "pmsets": _lane_pmsets,
-         "swx": _lane_swx, "navhealth": _lane_navhealth, "nspoc": _lane_nspoc}
+         "swx": _lane_swx, "navhealth": _lane_navhealth, "nspoc": _lane_nspoc,
+         "navburns": _lane_navburns}
 
 
 def collect(root: Path = ROOT, getter=None, header=None, only: list[str] | None = None, force: bool = False) -> dict:
@@ -912,6 +949,8 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     files["data/navhealth.json"] = dump(snapshot.get("navhealth") or {"schema": navhealth.SCHEMA, "day": None})
     for p in sorted((root / "data" / NAVHEALTH / "days").glob("*.json")):
         files[f"data/navhealth/{p.name}"] = p.read_text(encoding="utf-8")
+    # Navigation satellites' manoeuvres as CODE lists them (orbit-2.101, orbit/navburns.py).
+    files["data/nav-maneuvers.json"] = dump(snapshot.get("navburns") or {"schema": navburns.SCHEMA, "read_at": None})
     # One small file per topic, the snapshot's own blocks (orbit/topics.py).
     from orbit import topics
     for name, doc in topics.build(snapshot).items():
@@ -1772,17 +1811,18 @@ def spacetrack_catalog(data_dir: Path) -> int:
 
 
 def archive_upload(data_dir: Path) -> int:
-    """Workflow update.yml, after the deploy: this run's GCAT catalog-change files and the day's copy of the daily
-    archive to monthly public releases (orbit/retention.py). No clobber; a failed upload exits 1."""
+    """Workflow update.yml, after the deploy: this run's GCAT catalog-change files, the day's copy of the daily
+    archive and of the active satellites to monthly public releases (orbit/retention.py). No clobber; a failed upload exits 1."""
     repo = os.environ.get("GITHUB_REPOSITORY", geo_region.REPO)
     try:
         ch = retention.upload_changes(data_dir, repo)
         ar = retention.upload_archive(data_dir / ARCHIVE, datetime.now(timezone.utc).date(),
                                       data_dir / retention.OUT / "tmp", repo)
+        sa = retention.upload_sats(data_dir / SATS, data_dir / retention.OUT / "tmp", repo)
     except RuntimeError as exc:
         print(f"::error::{exc}")
         return 1
-    print(f"Uploaded {len(ch)} catalog-change file(s) and {len(ar)} archive copy.")
+    print(f"Uploaded {len(ch)} catalog-change file(s), {len(ar)} archive copy and {len(sa)} active-satellite copy.")
     return 0
 
 
@@ -1937,7 +1977,7 @@ def main(argv=None) -> int:
                                               "storms24 (ten low-orbit objects, April to November 2024; tools/storm_test.py)")
     mc.add_argument("case", nargs="?", default="sj21", choices=sorted(CASES))
     sub.add_parser("maneuver-report", help="print the held manoeuvre report (data/state/spacetrack/report.json)")
-    sub.add_parser("archive-upload", help="this run's catalog-change files and daily archive to monthly releases "
+    sub.add_parser("archive-upload", help="this run's catalog changes, daily archive and active satellites to monthly releases "
                                           "(update.yml, after the deploy)")
     gp = sub.add_parser("geo", help="the GEO region: one Space-Track gp query, day file and element files (geo.yml)")
     gp.add_argument("--day", default=datetime.now(timezone.utc).strftime("%Y-%m-%d"))

@@ -40,7 +40,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from orbit import constellations, gcat, maneuver, names, navhealth, notable, satmap, stcat, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.99"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.102"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -1053,11 +1053,11 @@ SOURCE_LANES = {"gcat-mcdowell": "catalog", "space-track": "maneuver", TIP_LANE:
                 "cdse-stac": "imaging", "usgs-landsat-calendar": "imaging", "swf-counterspace": "counterspace",
                 "swf-rpo": "rpo", "celestrak-gp": "paths", "celestrak-gp-active": "sats", "celestrak-intelsat": "pmsets",
                 "tic-noisefloor-swx": "swx", "igs-brdc-gssc": "navhealth", "igs-satellite-metadata": "navhealth",
-                "uk-nspoc-monthly": "nspoc"}
+                "uk-nspoc-monthly": "nspoc", "code-aiub-crx": "navburns"}
 # Hours after which a source that still answers counts as late: its newest reading is older than two of its turns.
 # The update run is due every six hours; the lanes read once a UTC day get 36, and GCAT, which republishes about daily
 # at no fixed time, 72.
-LATE_H = {"catalog": 72, "sats": 36, "imaging": 36, "navhealth": 48, "nspoc": 36}
+LATE_H = {"catalog": 72, "sats": 36, "imaging": 36, "navhealth": 48, "navburns": 36, "nspoc": 36}
 LATE_DEFAULT_H = 13
 
 
@@ -1088,6 +1088,8 @@ def _source_data_time(snap: dict, src: str) -> str | None:
         return f"{block('navhealth')['day']}T23:59:59Z" if block("navhealth").get("day") else None
     if src == "igs-satellite-metadata":
         return _http_time((block("navhealth").get("metadata") or {}).get("last_modified"))
+    if src == "code-aiub-crx":
+        return _http_time((block("navburns").get("source") or {}).get("last_modified"))
     key = {"space-track": "maneuvers", "celestrak-gp": "payload_sets", "celestrak-gp-active": "sats",
            "celestrak-intelsat": "intelsat_pm", "cdse-stac": "imaging", "usgs-landsatlook-stac": "imaging",
            "usgs-landsat-calendar": "imaging", TIP_LANE: "decay"}.get(src)

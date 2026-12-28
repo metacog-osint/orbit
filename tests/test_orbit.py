@@ -541,7 +541,7 @@ class Registers(unittest.TestCase):
         self.assertEqual(set(by_id), {"gcat-mcdowell", "swf-counterspace", "swf-rpo", "space-track", "celestrak-gp",
                                       "celestrak-gp-active", "celestrak-intelsat", "celestrak-satcat", "wikidata", "wmo-oscar-space",
                                   "usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac", "tic-noisefloor-swx",
-                                  "igs-brdc-gssc", "igs-satellite-metadata", "uk-nspoc-monthly"})
+                                  "igs-brdc-gssc", "igs-satellite-metadata", "uk-nspoc-monthly", "code-aiub-crx"})
         self.assertEqual(by_id["wikidata"]["lanes"], [])
         self.assertEqual(by_id["gcat-mcdowell"]["grade"], "A2")
         self.assertEqual(by_id["gcat-mcdowell"]["reliability"], "Completely reliable")
