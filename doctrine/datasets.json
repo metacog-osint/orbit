@@ -16,7 +16,8 @@
   "swf": "CC BY-NC 4.0 (non-commercial)",
   "ll2": "Launch Library 2 states no separate data licence; credited to The Space Devs",
   "footprints": "Each case names its sources and their terms; element sets from CelesTrak",
-  "igs": "IGS terms of use, 5 August 2020: open, without restriction on use, with attribution to IGS and its contributing organizations"
+  "igs": "IGS terms of use, 5 August 2020: open, without restriction on use, with attribution to IGS and its contributing organizations",
+  "code": "No licence names the source file. The University of Bern allows quoting with credit, for non-commercial use; Orbit gives satellites and times, not the file"
  },
  "credits": {
   "tic": "Orbit, The Intelligence Company (orbit.theintelligence.company)",
@@ -37,7 +38,8 @@
   "ll2": "Launch data: Launch Library 2, The Space Devs (thespacedevs.com)",
   "footprints": "Orbit, The Intelligence Company, with the sources named in each case",
   "roles": "Orbit, The Intelligence Company, with the sources named in each entry",
-  "igs": "Broadcast messages and satellite metadata: International GNSS Service (IGS) and its contributing organizations; daily file from the IGS data centre at ESA's GNSS Science Support Centre"
+  "igs": "Broadcast messages and satellite metadata: International GNSS Service (IGS) and its contributing organizations; daily file from the IGS data centre at ESA's GNSS Science Support Centre",
+  "code": "Manoeuvre times: Center for Orbit Determination in Europe (CODE), Astronomical Institute, University of Bern, yearly satellite problem file. Satellite numbers: International GNSS Service (IGS) and its contributing organizations"
  },
  "not_listed": [
   {"where": "site:/data/cesium.json", "why": "Setting for the globe's imagery, not data"}
@@ -59,7 +61,7 @@
    "licence": "mixed",
    "credit": "feed",
    "sources": ["gcat-mcdowell", "space-track", "celestrak-gp", "usgs-landsatlook-stac", "cdse-stac", "tic-noisefloor-swx", "igs-brdc-gssc",
-               "igs-satellite-metadata"],
+               "igs-satellite-metadata", "code-aiub-crx"],
    "doc": "doctrine/method.md",
    "fields": [
     {"name": "type", "type": "string", "unit": null, "what": "FeatureCollection"},
@@ -173,6 +175,7 @@
     {"name": "baseline", "type": "object", "unit": null, "what": "Launches, payloads, reentries and breakups in 30 days against the 24 windows of 30 days before", "optional": true},
     {"name": "constellations", "type": "object", "unit": null, "what": "As /data/constellations.json, without the daily counts", "optional": true},
     {"name": "navhealth", "type": "object", "unit": null, "what": "Navigation satellites' health flags, as /data/navhealth.json", "optional": true},
+    {"name": "navburns", "type": "object", "unit": null, "what": "Navigation satellites' manoeuvres listed by CODE, as /data/nav-maneuvers.json", "optional": true},
     {"name": "payload_sets", "type": "object", "unit": null, "what": "Element sets of payloads launched in the last 30 days, from CelesTrak", "optional": true},
     {"name": "payload_sets.by_launch", "type": "object", "unit": null, "what": "Per launch_tag, a list of objects: norad, name, cospar, gcat_payload, elements (epoch, n, e, i, raan, argp, ma)", "optional": true},
     {"name": "counterspace", "type": "object", "unit": null, "what": "Secure World Foundation's list of anti-satellite tests", "optional": true},
@@ -532,6 +535,38 @@
     {"name": "not_in_file", "type": "list", "unit": null, "what": "Satellites IGS lists with a number that are in none of the day's messages", "optional": true},
     {"name": "changes", "type": "list", "unit": null, "what": "Last 14 days: change (flagged, returned, reassigned), day, against, prn, system, norad, name, messages, flagged and what the change needs", "optional": true},
     {"name": "day_files", "type": "string", "unit": null, "what": "Address pattern of the day files", "optional": true}
+   ]
+  },
+  {
+   "id": "nav-maneuvers",
+   "title": "Navigation satellites: manoeuvres listed by CODE",
+   "group": "satellites",
+   "status": "live",
+   "meaning": "The satellite and time of each GPS, BeiDou, QZSS and GLONASS manoeuvre since 1 January 2026 in the list the Center for Orbit Determination in Europe keeps for its own orbit processing. Every row is kept.",
+   "cannot_see": "CODE does not say the list is complete. It gives no size, direction, duration or reason. Rows can come or change days after the manoeuvre. Times marked approximate look rounded. Before the first reading, only `schema` and a null `read_at` are given.",
+   "path": "/data/nav-maneuvers.json",
+   "format": "JSON",
+   "schema_id": "orbit-nav-maneuvers/1",
+   "time_field": "read_at",
+   "cadence": "site update",
+   "rhythm": "Written at every site update. CODE's file is asked for once a UTC day, usually by the day's first update.",
+   "licence": "code",
+   "credit": "code",
+   "sources": ["code-aiub-crx", "igs-satellite-metadata"],
+   "doc": "doctrine/method.md",
+   "fields": [
+    {"name": "schema", "type": "string", "unit": null, "what": "Name and version of this file's format"},
+    {"name": "read_at", "type": "datetime", "unit": "UTC", "what": "When CODE's file was last asked for; null before the first reading"},
+    {"name": "first_read", "type": "datetime", "unit": "UTC", "what": "When Orbit first read the list", "optional": true},
+    {"name": "note", "type": "string", "unit": null, "what": "What a row is and is not", "optional": true},
+    {"name": "limits", "type": "list", "unit": null, "what": "What the list cannot say", "optional": true},
+    {"name": "attribution", "type": "string", "unit": null, "what": "Credit line", "optional": true},
+    {"name": "link", "type": "string", "unit": null, "what": "CODE's own page", "optional": true},
+    {"name": "source", "type": "object", "unit": null, "what": "CODE's file: url, last_modified", "optional": true},
+    {"name": "metadata", "type": "object", "unit": null, "what": "IGS's satellite metadata: url, release, last_modified", "optional": true},
+    {"name": "counts", "type": "object", "unit": "manoeuvres", "what": "Per year, the number listed for each system", "optional": true},
+    {"name": "maneuvers", "type": "list", "unit": null, "what": "Newest first. Each: at (as CODE gives it), approximate, system, country, prn, norad, name, cospar, svn, block, first_read", "optional": true},
+    {"name": "withdrawn", "type": "list", "unit": null, "what": "Rows that left CODE's file, with withdrawn_at", "optional": true}
    ]
   },
   {

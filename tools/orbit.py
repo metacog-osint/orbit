@@ -51,7 +51,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from orbit import (aliases, archive, constellations, neighbours, sso, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, lead, maneuver, names, notable, objpage, stbudget,  # noqa: E402
-                   imaging, intelsat, navhealth, oscar, oscarlinks, retention, rpo, spacetrack, stcat, subscribe, swx, tip)
+                   imaging, intelsat, navburns, navhealth, oscar, oscarlinks, retention, rpo, spacetrack, stcat, subscribe, swx, tip)
 from tic_doctrine import contract, registers  # noqa: E402
 
 LANE_FIELDS = {
@@ -67,10 +67,11 @@ LANE_FIELDS = {
     "pmsets": ["intelsat_pm"],
     "swx": ["swx"],
     "navhealth": ["navhealth"],
+    "navburns": ["navburns"],
 }
 EMPTY = {"baseline": {}, "constellations": {}, "gcat_updated": {}, "launches": [], "reentries": [], "breakups": [], "hygiene": {}, "catalog_changes": {},
          "payload_sets": {}, "counterspace": {}, "rpo": {}, "maneuvers": {}, "reentry_sets": {}, "decay": {}, "sats": {},
-         "imaging": {}, "intelsat_pm": {}, "swx": {}, "navhealth": {}}
+         "imaging": {}, "intelsat_pm": {}, "swx": {}, "navhealth": {}, "navburns": {}}
 ST_DIR = Path("state") / "spacetrack"  # Space-Track sets, kept in the private Actions cache, never published
 ST_CLIENT = spacetrack.Client            # replaceable in tests
 ST_WAIT = spacetrack.wait_for_clear_minute
@@ -87,13 +88,15 @@ PMSETS = Path("state") / "intelsat_pm.json"  # Intelsat's [PM] sets as seen (orb
 SWX_HISTORY = Path("state") / "swx_history.json"  # Kp, Ap and F10.7 as Noisefloor published them (orbit/swx.py)
 NAVHEALTH = Path("state") / "navhealth"  # a file per day of navigation satellites' health flags (orbit/navhealth.py)
 NAV_META = navhealth.get_if_changed      # replaceable in tests
+NAVBURNS = Path("state") / "navburns.json"  # satellite and time of each manoeuvre CODE lists (orbit/navburns.py)
+NAVBURNS_GET = navhealth.get_if_changed  # replaceable in tests
 ARCHIVE = Path("state") / "daily_archive.json"  # Orbit's own daily counts (orbit/archive.py), published at /data/archive.json
 MIN_KEEP = 0.9  # a reading with under 90% of the previous reading's objects fails the lane
 # Which register source feeds each lane (doctrine/sources.json), so the page can show each lane's grade.
 LANE_SOURCE = {"catalog": ["gcat-mcdowell"], "paths": ["celestrak-gp"], "counterspace": ["swf-counterspace"], "rpo": ["swf-rpo"],
                "maneuver": ["space-track"], "decay": ["space-track"], "sats": ["celestrak-gp-active"],
                "imaging": ["usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac"], "pmsets": ["celestrak-intelsat"], "swx": ["tic-noisefloor-swx"],
-               "navhealth": ["igs-brdc-gssc", "igs-satellite-metadata"]}
+               "navhealth": ["igs-brdc-gssc", "igs-satellite-metadata"], "navburns": ["code-aiub-crx"]}
 
 
 def _read_index(data_dir: Path) -> dict | None:
@@ -611,10 +614,42 @@ def _lane_navhealth(raw_dir: Path, prev: dict, getter, **_):
     return {"navhealth": navhealth.public(held)}, recs, None
 
 
+def _lane_navburns(raw_dir: Path, prev: dict, getter, **_):
+    """Navigation satellites' manoeuvres as CODE lists them (orbit/navburns.py, orbit-2.101): its file of the year once a UTC
+    day, only if it changed (in January last year's file too). Only the satellite and the time are kept, for good, in
+    data/state/navburns.json; the file is never stored. The satellites come from the metadata the navhealth lane holds,
+    so this lane makes no other request."""
+    path = raw_dir.parent / NAVBURNS
+    now = datetime.now(timezone.utc)
+    store = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"files": {}, "rows": {}}
+    if (store.get("checked_at") or "")[:10] == now.strftime("%Y-%m-%d"):
+        return None, [], "CODE's file was read today already (once a UTC day)"
+    recs, at = [], fetch.now_utc()
+    for year in navburns.years(now):
+        url, held = navburns.FILE_URL.format(year), store["files"].get(str(year)) or {}
+        if getter:   # a caller's own reader, as the offline tests give, is used instead of the network
+            body, stamp = getter(url), {"etag": None, "last_modified": None}
+        else:
+            body, stamp = NAVBURNS_GET(url, held.get("etag"), held.get("last_modified"))
+        if body is not None:
+            navburns.merge(store, year, navburns.parse(body), at)
+            recs.append({"source_id": "code-aiub-crx", "url": url, "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest(),
+                         "fetched_at": at})
+        elif not held:
+            raise RuntimeError(f"CODE's {year} file answered 'not changed' with no reading held")
+        store["files"][str(year)] = stamp
+    store["checked_at"] = at
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(store, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    meta_path = raw_dir.parent / NAVHEALTH / "satellites.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else None
+    return {"navburns": navburns.public(store, meta)}, recs, None
+
+
 LANES = {"catalog": _lane_catalog, "paths": _lane_paths,
          "counterspace": _lane_counterspace, "rpo": _lane_rpo, "decay": _lane_decay,
          "maneuver": _lane_maneuver, "sats": _lane_sats, "imaging": _lane_imaging, "pmsets": _lane_pmsets,
-         "swx": _lane_swx, "navhealth": _lane_navhealth}
+         "swx": _lane_swx, "navhealth": _lane_navhealth, "navburns": _lane_navburns}
 
 
 def collect(root: Path = ROOT, getter=None, header=None, only: list[str] | None = None, force: bool = False) -> dict:
@@ -863,6 +898,8 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     files["data/navhealth.json"] = dump(snapshot.get("navhealth") or {"schema": navhealth.SCHEMA, "day": None})
     for p in sorted((root / "data" / NAVHEALTH / "days").glob("*.json")):
         files[f"data/navhealth/{p.name}"] = p.read_text(encoding="utf-8")
+    # Navigation satellites' manoeuvres as CODE lists them (orbit-2.101, orbit/navburns.py).
+    files["data/nav-maneuvers.json"] = dump(snapshot.get("navburns") or {"schema": navburns.SCHEMA, "read_at": None})
     # One small file per topic, the snapshot's own blocks (orbit/topics.py).
     from orbit import topics
     for name, doc in topics.build(snapshot).items():
