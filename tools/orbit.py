@@ -578,13 +578,16 @@ def _lane_swx(raw_dir: Path, prev: dict, getter, **_):
 
 def _lane_navhealth(raw_dir: Path, prev: dict, getter, **_):
     """Navigation satellites' health flags, one file per UTC day (orbit/navhealth.py, orbit-2.96): the merged broadcast
-    file of each ended day not held yet, newest first, two a run at most, and IGS's satellite metadata at most once a
+    file of each ended day not held yet, two a run at most (the newest, then the one asked for longest ago,
+    orbit-2.107), and IGS's satellite metadata at most once a
     UTC day, only if it changed. Each day's record is kept for good in data/state/navhealth/days; the raw files are not
     (IGS keeps them). A day whose file is not there yet is asked for again on a later run."""
     folder = raw_dir.parent / NAVHEALTH
     now = datetime.now(timezone.utc)
     held = navhealth.load_days(folder / "days")
-    ask = navhealth.wanted(held, now)
+    asked_path = folder / "asked.json"
+    asked = json.loads(asked_path.read_text(encoding="utf-8")) if asked_path.exists() else {}
+    ask = navhealth.wanted(held, now, asked)
     if not ask:
         return None, [], f"every ended day is held; the next file is due after {navhealth.READY_HOUR}:00 UTC"
     recs, late = [], []
@@ -607,6 +610,11 @@ def _lane_navhealth(raw_dir: Path, prev: dict, getter, **_):
 
     for day in ask:
         url = navhealth.DAY_URL.format(date.fromisoformat(day))
+        # written before the request, so a day that fails in any way takes its turn like the others
+        floor = (now - timedelta(days=navhealth.LOOKBACK_DAYS + 2)).date().isoformat()
+        asked = {**{d: t for d, t in asked.items() if d >= floor}, day: fetch.now_utc()}
+        folder.mkdir(parents=True, exist_ok=True)
+        asked_path.write_text(json.dumps(asked, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
         try:
             body, rec = fetch.fetch("igs-brdc-gssc", url, None, "rnx", timeout=90, getter=getter or navhealth.ftp_get)
             navhealth.parse_day(body, day)

@@ -247,11 +247,16 @@ def system_counts(rows: list[dict], absent: list[dict]) -> list[dict]:
 
 # --- days, runs and changes ----------------------------------------------------------------------------------------
 
-def wanted(held, now: datetime) -> list[str]:
-    """The days to ask for this run, newest first: ended, their file due, not held, and no older than LOOKBACK_DAYS."""
+def wanted(held, now: datetime, asked: dict | None = None) -> list[str]:
+    """The days to ask for this run: ended, their file due, not held, and no older than LOOKBACK_DAYS.
+
+    The newest of them always, then those asked longest ago (`asked`: {day: time last asked}; never asked comes first,
+    newer before older), so that newer days with no file yet do not stand in front of older ones."""
     newest = (now - timedelta(days=1, hours=READY_HOUR)).date()
     days = [(newest - timedelta(days=k)).isoformat() for k in range(LOOKBACK_DAYS)]
-    return [d for d in days if d not in held][:FILES_PER_RUN]
+    missing = [d for d in days if d not in held]
+    rest = sorted(missing[1:], key=lambda d: (asked or {}).get(d, ""))
+    return (missing[:1] + rest)[:FILES_PER_RUN]
 
 
 def load_days(folder: Path) -> dict[str, dict]:

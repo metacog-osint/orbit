@@ -123,11 +123,18 @@
     if (c.change === "returned") return "After " + days(c.was_flagged) + " with a flag";
     return "Was " + (c.was_name || "another satellite") + " (" + c.was_norad + ")";
   }
+  /* What to say when the newest day is more than 3 days old (orbit-2.107); "" when it is not. */
+  function lateWords(iso, now) {
+    var age = Math.floor((now - Date.parse(iso + "T00:00:00Z")) / 86400000);
+    return age > 3 ? "Behind: the newest day here is " + age + " days old. Orbit has not yet read a whole file for any later day." : "";
+  }
   function drawNav() {
     if (!nav) return;
     if (!nav.day) { $("nh-systems").textContent = "No day has been read yet."; return; }
     $("nh-day").textContent = day(nav.day) + " " + nav.day.slice(0, 4) + " (UTC day)";
     $("nh-file").href = "data/navhealth/" + nav.day + ".json";
+    $("nh-late").textContent = lateWords(nav.day, Date.now());
+    $("nh-late").hidden = !$("nh-late").textContent;
     ["nh-systems", "nh-flagged", "nh-changes", "nh-raw", "nh-limits"].forEach(function (id) { $(id).textContent = ""; });
     $("nh-systems").appendChild(table(["System", "Broadcasting", "Not flagged", "Flagged all day", "Flagged in part",
       "Few messages", "No message"], nav.systems.map(function (s) {
