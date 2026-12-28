@@ -28,7 +28,8 @@ never committed, so CI skips them); `tests/test_orbit.py` covers the logic on sy
 - **GEO (SJ-21 and G2):** the tow is found on both objects: G2 raised 1,716 km (69.4 m/s, between sets of 21 and
   27 Jan 2022) and SJ-21 1,721 km (69.6 m/s, 21-25 Jan), and SJ-21's return 1,765 km down (70.7 m/s) on 26 Jan.
 - **Not measured:** a detection rate for small GEO station-keeping burns (no public burn list exists for these
-  objects), and anything in medium or highly elliptical orbit (no case).
+  objects), and anything in highly elliptical orbit (no case). Medium orbit has one checked manoeuvre and a comparison with
+  objects that cannot manoeuvre, below.
 
 ## Changes listed that are probably not manoeuvres
 
@@ -119,8 +120,49 @@ list nothing. On the three known cases the change keeps every listed change (the
 pair's noise by its length relative to the object's median pair lowered the shared noise figure, which added one
 change outside NASA's list on the ISS (24 Mar 2024, 1.2 m/s cross-track) and dropped two that sit beside reboosts. The 0.25 m/s GEO floor is about 20 times the 2-4 day in-track term.
 
+## Objects that cannot manoeuvre, and two changes tried (28 Dec 2026)
+
+Rocket bodies and debris cannot manoeuvre, so a change listed on one is not a manoeuvre. It can be a poor element set or a natural
+change, such as sunlight pushing on light debris. The detector was run on every such object with 11 or more sets, and on satellites, over the
+same public sets: the GEO region's files from 1 July 2026, 39 daily readings of the active satellites from 20 November and 27 daily files of
+rocket bodies and debris from 28 November. "Satellite in the active list" means CelesTrak's active group.
+
+| Orbit | Objects | Number | Object-months | Listed changes | Per object-month | Median size |
+|---|---|---|---|---|---|---|
+| Synchronous | Satellites in the active list | 585 | 3,423 | 5,100 | 1.49 | 1.19 m/s |
+| Synchronous | Satellites outside the active list | 773 | 4,542 | 52 | 0.01 | 0.51 m/s |
+| Synchronous | Rocket bodies and debris | 391 | 2,253 | 130 | 0.06 | 0.86 m/s |
+| Medium | Satellites in the active list | 177 | 232 | 56 | 0.24 | 0.12 m/s |
+| Medium | Satellites outside the active list | 10 | 59 | 9 | 0.15 | 0.06 m/s |
+| Medium | Rocket bodies and debris | 312 | 452 | 96 | 0.21 | 0.36 m/s |
+
+- **Synchronous orbit.** A satellite in the active list has a listed change about 26 times as often as an object that cannot manoeuvre.
+- **Medium orbit.** The two rates are nearly the same, so one listed change there is weak evidence of a manoeuvre. Size does not separate them:
+  at 0.5 m/s or more the rates are 0.04 on satellites and 0.10 on rocket bodies and debris. The one manoeuvre in medium orbit that could be
+  checked (GPS G06, 3 December 2026, `navigation-maneuvers.md`) was found.
+- **What this can't say.** Rocket bodies and debris are often tracked less well than satellites, so their rate is not a satellite's error rate.
+  The medium-orbit sets are one reading a day over about a month.
+
+Two changes to the confirming step were tested on the same sets, with the rule and the limits written before the run. Neither was adopted.
+A later check judged each decision: the median of the next 3 sets, within 15 days, shows whether the orbit stayed changed.
+
+**A second look before a set is left out (synchronous orbit).** On BeiDou C06 the step left out the good set of 3 November, because the next
+set was the wrong one. The change tried here kept the first set when the next one had gone back and the one after it was on the new orbit again.
+- It listed C06 at 1 to 3 November in place of 13 to 20 November, and it lost nothing in the ISS, Shijian-21 and Luch (Olymp) 2 cases.
+- Of the changes it kept, 158 of 266 (59%) held at the later check, against 6,248 of 7,690 (81%) of those the next set confirmed. The limit was
+  5 points under.
+- Listed changes on rocket bodies and debris rose from 130 to 136, and out-and-back pairs from 34 to 36. The limit was no rise in either.
+- For in-track changes alone it acted 4 times on 3 satellites, and 1 of the 3 that could be checked held. The limit was at least 20 cases.
+
+**The confirming step in medium orbit.**
+- It took listed changes on satellites in the active list from 56 to 38. It rejected 12 as single sets off the
+  orbit, and 11 of those had gone back at the later check. Seven more were the returns from such sets, and one new change was listed.
+- It kept the G06 manoeuvre and all 151 made-up steps of 0.1, 0.25 and 0.5 m/s that the present rule lists.
+- On rocket bodies and debris it took listed changes only from 96 to 83. The limit was half, so most of these changes last longer than
+  one set and the step does not reach them. It did not remove Galileo E01's out-and-back pair of 14 to 18 December either.
+
 ## Not covered
-- Medium orbit and highly elliptical orbits: no known case.
+- Medium orbit: one known manoeuvre, and the comparison above. Highly elliptical orbits: no known case.
 - GEO station-keeping detection: no public burn list for the case objects.
 - The live watch list: its store is held privately, so the effect of `orbit-2.43` on live listings is not measured
   here; the first update run after the change lists with the new rule.
