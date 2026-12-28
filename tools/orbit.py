@@ -956,7 +956,7 @@ def _slot_objects(globe: dict, search: dict) -> list[dict]:
         extra = list((globe.get("names") or {}).get(str(o["norad"])) or [])
         names = [n for n in [r.get("name")] + list(r.get("other_names") or []) + extra if n and n != o["name"]]
         out.append({"norad": o["norad"], "name": o["name"], "names": names, "lon": o.get("lon"), "region": o.get("region"),
-                    "drift": namepos.drift_of(o["n"]), "active": bool(o.get("active")), "gone": False})
+                    "drift": namepos.drift_of(o["n"], o["e"], o["i"]), "active": bool(o.get("active")), "gone": False})
         near.add(str(o["norad"]))
     for k, r in idx.items():
         if k in near or not k.isdigit():

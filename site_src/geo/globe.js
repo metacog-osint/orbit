@@ -24,6 +24,15 @@ function main() {
   };
   new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(cssFix))).observe(document.body, { childList: true, subtree: true });
   const RE = 6378.137, GEO_ALT = 35786, GEO_R = (RE + GEO_ALT) / RE, DEG = Math.PI / 180, SIDEREAL = 360.98564736629;
+  // Drift along the belt, deg a day east: the mean motion against Earth's turn, plus the slow turn of perigee and node
+  // (orbit/maneuver.py geo_drift, the same constants; a test holds the two equal).
+  const DRIFT_J2 = 0.001082616, DRIFT_MU = 398600.4418, DRIFT_LUNISOLAR = 0.00638;
+  const driftOf = (n, e, inc) => {
+    const i = inc * DEG, s = Math.sin(i), c = Math.cos(i);
+    const p = Math.cbrt(DRIFT_MU / Math.pow(n * 2 * Math.PI / 86400, 2)) * (1 - e * e);
+    return n * 360 - SIDEREAL + 1.5 * n * 360 * DRIFT_J2 * Math.pow(RE / p, 2) * (2 - 2.5 * s * s - c) -
+      DRIFT_LUNISOLAR * (1 - 1.5 * s * s + 0.75 * s * c * Math.tan(i / 2));
+  };
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   // Point colours: the site's owner tokens at their dark values (style.css), since the globe is a dark canvas in both
   // themes. Points are compared with every other point, so a mode holds at most these three hues and the grey, the
@@ -1930,7 +1939,7 @@ function main() {
     (npos.rows || []).forEach((r) => { if (!S.namePos.has(r[0])) S.namePos.set(r[0], []); S.namePos.get(r[0]).push({ name: r[1], stated: r[2], lon: r[3], apart: r[4], status: r[5] || "", until: r[6] || "" }); });
     S.objs = g.objects.map((row) => {
       const o = {}; cols.forEach((c, k) => { o[c] = row[k]; });
-      o.tk = typeKey(o.type); o.drift = o.n * 360 - SIDEREAL; o.sr = satrecOf(o);
+      o.tk = typeKey(o.type); o.drift = driftOf(o.n, o.e, o.i); o.sr = satrecOf(o);
       o.others = (g.names || {})[String(o.norad)] || [];
       o.now = (g.now_names || {})[String(o.norad)] || "";
       const role = roleIds.has(o.norad) ? board.roles[String(o.norad)].role : "";

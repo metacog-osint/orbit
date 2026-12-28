@@ -1568,10 +1568,11 @@
     part("A geostationary drift rate",
       "A geostationary satellite goes round once a sidereal day, 1.0027379 revolutions a day, so it stays over one " +
       "longitude. One a little lower goes round faster and drifts east along the belt; one higher drifts west. From " +
-      "the mean motion n in revolutions a day: drift = (n − 1.0027379) × 360° a day. Orbit calls a satellite drifting " +
-      "at 0.1° a day or more.",
+      "the mean motion n in revolutions a day: drift = (n − 1.0027379) × 360° a day, plus the slow turn of the orbit's " +
+      "perigee and node, about 0.007° a day eastward for a level orbit. Orbit calls a satellite drifting at 0.1° a day or more.",
       d && (d.name + " (NORAD " + d.norad + "), set of " + fmt(d.epoch) + ": n = " + d.n + " rev/day, so (" + d.n + " − " +
-        d.sidereal.toFixed(7) + ") × 360 = " + f(d.drift_deg_day, 3) + "° a day, " + d.direction + "ward, about " + d.days_per_rev +
+        d.sidereal.toFixed(7) + ") × 360 = " + f(d.from_n_deg_day, 4) + "° a day. The turn of perigee and node adds " +
+        f(d.turn_deg_day, 4) + "°, which gives " + f(d.drift_deg_day, 3) + "° a day, " + d.direction + "ward, about " + d.days_per_rev +
         " days to go once round the belt at that rate. Its semi-major axis is " + g(d.a_km, 1) + " km, " + f(Math.abs(d.dh_km), 1) +
         " km " + (d.dh_km < 0 ? "below" : "above") + " the geostationary " + g(d.geo_a_km, 1) + " km."),
       "No drifting geostationary object in the current sets.");

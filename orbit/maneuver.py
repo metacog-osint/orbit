@@ -86,6 +86,7 @@ MU = 398600.4418  # km^3/s^2
 RE = 6378.137     # km
 J2 = 0.001082616  # WGS-72, the gravity model SGP4 element sets are fitted with
 SIDEREAL_REV_DAY = 1.0027379093
+LUNISOLAR_DEG_DAY = 0.00638  # the Sun's and Moon's part of geo_turn() at zero inclination, fitted on Nov 2026 sets (orbit-2.98)
 Z = 8.0
 FLOOR_MS = 0.05
 REPORT_MS = {"GEO": 0.25}  # smallest reported change by regime; FLOOR_MS where a regime is not listed
@@ -180,12 +181,35 @@ def regime(n: float, e: float) -> str:
     return "MEO"
 
 
+def geo_turn(n: float, e: float, i_deg: float) -> float:
+    """Degrees a day (east +) that a near-geosynchronous orbit's mean longitude gains beyond its mean motion, because
+    perigee and node turn slowly: Earth's oblateness, 1.5 n J2 (Re / p)^2 (2 - 2.5 sin^2 i - cos i), less the Sun's
+    and Moon's part, LUNISOLAR_DEG_DAY (1 - 1.5 sin^2 i + 0.75 sin i cos i tan(i / 2)). About +0.007 at zero
+    inclination, +0.006 at 10 degrees and -0.004 at 55 (method.md, "GEO drift counts the turn of perigee and node")."""
+    i = math.radians(i_deg)
+    s, c = math.sin(i), math.cos(i)
+    p = _a(n) * (1.0 - e * e)
+    return (1.5 * n * 360.0 * J2 * (RE / p) ** 2 * (2.0 - 2.5 * s * s - c)
+            - LUNISOLAR_DEG_DAY * (1.0 - 1.5 * s * s + 0.75 * s * c * math.tan(i / 2.0)))
+
+
+def geo_drift(n: float, e: float, i_deg: float) -> float:
+    """Drift along the belt in degrees a day (east +) of a near-geosynchronous orbit: the mean motion against Earth's
+    rotation, plus geo_turn()."""
+    return (n - SIDEREAL_REV_DAY) * 360.0 + geo_turn(n, e, i_deg)
+
+
+def geo_height(n: float) -> float:
+    """Height above (+) or below (-) geostationary altitude (km), from the mean motion alone."""
+    return _a(n) - _a(SIDEREAL_REV_DAY)
+
+
 def geo_position(s: list) -> dict:
     """Sub-satellite longitude (east +) at the set's epoch and drift in degrees a day (east +), near-circular
     geosynchronous orbits only."""
     t = _dt(s[0])
     lon = _wrap180(s[4] + s[5] + s[6] - _gmst_deg(t))
-    return {"lon": round(lon, 2), "drift_deg_day": round((s[1] - SIDEREAL_REV_DAY) * 360.0, 3)}
+    return {"lon": round(lon, 2), "drift_deg_day": round(geo_drift(s[1], s[2], s[3]), 3)}
 
 
 def node_rate_j2(a: float, e: float, i_deg: float) -> float:
@@ -392,7 +416,9 @@ def episodes(out: dict, sets: list, cutoff: str = "") -> None:
             ev["gap"] = max(gaps, key=lambda x: x["hours"])
         if first.get("geo") and last.get("geo"):
             ev["geo"] = {"lon_before": first["geo"]["lon_before"], "lon_after": last["geo"]["lon_after"],
-                         "drift_before": first["geo"]["drift_before"], "drift_after": last["geo"]["drift_after"]}
+                         "drift_before": first["geo"]["drift_before"], "drift_after": last["geo"]["drift_after"],
+                         "height_before_km": first["geo"]["height_before_km"],
+                         "height_after_km": last["geo"]["height_after_km"]}
         if last.get("confirmed_by"):
             ev["confirmed_by"] = last["confirmed_by"]
         keep.append(ev)
@@ -498,7 +524,8 @@ def _detect(sets: list, now: datetime, window_days: int) -> tuple[dict, int | No
         if reg == "GEO":
             b, a = geo_position(g[0]["p"]), geo_position(g[-1]["q"])
             ev["geo"] = {"lon_before": b["lon"], "lon_after": a["lon"], "drift_before": b["drift_deg_day"],
-                         "drift_after": a["drift_deg_day"]}
+                         "drift_after": a["drift_deg_day"], "height_before_km": round(geo_height(g[0]["p"][1]), 1),
+                         "height_after_km": round(geo_height(g[-1]["q"][1]), 1)}
         if confirm:
             ev["confirmed_by"] = sets[nxt][0]
         out["events"].append(ev)

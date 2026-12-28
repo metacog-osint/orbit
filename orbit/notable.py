@@ -57,7 +57,8 @@ def kind(drift_before: float, drift_after: float) -> str:
 
 
 def alt_km(drift_deg_day: float) -> float:
-    """Height above (+) or below (-) geostationary altitude that a drift rate implies (east +)."""
+    """Height above (+) or below (-) geostationary altitude that a drift rate implies (east +), when the drift is
+    the mean motion's alone, as in changes stored before orbit-2.98."""
     return round(maneuver._a(maneuver.SIDEREAL_REV_DAY + drift_deg_day / 360.0) - GEO_A, 1)
 
 
@@ -104,7 +105,9 @@ def describe(ev: dict, sets: list | None = None) -> dict | None:
         return None
     b, a = g["drift_before"], g["drift_after"]
     k = kind(b, a)
-    out = {"kind": k, "alt_km_before": alt_km(b), "alt_km_after": alt_km(a)}
+    # The heights come from the mean motion; a change stored before orbit-2.98 has none, and its drift gives them.
+    out = {"kind": k, "alt_km_before": g.get("height_before_km", alt_km(b)),
+           "alt_km_after": g.get("height_after_km", alt_km(a))}
     h = held(sets, ev["from"], g["lon_before"]) if sets and abs(b) < DRIFT_KEPT else None
     if h and h["sets"] > 1:
         out["held"] = h

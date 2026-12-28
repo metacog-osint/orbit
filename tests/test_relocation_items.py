@@ -32,7 +32,7 @@ def tracker_2025(day, hour=0):
     o = dict(held[-1], norad=55841, name="LUCH (OLYMP) 2", owner="CIS")
     for k in ("n", "e", "i", "raan", "argp", "M"):
         o[k] = float(o[k])
-    o["class"] = geo_belt.classify(geo_belt.drift(o["n"]), o["i"])
+    o["class"] = geo_belt.classify(geo_belt.drift(o["n"], o["e"], o["i"]), o["i"])
     return gt.build([o], {55841: rows}, ROLES, now)
 
 
