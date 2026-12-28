@@ -1,0 +1,11 @@
+{
+  "about": "What an operator or a government agency has said in public about a satellite near the geostationary belt, by NORAD catalogue number. Shown beside the orbit data as a statement and never as the measured cause. Each entry was opened and read by hand on the date in `read`. An entry shows only while the satellite is listed on the Orbit changes page.",
+  "objects": {
+    "40367": {"retired": true, "publisher": "China's National Satellite Meteorological Center", "date": "2026-11-05", "read": "2026-12-28", "language": "Chinese",
+              "says": "Fengyun 2G left operational service on 1 November 2026. The notice cites a letter on starting its retirement and does not mention raising the orbit.",
+              "url": "https://www.nsmc.org.cn/nsmc/cn/news/163439.html"},
+    "41882": {"retired": true, "publisher": "China's National Satellite Meteorological Center", "date": "2026-11-05", "read": "2026-12-28", "language": "Chinese",
+              "says": "Fengyun 4A left operational service on 1 November 2026. The notice cites a letter on starting its retirement and does not mention raising the orbit.",
+              "url": "https://www.nsmc.org.cn/nsmc/cn/news/163439.html"}
+  }
+}

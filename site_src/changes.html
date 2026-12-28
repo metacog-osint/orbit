@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orbit changes · Orbit · The Intelligence Company</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23142235'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' fill='none' stroke='%23e3a83b' stroke-width='2.5' transform='rotate(-25 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e3a83b'/%3E%3C/svg%3E">
-<meta name="description" content="Orbit changes in watched satellites from Space-Track.org element sets.">
+<meta name="description" content="Satellites that moved along or off the geostationary belt in the last 30 days, and orbit changes in watched satellites, from Space-Track.org element sets.">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tic-time.css">
 <link rel="stylesheet" href="tic-nav.css">
@@ -44,13 +44,38 @@
 <main id="main" class="wrap" data-page="changes">
   <noscript><p class="noscript">This page needs JavaScript to draw its tables and maps.</p></noscript>
   <section class="hero hero-sub">
-    <h1>Orbit changes</h1>
-    <p class="lede">Changes in watched satellites' orbits. <span id="asof"></span></p>
+    <h1>Orbit changes, last 30 days</h1>
+    <p class="lede" id="belt-lede">Reading the list of satellites that moved.</p>
+    <p class="small muted">Space-Track.org (USSPACECOM) element sets; Intelligence Company analysis. <span id="belt-asof"></span> <span id="asof"></span></p>
+  </section>
+
+  <section class="card" id="moves" aria-labelledby="bm-h">
+    <div class="card-head">
+      <h2 id="bm-h">Satellites that moved along or off the geostationary belt</h2>
+    </div>
+    <div id="belt-body"></div>
+  </section>
+
+  <section class="card" id="moves-how" aria-labelledby="bh-h">
+    <div class="card-head">
+      <h2 id="bh-h">How to read this list</h2>
+    </div>
+    <p>The belt is the geostationary orbit, 35,786 km above the equator. The protected zone reaches 200 km above and below it. A
+      satellite raised above the belt falls behind the Earth's turn and drifts west, and one lowered below it drifts east.</p>
+    <p>Orbit reads every payload near the belt. It lists a satellite when its average height changed by about 8 km or more between two
+      element sets, the next set supports the change, and the change lasted. Drifting satellites that no longer steer are left out, because
+      their height changes slowly. Satellites with a listed role on the <a href="geo.html">GEO page</a> are shown while they drift, even
+      with no change listed.</p>
+    <ul id="belt-limits"></ul>
+    <p class="small muted">Element sets: Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense Squadron,
+      redistributed under USSPACECOM's blanket approval for basic SSA data. Orbit-change analysis: The Intelligence Company, not reviewed or
+      endorsed by USSPACECOM. Not for operational use. <a href="data/geo/belt-moves.json">Data file</a>.
+      <a href="https://github.com/metacog-osint/orbit/blob/main/docs/validation/belt-moves.md">How the rule was tested</a>.</p>
   </section>
 
   <section class="card" id="maneuvers" aria-labelledby="mn-h">
     <div class="card-head">
-      <h2 id="mn-h">Orbit changes in watched satellites, last 30 days</h2>
+      <h2 id="mn-h">Watched satellites: a finer test</h2>
       <div class="notice small source-note">
         <p><strong>Source: Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense
           Squadron.</strong> Element sets are USSPACECOM's, redistributed under its blanket approval for basic space
@@ -96,7 +121,11 @@
         more; it is not a warning. Other names for an object come from the TIC catalog; its own page says which source gives which.</p>
       </details>
     </div>
-    <div class="tbl-wrap" id="maneuver-body"></div>
+    <p id="low-orbit"></p>
+    <details class="how" id="watched-fold">
+      <summary id="watched-count">Show the changes the finer test lists</summary>
+      <div class="tbl-wrap" id="maneuver-body"></div>
+    </details>
   </section>
 
   <section class="card" id="corrections" aria-labelledby="co-h">
@@ -125,5 +154,6 @@
 </footer>
 <script src="swx.js"></script>
 <script src="app.js"></script>
+<script src="changes.js"></script>
 </body>
 </html>

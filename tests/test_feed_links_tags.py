@@ -14,7 +14,8 @@ sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from tic_doctrine import contract, registers  # noqa: E402
 
-from orbit import constellations, feed, gcat  # noqa: E402
+import test_belt_moves  # noqa: E402
+from orbit import beltmoves, constellations, feed, gcat  # noqa: E402
 
 FIX = ROOT / "tests" / "fixtures"
 INPUTS = json.loads((FIX / "feed_inputs_20261223.json").read_text(encoding="utf-8"))
@@ -52,6 +53,9 @@ class LinksTagsCountries(unittest.TestCase):
     def setUpClass(cls):
         doc = feed.build_feed(*inputs())
         cls.doc = feed.merge_relocations(doc, PUBLIC["movers"], {41838: "CN"})
+        sets = test_belt_moves.rows([0] * 20 + [40] * 6)
+        feed.merge_belt_moves(cls.doc, beltmoves.build([{"norad": 7, "name": "SAT 7", "owner": "PRC"}], {7: sets}, {}, {}, set(),
+                                                       test_belt_moves.NOW))
         cls.p = {f["properties"]["id"]: f["properties"] for f in cls.doc["features"]}
 
     def kinds(self):

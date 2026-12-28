@@ -37,10 +37,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 
-from orbit import constellations, gcat, maneuver, names, navhealth, notable, satmap, stcat, swx, tip  # noqa: E402
+from orbit import beltmoves, constellations, gcat, maneuver, names, navhealth, notable, satmap, stcat, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.107"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.108"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -92,6 +92,7 @@ TAGS = {
     "baseline-reentry": (("physical_environment",), ("events",), ("physical",), ()),
     "maneuver": (("infrastructure", "military"), ("capabilities", "events"), ("physical",), _SAT),
     "relocation": (("infrastructure", "military"), ("capabilities", "events"), ("physical",), _SAT),
+    "belt-move": (("infrastructure",), ("capabilities", "events"), ("physical",), _SAT),
     "constellations": (("infrastructure",), ("capabilities",), ("physical",), _SAT),
     "navhealth": (("infrastructure",), ("capabilities",), ("informational", "physical"), _NAV),
     "imaging": (("information", "infrastructure"), ("areas",), ("informational", "physical"), ()),
@@ -134,6 +135,8 @@ def prominence(p: dict) -> str:
         return "lead"
     if kind == "relocation":
         return "standard" if m.get("stale") else "lead"
+    if kind == "belt-move":
+        return "standard" if m.get("new") and not m.get("stale") else "background"
     if kind == "maneuver":
         return "lead" if m.get("notable") else "standard"
     if kind == "reentry-forecast":
@@ -886,6 +889,58 @@ def merge_relocations(feed_doc: dict, tracker: dict, owners: dict | None = None)
     if items and "Space-Track" not in feed_doc.get("attribution", ""):
         feed_doc["attribution"] += (". Satellite element sets from Space-Track.org, United States Space Command "
                                     "(USSPACECOM), 18th Space Defense Squadron; relocation arithmetic is Orbit's own")
+        feed_doc["licence"] += ("; Space-Track element sets redistributed under USSPACECOM's blanket approval for "
+                                "basic SSA data, with citation")
+    return order(feed_doc)
+
+
+BELT_PREFIX = "orbit:belt-move:"
+BELT_NOTE = ("Orbit's reading of public element sets by one rule for every payload near the belt (orbit-2.108). It is not a confirmed "
+             "manoeuvre, a statement of intent or a warning.")
+
+
+def _belt_item(e: dict, doc: dict, generated: str, cc: str | None) -> dict:
+    new, stale = e["newest"], e["group"] == "unseen"
+    said = e.get("statement")
+    text = beltmoves.plain(e["text"])
+    title = {"leaving": "raised", "moving": "moving along the belt", "arrived": "stopped", "height": "changed height",
+             "unseen": "moving when last seen"}[e["group"]]
+    parts = [f"{e['name']} (catalog {e['norad']}, owner {e.get('owner') or 'unknown'}): {text}",
+             f"Newest set: {new['t'][:16].replace('T', ' ')} UTC, at {_lon(new['lon'])}, drifting {new['drift']:+.2f} deg/day, "
+             f"{new['low']:+d} to {new['high']:+d} km from the belt's height."]
+    if said:
+        parts.append(f"{said['publisher']} said on {said['date']}: {said['says']}")
+    props = {
+        **_base(generated, "belt-move"), "id": e["id"], "subject_id": e["id"],
+        "event_start": _floor(e["steps"][0]["from"], "day"), "event_time_precision": "day",
+        **_change("changed", e["changed_at"], generated),
+        "title": f"GEO belt: {e['name']} ({e.get('owner') or 'unknown owner'}) {title}",
+        "summary": " ".join(parts + [BELT_NOTE + " " + doc["attribution"]]),
+        "data_as_of": new["t"],
+        "countries": _countries(cc or owner_country(e.get("owner"))),
+        "requirement_ids": ["OR-PIR-1", "OR-EEI-1"],
+        "coverage_fraction": 1.0, "precision_class": "none",
+        "measures": {"group": e["group"], "new": e["new"], "stale": stale, "steps": len(e["steps"]), "lon_deg": new["lon"],
+                     "drift_deg_day": new["drift"], "low_km": new["low"], "high_km": new["high"], "newest_set_at": new["t"],
+                     "newest_set_age_h": new["age_h"]},
+        "link": object_url(e["norad"]), "visual": {"type": "table", "url": f"{SITE}/changes#moves"},
+        "sources": [{**SRC_ST, "title": "GP element sets of objects near the geostationary belt", "licence": doc["attribution"],
+                     "accessed_at": doc["at_utc"]}],
+    }
+    return {"type": "Feature", "geometry": None, "properties": props}
+
+
+def merge_belt_moves(feed_doc: dict, moves: dict, owners: dict | None = None) -> dict:
+    """The feed with this run's belt moves (orbit/beltmoves.py) in place of any earlier ones. A satellite that already has a
+    relocation item or a listed orbit change gets no second item."""
+    keep = [f for f in feed_doc.get("features") or [] if not f["properties"]["id"].startswith(BELT_PREFIX)]
+    told = {f["properties"]["id"].split(":")[2] for f in keep if f["properties"]["id"].startswith((RELOCATION_PREFIX, "orbit:maneuver:"))}
+    items = [_belt_item(e, moves, feed_doc["generated_at"], (owners or {}).get(e["norad"]))
+             for e in moves.get("satellites") or [] if e["id"] and str(e["norad"]) not in told]
+    feed_doc["features"] = keep + items
+    if items and "Space-Track" not in feed_doc.get("attribution", ""):
+        feed_doc["attribution"] += (". Satellite element sets from Space-Track.org, United States Space Command "
+                                    "(USSPACECOM), 18th Space Defense Squadron; the reading of belt moves is Orbit's own")
         feed_doc["licence"] += ("; Space-Track element sets redistributed under USSPACECOM's blanket approval for "
                                 "basic SSA data, with citation")
     return order(feed_doc)

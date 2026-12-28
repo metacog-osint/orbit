@@ -82,6 +82,7 @@
     reentries: "reentries", decay: "reentries", "decay-h": "reentries", "tipcheck-h": "reentries", "tiperror-h": "reentries", "re-": "reentries",
     nspoc: "reentries", "nspoc-h": "reentries", "nspoc-body": "reentries",
     catalog: "catalog", breakups: "catalog", baseline: "catalog", "breakup-": "catalog",
+    moves: "changes", "moves-how": "changes", "sat-": "changes",
     maneuvers: "changes", corrections: "changes", rpo: "rpo-asat", asat: "rpo-asat", "mv-": "changes",
     sources: "sources", "data-files": "sources", how: "sources", "how-h": "sources",
     // the other ids of the single page before the split (orbit-2.22) that are still on a page, so an old /#id link

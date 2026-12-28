@@ -78,6 +78,14 @@
     },
     {
       "match": {
+        "event_type": "belt-move"
+      },
+      "ncf": [
+        "provide_satellite_access"
+      ]
+    },
+    {
+      "match": {
         "event_type": "constellations"
       },
       "ncf": [
