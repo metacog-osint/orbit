@@ -4,7 +4,7 @@ the observed tracks of the last 1, 7, 30 and 90 days, the listed roles, the regi
 Secure World Foundation's RPO pairs whose chaser and target are both near GEO.
 
   python tools/geo_page.py build RELEASE_DIR [SITE] [--snapshot data/snapshot.json]
-      # -> SITE/data/geo/globe.json and SITE/data/geo/tracks-<N>d.json
+      # -> SITE/data/geo/globe.json, SITE/data/geo/tracks-<N>d.json and SITE/data/history/geo/ (orbit/geohistory.py)
 
 Moved from Noisefloor's tools/geo_globe.py (35328c0) in step 4 of doctrine/geo-move-plan.md; the tracks are made the
 same way. Inputs: the geo-YYYY release (orbit/geo_region.py): the newest <day>.geo-region.json that carries objects
@@ -554,6 +554,20 @@ def build(release, site, now=None, snapshot=None, data_dir=None):
     return doc
 
 
+def add_history(release, site):
+    """Each object's element sets for its page (orbit/geohistory.py, orbit-2.100), from the same monthly files. A failure leaves
+    no history files, and the object pages then show no history card."""
+    sys.path.insert(0, ROOT)                           # the orbit package before tools/orbit.py
+    from orbit import geohistory
+    try:
+        doc = geohistory.write(release, site)
+    except Exception as e:  # noqa: BLE001: the rest of the page does not need them
+        print(f"::warning::element-set history left out: {e!r}")
+        return None
+    print(f"element-set history: {doc['sets']:,} sets of {len(doc['objects']):,} objects, {doc['first_epoch']} to {doc['newest_epoch']}")
+    return doc
+
+
 def add_brief(site, tracker):
     """The brief files (orbit/brief.py, orbit-2.90) again, now with the tracker's GEO moves."""
     sys.path.insert(0, ROOT)                           # the orbit package before tools/orbit.py
@@ -602,6 +616,7 @@ def main():
     except (OSError, ValueError):
         print(f"geo page: no snapshot at {snap_path}; RPO pairs left out")
     d = build(args[1], site, snapshot=snapshot, data_dir=os.path.dirname(os.path.abspath(snap_path)))
+    add_history(args[1], site)
     sizes = {k: os.path.getsize(os.path.join(site, "data", "geo", v["file"])) // 1024 for k, v in d["tracks"].items()}
     npb = d.get("name_positions") or {}
     print(f"names: {len(d['names'])} objects with other names; {len(npb.get('rows') or [])} names state a longitude, "

@@ -1389,6 +1389,78 @@
    }
   },
   {
+   "id": "geo-history",
+   "title": "Element-set history of each object near GEO",
+   "group": "geo",
+   "status": "live",
+   "meaning": "Every element set Orbit holds for each object near geostationary orbit, with its mean longitude and drift: 100 files a year, named by the last two digits of the catalog number. The object pages draw them.",
+   "cannot_see": "Two readings a day, so a set replaced between them is missing. This year and last year only: the monthly files on the geo-YYYY releases keep every year. Numbers are rounded, the epoch to the second.",
+   "path": "/data/history/geo/{year}/{nn}.json",
+   "format": "JSON",
+   "schema_id": "orbit-geo-history/1",
+   "cadence": "site update",
+   "rhythm": "Written at every site update: about 00:55, 06:55, 12:55 and 18:55 UTC, and after a code change. GitHub can start a run late.",
+   "licence": "spacetrack",
+   "credit": "geo",
+   "sources": ["space-track"],
+   "doc": "doctrine/method.md",
+   "fields": [
+    {"name": "schema", "type": "string", "unit": null, "what": "Name and version of this file's format"},
+    {"name": "source", "type": "string", "unit": null, "what": "Citation"},
+    {"name": "year", "type": "integer", "unit": null, "what": "Year of the epochs in the file, UTC"},
+    {"name": "cols", "type": "list", "unit": null, "what": "Column names, in the order of each set: epoch (UTC), n (mean motion, revolutions a day), e (eccentricity), i, raan, argp and M (degrees), lon (mean longitude at the epoch, degrees, east positive), drift_deg_day (degrees a day, east positive)"},
+    {"name": "objects", "type": "object", "unit": null, "what": "By catalog number: one list per element set, oldest first, read with cols"}
+   ],
+   "held": {
+    "schema": "string",
+    "source": "string",
+    "year": "integer",
+    "cols": "list",
+    "objects": "object",
+    "objects{}[0]": "list",
+    "objects{}[][0]": "string",
+    "objects{}[][1]": "number",
+    "objects{}[][7]": "number",
+    "objects{}[][8]": "number"
+   }
+  },
+  {
+   "id": "geo-history-index",
+   "title": "Element-set history: which objects have one",
+   "group": "geo",
+   "status": "live",
+   "meaning": "Each object with a history near geostationary orbit and its number of element sets in each year served.",
+   "cannot_see": "Counts of sets Orbit read, never of manoeuvres. An object that was not near geostationary orbit since July 2026 is absent.",
+   "path": "/data/history/geo/index.json",
+   "format": "JSON",
+   "schema_id": "orbit-geo-history-index/1",
+   "time_field": "newest_epoch",
+   "cadence": "site update",
+   "rhythm": "Written at every site update: about 00:55, 06:55, 12:55 and 18:55 UTC, and after a code change. GitHub can start a run late.",
+   "licence": "spacetrack",
+   "credit": "geo",
+   "sources": ["space-track"],
+   "doc": "doctrine/method.md",
+   "fields": [
+    {"name": "schema", "type": "string", "unit": null, "what": "Name and version of this file's format"},
+    {"name": "source", "type": "string", "unit": null, "what": "Citation"},
+    {"name": "path", "type": "string", "unit": null, "what": "Address of a history file: {year}, and {nn} for the last two digits of the catalog number"},
+    {"name": "first_epoch", "type": "datetime", "unit": "UTC", "what": "Oldest epoch in the files"},
+    {"name": "newest_epoch", "type": "datetime", "unit": "UTC", "what": "Newest epoch in the files"},
+    {"name": "years", "type": "list", "unit": null, "what": "Years served"},
+    {"name": "sets", "type": "integer", "unit": "element sets", "what": "Sets in all the files"},
+    {"name": "objects", "type": "object", "unit": "element sets", "what": "By catalog number: sets in each year"}
+   ],
+   "held": {
+    "schema": "string",
+    "source": "string",
+    "first_epoch": "string",
+    "newest_epoch": "string",
+    "objects": "object",
+    "objects{}{}": "integer"
+   }
+  },
+  {
    "id": "geo-pulls",
    "title": "Log of GEO pulls",
    "group": "checks",

@@ -89,11 +89,13 @@ class Coverage(unittest.TestCase):
         self.assertGreaterEqual(set(names), {"globe.json", "movers.json"})
         self.assertIn('name = f"tracks-{days}d.json"', src)
         site = {f"/data/geo/{n}": 1 for n in names + ["tracks-90d.json", "callouts.json"]}
+        site |= {"/data/history/geo/index.json": 1, "/data/history/geo/2026/00.json": 1, "/data/history/geo/2026/41.json": 1}
         site |= {f"/data/catalog/{n}.json": 1 for n in ("index", "search", "rules", "n25", "jA4")}
         site |= {"/data/spacetrack-requests.json": 1, "/data/sats-rd.json": 1, "/data/index.json": 1, "/data/index.schema.json": 1,
                  "/feeds/index.json": 1, "/feeds/changes.xml": 1, "/feeds/kind/launch.json": 1}
         self.assertEqual(D.uncatalogued(DEFS, {}, site), [])
         self.assertEqual(by_id(D.build(DEFS, {}, site, NOW))["catalog-shards-site"]["files"], 2)  # the shards only
+        self.assertEqual(by_id(D.build(DEFS, {}, site, NOW))["geo-history"]["files"], 2)          # and not their index
 
     def test_check_names_a_built_file_with_no_entry(self):
         with tempfile.TemporaryDirectory() as d:
