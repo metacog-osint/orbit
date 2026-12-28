@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.102`, 28 Dec 2026)
+# Orbit method (`orbit-2.103`, 28 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -18,7 +18,7 @@ history" below). Orbit makes no warnings.
 ## By topic
 The sections below stand in the order they were written. This list groups them; a later section can change an earlier one's rule.
 
-- **Rules and scope:** [Purpose](#purpose), [Lanes](#lanes), [Rules](#rules), [Not built](#not-built), [The last N days, and what counts as reentered](#the-last-n-days-and-what-counts-as-reentered-orbit-293-24-dec-2026), [The method stamp is the newest section](#the-method-stamp-is-the-newest-section-orbit-268-9-dec-2026).
+- **Rules and scope:** [Purpose](#purpose), [Lanes](#lanes), [Rules](#rules), [Not built](#not-built), [The last N days, and what counts as reentered](#the-last-n-days-and-what-counts-as-reentered-orbit-293-24-dec-2026), [The method stamp is the newest section](#the-method-stamp-is-the-newest-section-orbit-268-9-dec-2026), [The globe's inline styles and credit](#the-globes-inline-styles-and-credit-orbit-2103-28-dec-2026).
 - **Launches and new payloads:** [Launch hazard warnings](#launch-hazard-warnings-orbit-22), [Headlines for scheduled launches](#headlines-for-scheduled-launches-orbit-25), [Launch ledger](#launch-ledger-orbit-29-16-nov-2026), [Payload orbits](#payload-orbits-orbit-210-16-nov-2026), [Launch's place check](#launchs-place-check-orbit-210-16-nov-2026), [Paths of new payloads](#paths-of-new-payloads-orbit-212-16-nov-2026), [Launch lanes retired](#launch-lanes-retired-orbit-232-25-nov-2026-ideas69), [Launch items become object items](#launch-items-become-object-items-orbit-274-10-dec-2026), [Neighbours of a new object](#neighbours-of-a-new-object-orbit-279-10-dec-2026), [Links between Orbit and Launch](#links-between-orbit-and-launch-orbit-257-29-nov-2026).
 - **Reentries:** [Predicted reentries](#predicted-reentries-orbit-213-17-nov-2026), [How far off TIP's predictions were](#how-far-off-tips-predictions-were-orbit-266-9-dec-2026), [UK monthly counts](#uk-monthly-counts-orbit-2102-28-dec-2026), [Reentry predictions in the feed](#reentry-predictions-in-the-feed-orbit-285-17-dec-2026).
 - **Orbit changes in watched objects:** [Orbit changes in watched objects](#orbit-changes-in-watched-objects-orbit-24), [GEO changes wait for a confirming set](#geo-changes-wait-for-a-confirming-set-orbit-247-27-nov-2026), [GEO north-south episodes at their net size](#geo-north-south-episodes-at-their-net-size-orbit-260-4-dec-2026), [Intelsat's post-manoeuvre sets, kept for scoring](#intelsats-post-manoeuvre-sets-kept-for-scoring-orbit-276-10-dec-2026), [A stop not yet confirmed](#a-stop-not-yet-confirmed-orbit-278-10-dec-2026), [Old changes and old sets](#old-changes-and-old-sets-orbit-286-23-dec-2026), [Listed changes that were withdrawn or re-dated](#listed-changes-that-were-withdrawn-or-re-dated-orbit-288-23-dec-2026).
@@ -2331,3 +2331,9 @@ GOV.UK's search API once a UTC day and reads the newest month's report only when
   came down attached to something else (AR, AL) are left out. The two differ because NSpOC counts what it monitored
   and does not give its rule, while GCAT counts every catalogued object, deliberate deorbits and landed capsules
   included.
+
+## The globe's inline styles and credit (`orbit-2.103`, 28 Dec 2026)
+
+The CSP stays without `'unsafe-inline'`. The two `style` attributes Cesium set on the globe pages are patched out
+(`site_src/vendor/cesium/PATCHED.md`), the ion credit logo has a name, and Cesium's transitions stop for a reader
+who asks for reduced motion. No figure or feed item changes.
