@@ -12,7 +12,7 @@ data/examples.json; the page shows times in the viewer's zone.
    change alone implies, v |da| / 2a, against the size Orbit lists (dv_sma_ms, worked on each pair's own a and v,
    so it can differ in the second decimal).
 3. drift(): a geostationary object's drift along the belt from its mean motion n (revolutions a day): (n - 1.0027379)
-   x 360 degrees a day (maneuver.geo_position), and its height above or below the geostationary radius from n
+   x 360 degrees a day plus the slow turn of perigee and node (maneuver.geo_drift), and its height above or below the geostationary radius from n
    (a = (mu / n^2)^(1/3)). The listed change's object when it is geostationary and drifting, else the object in
    the satellite map's file within NEAR_KM of the geostationary radius drifting fastest, with a set under 3 days old.
 
@@ -93,33 +93,34 @@ def manoeuvre(snap: dict) -> dict | None:
             "dominant": e.get("dominant"), "di_deg": e.get("di_deg")}
 
 
-def _drift(n: float) -> float:
-    return (n - maneuver.SIDEREAL_REV_DAY) * 360.0
+def _drift(c: dict) -> float:
+    return maneuver.geo_drift(c["n"], c["e"], c["i"])
 
 
 def drift(snap: dict, sats: dict | None, now: datetime | None = None) -> dict | None:
     cand = []
     for e in (snap.get("maneuvers") or {}).get("events") or []:
         el = e.get("elements") or {}
-        if e.get("regime") == "GEO" and el.get("n") and el.get("epoch") and abs(_drift(el["n"])) >= DRIFT_MIN:
+        if e.get("regime") == "GEO" and el.get("n") and el.get("epoch") and "e" in el and "i" in el and abs(_drift(el)) >= DRIFT_MIN:
             cand.append({"norad": e.get("norad"), "name": e.get("gcat_name") or e.get("name"), "epoch": el["epoch"],
-                         "n": el["n"], "from": "a listed orbit change"})
+                         "n": el["n"], "e": el["e"], "i": el["i"], "from": "a listed orbit change"})
     if not cand:
         now = now or _dt(snap.get("generated_at")) or datetime.now(timezone.utc)
         for r in _rows(sats):
             t = _dt(r.get("epoch"))
             n, ecc = r.get("n"), r.get("e")
             if (t and n and ecc is not None and 0.9 < n < 1.1 and ecc < 0.05 and now - t <= timedelta(days=FRESH_DAYS)
-                    and abs(_drift(n)) >= DRIFT_MIN and abs(a_km(n) - GEO_A) <= NEAR_KM):
-                cand.append({"norad": r["norad"], "name": r["name"], "epoch": _iso(t), "n": n,
+                    and r.get("i") is not None and abs(_drift(r)) >= DRIFT_MIN and abs(a_km(n) - GEO_A) <= NEAR_KM):
+                cand.append({"norad": r["norad"], "name": r["name"], "epoch": _iso(t), "n": n, "e": ecc, "i": r["i"],
                              "from": "the satellite map's element sets"})
-        cand.sort(key=lambda c: -abs(_drift(c["n"])))
+        cand.sort(key=lambda c: -abs(_drift(c)))
     if not cand:
         return None
     c = cand[0]
     a = a_km(c["n"])
-    d = _drift(c["n"])
+    d, turn = _drift(c), maneuver.geo_turn(c["n"], c["e"], c["i"])
     return dict(c, epoch=_iso(_dt(c["epoch"])), sidereal=maneuver.SIDEREAL_REV_DAY, drift_deg_day=round(d, 3),
+                from_n_deg_day=round(d - turn, 4), turn_deg_day=round(turn, 4),
                 a_km=round(a, 1), geo_a_km=round(GEO_A, 1), dh_km=round(a - GEO_A, 1),
                 direction="east" if d > 0 else "west", days_per_rev=round(360 / abs(d), 1))
 

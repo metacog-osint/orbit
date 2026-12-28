@@ -209,8 +209,8 @@ class FindCli(unittest.TestCase):
         spec.loader.exec_module(self.cli)
         self.search = {"schema": "tic-catalog-search/1", "read": "2026-11-26", "columns": ["key", "name", "other_names", "cospar", "type", "gone"],
                        "objects": [["99001", "TEST SAT", [], "2009-001A", "p", False]]}
-        self.globe = {"built_utc": "2026-11-27T04:46Z", "cols": ["norad", "name", "region", "active", "n", "lon"],
-                      "objects": [[99001, "TEST SAT", "zone", 1, 1.0027, -12.48]], "names": {}}
+        self.globe = {"built_utc": "2026-11-27T04:46Z", "cols": ["norad", "name", "region", "active", "n", "e", "i", "lon"],
+                      "objects": [[99001, "TEST SAT", "zone", 1, 1.0027, 0.0002, 0.05, -12.48]], "names": {}}
 
     def run_find(self, q, poster=None, getter=None, **kw):
         urls = {self.cli.SEARCH_URL: json.dumps(self.search).encode(), self.cli.GEO_URL: json.dumps(self.globe).encode()}

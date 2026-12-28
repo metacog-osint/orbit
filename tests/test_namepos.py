@@ -241,7 +241,7 @@ KEPT_N = 360.98564736629 / 360.0      # no drift
 def sets(norad, first_day, days, lon, n=KEPT_N):
     from datetime import timedelta
     d0 = datetime.fromisoformat(first_day + "T06:00:00")
-    return [{"norad": norad, "epoch": (d0 + timedelta(days=k)).strftime("%Y-%m-%dT%H:%M:%S"), "n": n, "lon": lon}
+    return [{"norad": norad, "epoch": (d0 + timedelta(days=k)).strftime("%Y-%m-%dT%H:%M:%S"), "n": n, "e": 0.0002, "i": 0.05, "lon": lon}
             for k in range(days)]
 
 

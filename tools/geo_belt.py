@@ -9,7 +9,7 @@ tools/geo_page.py build; no request to Space-Track or CelesTrak.
 Scope: the objects CelesTrak lists in its active GEO group (the day file's `active`, read in the same geo.yml run),
 as Noisefloor's board, with Orbit's own Space-Track element sets.
   class     drifting when |drift| is DRIFT_KEPT (0.1 deg a day) or more; otherwise station-kept below INC_KEPT (1 deg)
-            of inclination, inclined at or above it. Drift is mean motion x 360 less 360.9856 deg a day.
+            of inclination, inclined at or above it. Drift is maneuver.geo_drift.
   close     pairs of different owner codes within CLOSE_KM (100 km) of each other at the build time, each placed by
             SGP4 from its newest set. Pairs of one owner code are counted, not listed (owner codes are often a
             country, and operators co-locate their own satellites on purpose), unless one of the two has a listed role.
@@ -31,7 +31,9 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SIDEREAL = 360.98564736629        # deg a day, Earth's rotation
+sys.path.insert(0, ROOT)
+from orbit import maneuver  # noqa: E402
+
 DRIFT_KEPT, INC_KEPT = 0.1, 1.0   # deg a day, deg (Noisefloor's board)
 INC_CHANGE = 0.02                 # deg: Noisefloor's board's inclination change
 CLOSE_KM = 100.0
@@ -49,8 +51,9 @@ LON_STEP = 0.5                    # deg: mean longitude off the trapezoid of the
 TWO_SET_DAYS = 30
 
 
-def drift(n):
-    return n * 360.0 - SIDEREAL
+def drift(n, e, i):
+    """Deg a day along the belt (east +), by Orbit's one formula (orbit/maneuver.py)."""
+    return maneuver.geo_drift(n, e, i)
 
 
 def classify(d, i):
@@ -96,7 +99,7 @@ def mean_lon(r):
 
 
 def two_set_mark(p, q):
-    """The two-set rule on consecutive element sets p and q (dicts with epoch, n, i, raan, argp, M): a dict when
+    """The two-set rule on consecutive element sets p and q (dicts with epoch, n, e, i, raan, argp, M): a dict when
     their drift or mean longitude changed by more than natural drift explains over the gap, else None.
       drift      |drift change| >= DRIFT_STEP + A_NAT x gap (days)
       class      drifting <-> held (DRIFT_KEPT), with |drift change| >= CLASS_STEP + A_NAT x gap
@@ -106,7 +109,7 @@ def two_set_mark(p, q):
     dt = (_epoch(q["epoch"]) - _epoch(p["epoch"])).total_seconds() / 86400.0
     if dt <= 0:
         return None
-    dp, dq = drift(float(p["n"])), drift(float(q["n"]))
+    dp, dq = (drift(float(r["n"]), float(r["e"]), float(r["i"])) for r in (p, q))
     lp, lq = mean_lon(p), mean_lon(q)
     expect = (lp + (dp + dq) / 2.0 * dt + 540.0) % 360.0 - 180.0
     off = (lq - expect + 540.0) % 360.0 - 180.0
@@ -208,7 +211,7 @@ def changes(objs, elsets, roles, now, days=CHANGE_DAYS):
                  "sets": len(sets)}
             if len(sets) >= 2:
                 p, q = sets[-2], sets[-1]
-                u.update(between=[p[0][:16], q[0][:16]], drift=[round(drift(p[1]), 4), round(drift(q[1]), 4)],
+                u.update(between=[p[0][:16], q[0][:16]], drift=[round(drift(*p[1:4]), 4), round(drift(*q[1:4]), 4)],
                          inc=[round(p[3], 3), round(q[3], 3)])
             unjudged.append(u)
             for m in two_set(held, now):
@@ -219,7 +222,7 @@ def changes(objs, elsets, roles, now, days=CHANGE_DAYS):
             p, q = at.get(e["from"]), at.get(e["to"])
             if not (p and q):
                 continue
-            b, a = {"drift": drift(p[1]), "i": p[3]}, {"drift": drift(q[1]), "i": q[3]}
+            b, a = {"drift": drift(*p[1:4]), "i": p[3]}, {"drift": drift(*q[1:4]), "i": q[3]}
             c = {"norad": o["norad"], "name": o["name"], "owner": o.get("owner"), "role": roles.get(str(o["norad"])),
                  "between": [e["from"][:16], e["to"][:16]], "dv_ms": e["dv_ms"], "dominant": e["dominant"],
                  "kind": change_kind(b, a), "drift": [round(b["drift"], 4), round(a["drift"], 4)],
@@ -241,7 +244,7 @@ def build(objs, elsets, roles, now, position=sgp4_position):
     """The belt board for the active objects `objs` (dicts from the day file) at UTC datetime `now`."""
     now = now.replace(second=0, microsecond=0)
     for o in objs:
-        o["drift"] = drift(o["n"])
+        o["drift"] = drift(o["n"], o["e"], o["i"])
         o["class"] = classify(o["drift"], o["i"])
     counts = {k: sum(1 for o in objs if o["class"] == k) for k in ("station-kept", "inclined", "drifting")}
     close, same = close_pairs(objs, roles, now, position)

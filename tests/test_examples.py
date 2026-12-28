@@ -61,7 +61,9 @@ class Drift(unittest.TestCase):
     def test_drifting_belt_object_from_the_sets(self):
         d = examples.drift(SNAP, SATS)     # the listed change has stopped drifting (0.01 deg a day)
         self.assertEqual((d["norad"], d["direction"]), (43446, "east"))
-        self.assertAlmostEqual(d["drift_deg_day"], round((1.02123167 - maneuver.SIDEREAL_REV_DAY) * 360, 3), places=3)
+        self.assertAlmostEqual(d["drift_deg_day"], 6.665, places=3)
+        self.assertAlmostEqual(d["from_n_deg_day"], (1.02123167 - maneuver.SIDEREAL_REV_DAY) * 360, places=4)
+        self.assertAlmostEqual(d["from_n_deg_day"] + d["turn_deg_day"], d["drift_deg_day"], delta=0.0006)
         self.assertAlmostEqual(examples.GEO_A, 42164.2, delta=0.5)
         self.assertLess(d["dh_km"], 0)
 

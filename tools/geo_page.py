@@ -408,7 +408,7 @@ def held_stays(elsets, payloads, first, last):
             if at < 0:
                 continue
             s = sets[at]
-            if (d - datetime.fromisoformat(s["epoch"][:19])).days > HOLD_STALE_DAYS or abs(geo_belt.drift(s["n"])) >= geo_belt.DRIFT_KEPT:
+            if (d - datetime.fromisoformat(s["epoch"][:19])).days > HOLD_STALE_DAYS or abs(geo_belt.drift(s["n"], s["e"], s["i"])) >= geo_belt.DRIFT_KEPT:
                 continue
             if cur != at:
                 sr, cur = satrec(s), at

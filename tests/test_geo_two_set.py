@@ -28,7 +28,7 @@ class KnownCases(unittest.TestCase):
         m = [m for _, _, m in marks(51280) if m][0]
         self.assertEqual(sorted(m["tests"]), ["class", "drift", "longitude"])
         self.assertGreater(m["gap_h"], 24 * 24)
-        self.assertAlmostEqual(m["drift"][0], 0.683, places=2)
+        self.assertAlmostEqual(m["drift"][0], 0.690, places=2)
 
     def test_usa325_steady_drift_not_marked(self):
         self.assertEqual([m for _, _, m in marks(51281) if m], [])
@@ -38,7 +38,7 @@ class KnownCases(unittest.TestCase):
         m = got[("2026-10-15", "2026-11-21")]
         self.assertEqual(m["kind"], "started drifting")
         self.assertAlmostEqual(m["lon"][0], 62.0, delta=0.05)
-        self.assertAlmostEqual(m["drift"][1], -1.618, places=2)
+        self.assertAlmostEqual(m["drift"][1], -1.611, places=2)
         self.assertEqual(got[("2026-11-21", "2026-11-22")]["kind"], "drift rate changed")
         self.assertEqual(len(got), 2, "the parked sets before 15 Oct are not marked")
 

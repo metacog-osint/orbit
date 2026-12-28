@@ -41,7 +41,7 @@ class Checkout2023(unittest.TestCase):
     def test_relocation_west(self):
         r = self.d["relocations"][0]
         self.assertEqual(r["direction"], "west")
-        self.assertAlmostEqual(r["peak_drift"], -2.783, delta=0.001)
+        self.assertAlmostEqual(r["peak_drift"], -2.776, delta=0.001)
         self.assertGreater(r["peak_dh_km"], 0)   # above GEO drifts west
 
 
@@ -62,7 +62,7 @@ class Move2025(unittest.TestCase):
         r = self.d["relocations"][-1]
         self.assertEqual(r["direction"], "east")
         self.assertAlmostEqual(r["moved_deg"], 62.96, delta=0.05)
-        self.assertAlmostEqual(r["peak_drift"], 3.382, delta=0.001)
+        self.assertAlmostEqual(r["peak_drift"], 3.389, delta=0.001)
         self.assertEqual(r["peak_at"][:10], "2025-02-23")
 
     def test_brake_projection(self):
@@ -85,7 +85,7 @@ class Move2026(unittest.TestCase):
         self.assertEqual(d["relocations"], [])
         rows = gr.positions(FIX["move_2026"], NOW)
         self.assertAlmostEqual(rows[-1]["lon"], 58.19, delta=0.01)
-        self.assertAlmostEqual(rows[-1]["drift"], -2.467, delta=0.001)
+        self.assertAlmostEqual(rows[-1]["drift"], -2.460, delta=0.001)
 
 
 if __name__ == "__main__":

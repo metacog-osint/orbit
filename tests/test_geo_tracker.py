@@ -22,7 +22,7 @@ def load_2026():
         d = json.load(f)
     objs = [dict(zip(d["object_cols"], r)) for r in d["objects"]]
     for o in objs:
-        o["class"] = geo_belt.classify(geo_belt.drift(o["n"]), o["i"])
+        o["class"] = geo_belt.classify(geo_belt.drift(o["n"], o["e"], o["i"]), o["i"])
     elsets = {int(k): [dict(zip(d["elset_cols"], r)) for r in v] for k, v in d["elsets"].items()}
     return objs, elsets
 
@@ -41,7 +41,7 @@ def at_2025(rows, now):
     o = dict(held[-1], norad=55841, name="LUCH (OLYMP) 2", owner="CIS")
     for k in ("n", "e", "i", "raan", "argp", "M"):
         o[k] = float(o[k])
-    o["class"] = geo_belt.classify(geo_belt.drift(o["n"]), o["i"])
+    o["class"] = geo_belt.classify(geo_belt.drift(o["n"], o["e"], o["i"]), o["i"])
     return gt.build([o], {55841: rows}, ROLES, now)["movers"][0]
 
 
@@ -56,7 +56,7 @@ class Luch2November2026(unittest.TestCase):
         n = self.m["newest"]
         self.assertEqual(n["t"], "2026-11-22T15:37:18Z")
         self.assertAlmostEqual(n["lon"], 58.19, delta=0.01)
-        self.assertAlmostEqual(n["drift"], -2.467, delta=0.001)
+        self.assertAlmostEqual(n["drift"], -2.460, delta=0.001)
         self.assertAlmostEqual(n["age_h"], 51.4, delta=0.1)
         self.assertTrue(self.m["now"]["extrapolated"])
         self.assertAlmostEqual(self.m["now"]["lon"], 52.91, delta=0.02)
@@ -81,7 +81,7 @@ class Luch2November2026(unittest.TestCase):
         """Slots already passed at the coast rate are counted; the first listed is Yahsat 1A at 52.5 E."""
         first = self.m["passes"][0]
         self.assertEqual(first["objects"][0]["name"], "YAHSAT 1A")
-        self.assertEqual(first["coast"], "2026-11-24T23:10Z")
+        self.assertEqual(first["coast"], "2026-11-24T23:19Z")
         self.assertNotIn("speeding_up", first)
         self.assertEqual(self.m["passed_since_newest"], 1)          # Express AM-6 / Skynet 5D at 53.0 E (fixture)
         lons = [p["lon"] for p in self.m["passes"]]
@@ -209,7 +209,7 @@ class Luch2December2026Stale(unittest.TestCase):
             d = json.load(f)
         objs = [dict(zip(d["object_cols"], r)) for r in d["objects"]]
         for o in objs:
-            o["class"] = geo_belt.classify(geo_belt.drift(o["n"]), o["i"])
+            o["class"] = geo_belt.classify(geo_belt.drift(o["n"], o["e"], o["i"]), o["i"])
         elsets = {int(k): [dict(zip(d["elset_cols"], r)) for r in v] for k, v in d["elsets"].items()}
         cls.doc = gt.build(objs, elsets, ROLES, datetime(2026, 12, 8, 19, 1, tzinfo=timezone.utc))
         cls.m = next(m for m in cls.doc["movers"] if m["norad"] == 55841)
@@ -220,7 +220,7 @@ class Luch2December2026Stale(unittest.TestCase):
         self.assertIsNone(m["now"])
         self.assertEqual(m["passes"], [])
         self.assertEqual(m["newest"]["t"], "2026-12-01T16:39:18Z")
-        self.assertAlmostEqual(m["newest"]["drift"], -3.681, delta=0.001)
+        self.assertAlmostEqual(m["newest"]["drift"], -3.674, delta=0.001)
         self.assertAlmostEqual(m["newest"]["age_h"], 170.4, delta=0.1)
         self.assertNotIn("projected_lon", m["brake"])
         self.assertNotIn("track", m)
@@ -266,7 +266,7 @@ def at_20261210(now):
     for o in objs:
         if o["norad"] == 55841:
             o.update({k: newest[k] for k in ("epoch", "n", "e", "i", "raan", "argp", "M")})
-        o["class"] = geo_belt.classify(geo_belt.drift(o["n"]), o["i"])
+        o["class"] = geo_belt.classify(geo_belt.drift(o["n"], o["e"], o["i"]), o["i"])
     return gt.build(objs, elsets, ROLES, now)
 
 
@@ -288,7 +288,7 @@ class Luch2ArrivalDecember2026(unittest.TestCase):
         self.assertEqual(s["arrival"], "2026-12-09T16:10:37Z")
         self.assertEqual(s["sets"], 1)
         self.assertAlmostEqual(s["lon"], 9.97, delta=0.02)
-        self.assertAlmostEqual(a["newest"]["drift"], -0.007, delta=0.001)
+        self.assertAlmostEqual(a["newest"]["drift"], 0.0, delta=0.001)
         self.assertEqual(a["departure"]["last_held_set"], "2026-10-15T15:56:16Z")
         self.assertAlmostEqual(a["departure"]["lon"], 61.98, delta=0.03)
         self.assertEqual(a["moving_sets"], 4)

@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.97`, 24 Dec 2026)
+# Orbit method (`orbit-2.98`, 28 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -22,7 +22,7 @@ The sections below stand in the order they were written. This list groups them; 
 - **Launches and new payloads:** [Launch hazard warnings](#launch-hazard-warnings-orbit-22), [Headlines for scheduled launches](#headlines-for-scheduled-launches-orbit-25), [Launch ledger](#launch-ledger-orbit-29-16-nov-2026), [Payload orbits](#payload-orbits-orbit-210-16-nov-2026), [Launch's place check](#launchs-place-check-orbit-210-16-nov-2026), [Paths of new payloads](#paths-of-new-payloads-orbit-212-16-nov-2026), [Launch lanes retired](#launch-lanes-retired-orbit-232-25-nov-2026-ideas69), [Launch items become object items](#launch-items-become-object-items-orbit-274-10-dec-2026), [Neighbours of a new object](#neighbours-of-a-new-object-orbit-279-10-dec-2026), [Links between Orbit and Launch](#links-between-orbit-and-launch-orbit-257-29-nov-2026).
 - **Reentries:** [Predicted reentries](#predicted-reentries-orbit-213-17-nov-2026), [How far off TIP's predictions were](#how-far-off-tips-predictions-were-orbit-266-9-dec-2026), [Reentry predictions in the feed](#reentry-predictions-in-the-feed-orbit-285-17-dec-2026).
 - **Orbit changes in watched objects:** [Orbit changes in watched objects](#orbit-changes-in-watched-objects-orbit-24), [GEO changes wait for a confirming set](#geo-changes-wait-for-a-confirming-set-orbit-247-27-nov-2026), [GEO north-south episodes at their net size](#geo-north-south-episodes-at-their-net-size-orbit-260-4-dec-2026), [Intelsat's post-manoeuvre sets, kept for scoring](#intelsats-post-manoeuvre-sets-kept-for-scoring-orbit-276-10-dec-2026), [A stop not yet confirmed](#a-stop-not-yet-confirmed-orbit-278-10-dec-2026), [Old changes and old sets](#old-changes-and-old-sets-orbit-286-23-dec-2026), [Listed changes that were withdrawn or re-dated](#listed-changes-that-were-withdrawn-or-re-dated-orbit-288-23-dec-2026).
-- **The GEO belt:** [The GEO region](#the-geo-region-16-nov-2026-step-2-of-geo-move-planmd), [GEO callouts](#geo-callouts-17-nov-2026-step-3-of-geo-move-planmd), [The GEO page](#the-geo-page-18-nov-2026-step-4-of-geo-move-planmd), [What a GEO change did, notable changes and other names](#what-a-geo-change-did-notable-changes-and-other-names-orbit-226-23-nov-2026-ideas249-250-251), [GEO relocation tracker](#geo-relocation-tracker-orbit-227-25-nov-2026-ideas248-calibrated-by-ideas256), [GEO movers: chart, summary and phone tables](#geo-movers-chart-summary-and-phone-tables-orbit-228-24-nov-2026-ideas321), [GEO movers: terms in place, open stop history, last 24 hours](#geo-movers-terms-in-place-open-stop-history-last-24-hours-orbit-229-24-nov-2026-ideas322), [GEO movers: what a stale card keeps, set cadence, C7 beside a mover](#geo-movers-what-a-stale-card-keeps-set-cadence-c7-beside-a-mover-orbit-263-8-dec-2026-ideas248), [GEO relocation feed items](#geo-relocation-feed-items-orbit-230-24-nov-2026-ideas323), [GEO slot search and who held a slot](#geo-slot-search-and-who-held-a-slot-orbit-231-25-nov-2026-ideas366), [GEO uploads never lose what the releases hold](#geo-uploads-never-lose-what-the-releases-hold-orbit-236-26-nov-2026), [GEO two-set rule](#geo-two-set-rule-orbit-238-26-nov-2026-ideas252), [Gaps in public element sets](#gaps-in-public-element-sets-orbit-240-27-nov-2026), [The GEO role list: claim and status](#the-geo-role-list-claim-and-status-orbit-245-27-nov-2026), [The GEO role list: sources that were opened](#the-geo-role-list-sources-that-were-opened-orbit-248-27-nov-2026), [The GEO page's notes and the Footprints cases fold](#the-geo-pages-notes-and-the-footprints-cases-fold-orbit-269-9-dec-2026), [The GEO page's tables open in a window](#the-geo-pages-tables-open-in-a-window-orbit-273-10-dec-2026), [The Belt board and the no-recent-set list fold by part](#the-belt-board-and-the-no-recent-set-list-fold-by-part-orbit-275-10-dec-2026).
+- **The GEO belt:** [The GEO region](#the-geo-region-16-nov-2026-step-2-of-geo-move-planmd), [GEO drift counts the turn of perigee and node](#geo-drift-counts-the-turn-of-perigee-and-node-orbit-298-28-dec-2026), [GEO callouts](#geo-callouts-17-nov-2026-step-3-of-geo-move-planmd), [The GEO page](#the-geo-page-18-nov-2026-step-4-of-geo-move-planmd), [What a GEO change did, notable changes and other names](#what-a-geo-change-did-notable-changes-and-other-names-orbit-226-23-nov-2026-ideas249-250-251), [GEO relocation tracker](#geo-relocation-tracker-orbit-227-25-nov-2026-ideas248-calibrated-by-ideas256), [GEO movers: chart, summary and phone tables](#geo-movers-chart-summary-and-phone-tables-orbit-228-24-nov-2026-ideas321), [GEO movers: terms in place, open stop history, last 24 hours](#geo-movers-terms-in-place-open-stop-history-last-24-hours-orbit-229-24-nov-2026-ideas322), [GEO movers: what a stale card keeps, set cadence, C7 beside a mover](#geo-movers-what-a-stale-card-keeps-set-cadence-c7-beside-a-mover-orbit-263-8-dec-2026-ideas248), [GEO relocation feed items](#geo-relocation-feed-items-orbit-230-24-nov-2026-ideas323), [GEO slot search and who held a slot](#geo-slot-search-and-who-held-a-slot-orbit-231-25-nov-2026-ideas366), [GEO uploads never lose what the releases hold](#geo-uploads-never-lose-what-the-releases-hold-orbit-236-26-nov-2026), [GEO two-set rule](#geo-two-set-rule-orbit-238-26-nov-2026-ideas252), [Gaps in public element sets](#gaps-in-public-element-sets-orbit-240-27-nov-2026), [The GEO role list: claim and status](#the-geo-role-list-claim-and-status-orbit-245-27-nov-2026), [The GEO role list: sources that were opened](#the-geo-role-list-sources-that-were-opened-orbit-248-27-nov-2026), [The GEO page's notes and the Footprints cases fold](#the-geo-pages-notes-and-the-footprints-cases-fold-orbit-269-9-dec-2026), [The GEO page's tables open in a window](#the-geo-pages-tables-open-in-a-window-orbit-273-10-dec-2026), [The Belt board and the no-recent-set list fold by part](#the-belt-board-and-the-no-recent-set-list-fold-by-part-orbit-275-10-dec-2026).
 - **Satellites, names and constellations:** [Object pages](#object-pages-orbit-220-18-nov-2026), [The satellite map's data](#the-satellite-maps-data-orbit-223-20-nov-2026-ideas71-map-design-approved), [Rocket bodies and debris on the map](#rocket-bodies-and-debris-on-the-map-orbit-251-27-nov-2026), [The satellite map](#the-satellite-map-orbit-224-20-nov-2026-ideas71), [The satellite map's added options](#the-satellite-maps-added-options-orbit-237-26-nov-2026-ideas138), [Current and former names](#current-and-former-names-orbit-233-26-nov-2026-ideas376), [The current declared name beside the catalogue name](#the-current-declared-name-beside-the-catalogue-name-orbit-234-26-nov-2026-ideas379), [Name swaps from the alias file, Prowler, and "PAYLOAD x" placeholders](#name-swaps-from-the-alias-file-prowler-and-payload-x-placeholders-orbit-235-26-nov-2026), [Names registered with the United Nations](#names-registered-with-the-united-nations-orbit-250-27-nov-2026), [Sun-synchronous orbits](#sun-synchronous-orbits-orbit-279-10-dec-2026), [Sun-synchronous upkeep status](#sun-synchronous-upkeep-status-orbit-281-11-dec-2026), [Constellation counts](#constellation-counts-orbit-292-24-dec-2026), [Constellations in the brief files](#constellations-in-the-brief-files-orbit-297-24-dec-2026), [Navigation satellite health](#navigation-satellite-health-orbit-296-24-dec-2026), [Imaging: last acquired and Landsat next due](#imaging-last-acquired-and-landsat-next-due-orbit-252-27-nov-2026), [Whose catalog number it is, and empty replies](#whose-catalog-number-it-is-and-empty-replies-orbit-294-24-dec-2026).
 - **Counts against normal:** [Baselines from GCAT's history](#baselines-from-gcats-history-orbit-28), [Anomalies against GCAT's history](#anomalies-against-gcats-history-orbit-249-27-nov-2026).
 - **ASAT tests and close approaches:** [Anti-satellite test history](#anti-satellite-test-history-orbit-23), [Rendezvous and proximity operations](#rendezvous-and-proximity-operations-orbit-27).
@@ -1800,7 +1800,8 @@ to `data/examples.json` (`orbit-examples/1`); the page shows times in the viewer
 2. **A manoeuvre's size from two sets:** the newest listed orbit change's semi-major axis change da, with a and v
    taken midway between the sets, gives v |da| / 2a, beside the size Orbit lists (worked on each pair's own a and
    v, so it can differ in the second decimal).
-3. **A geostationary drift rate:** (n - 1.0027379) x 360 degrees a day from the mean motion, and the height above or
+3. **A geostationary drift rate:** (n - 1.0027379) x 360 degrees a day from the mean motion, plus the turn of perigee and
+   node (from `orbit-2.98`, "GEO drift counts the turn of perigee and node"), and the height above or
    below the geostationary radius from a = (mu / n^2)^(1/3). The listed change's object when it is geostationary
    and drifting 0.1 deg a day or more, else the object within 1,000 km of the geostationary radius drifting fastest
    with a set under 3 days old.
@@ -2207,3 +2208,41 @@ constellation, from the counts of "Constellation counts". No new request.
    complete (the counts start 24 Dec 2026: 7 days from 31 Dec, 30 days from 23 Jan 2027).
 Tests: `tests/test_brief.py`.
 
+## GEO drift counts the turn of perigee and node (`orbit-2.98`, 28 Dec 2026)
+Until `orbit-2.97` drift along the belt was the mean motion against Earth's rotation, (n - 1.0027379) x 360 degrees a day. Mean
+longitude is node + argument of perigee + mean anomaly, and the mean motion covers the last of these only. Perigee and node turn
+slowly as well, so the published drift read too far west, by a median 0.0077 deg a day under 1 degree of inclination.
+1. **Rule.** `maneuver.geo_drift(n, e, i)` = (n - 1.0027379093) x 360 + `geo_turn(n, e, i)`, in degrees a day, east positive. `geo_turn` is
+   Earth's oblateness, 1.5 n J2 (Re / p)^2 (2 - 2.5 sin^2 i - cos i) with p = a (1 - e^2), less the Sun's and Moon's part,
+   L (1 - 1.5 sin^2 i + 0.75 sin i cos i tan(i / 2)), with L = 0.00638. It is +0.0070 at zero inclination, +0.0064 at 10 degrees
+   and -0.0045 at 55 degrees.
+2. **Test, written down before it was run.** Pairs of consecutive sets 0.8 to 4 days apart, eccentricity up to 0.02, drift differing by no
+   more than 0.01 deg a day. The observed drift is the change of mean longitude over the interval. L was fitted on November 2026 alone.
+   To pass, the median of observed less published drift had to be under 0.002 deg a day in December, and in each of August, September
+   and October, for both groups up to 15 degrees, and no further from zero than before over 15 degrees. One flat constant (0.0066)
+   was tried first. It failed because it made the orbits over 15 degrees worse.
+
+   | December 2026, deg a day | Pairs | Before | After |
+   |---|---|---|---|
+   | Inclination under 1 degree | 2,991 | 0.0077 | 0.0007 |
+   | 1 to 15 degrees | 13,553 | 0.0058 | -0.0005 |
+   | Over 15 degrees | 581 | 0.0020 | -0.0018 |
+
+   August to October gave the same picture: up to 0.0008 in size in the first two groups, 0.0017 to 0.0018 in the third.
+3. **Where.** Everything that shows or tests a drift: orbit changes, the belt board, the two-set rule, listed satellites on the move, set gaps,
+   slot search, held stays, the worked example and the globe (`driftOf` in `globe.js`; a test holds it equal to the Python). The
+   0.1 deg a day line between holding and drifting is unchanged. Heights above or below geostationary altitude still come from
+   the mean motion alone, and orbit changes carry them as `height_before_km` and `height_after_km`.
+4. **Not changed.** The callouts keep the formula they were scored with, so the rate in a C4 callout reads up to 0.008 deg a day too far
+   west. Figures quoted in earlier sections and in `docs/validation/` were worked out with the old formula. Files published before
+   28 Dec 2026 are not rewritten.
+5. **What it would have changed.** The day files that carry an active list (17 Nov to 28 Dec 2026, 41 of them) were run again under both
+   formulas. All 1,170 listed changes keep their dates and sizes, and 5 have another kind, each because one side was within 0.007 of the line.
+   The class differs on 14 object-days, for 6 satellites, and on none in the newest file. Between day files there are 26 starts and 21 stops,
+   where the old formula gave 27 and 22. The satellites listed as on the move, the four relocation items and their ids are the same
+   on every day. Luch (Olymp) 2's nine stops since 2023 keep their dates.
+6. **What it can't see.** The medians hide each object's own scatter: in December the middle 80% of pairs under 1 degree fell between -0.001
+   and +0.008 deg a day after the correction. Eccentricity over 0.02 was not tested. The Moon's part changes with the
+   18.6-year turn of its orbit. Theory gives L from about 0.0059, near its value now, to 0.0070 around 2034, so L needs a new fit as the years pass.
+
+Tests: `tests/test_geo_drift.py`.
