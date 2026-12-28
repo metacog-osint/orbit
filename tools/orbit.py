@@ -41,6 +41,7 @@ import subprocess
 from collections import Counter
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -51,7 +52,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
 from orbit import (aliases, archive, constellations, neighbours, sso, catalog, catshards, catsources, celestrak, satmap, counterspace, feed, fetch, gcat, geo_region, lead, maneuver, names, notable, objpage, stbudget,  # noqa: E402
-                   imaging, intelsat, navburns, navhealth, nspoc, oscar, oscarlinks, retention, rpo, spacetrack, stcat, subscribe, swx, tip)
+                   imaging, intelsat, navburns, navhealth, nspoc, oscar, oscarlinks, planned, retention, rpo, spacetrack, stcat, subscribe, swx, tip)
 from tic_doctrine import contract, registers  # noqa: E402
 
 LANE_FIELDS = {
@@ -69,10 +70,11 @@ LANE_FIELDS = {
     "navhealth": ["navhealth"],
     "nspoc": ["nspoc"],
     "navburns": ["navburns"],
+    "planned": ["planned"],
 }
 EMPTY = {"baseline": {}, "constellations": {}, "gcat_updated": {}, "launches": [], "reentries": [], "reentry_months": {}, "nspoc": {}, "breakups": [], "hygiene": {}, "catalog_changes": {},
          "payload_sets": {}, "counterspace": {}, "rpo": {}, "maneuvers": {}, "reentry_sets": {}, "decay": {}, "sats": {},
-         "imaging": {}, "intelsat_pm": {}, "swx": {}, "navhealth": {}, "navburns": {}}
+         "imaging": {}, "intelsat_pm": {}, "swx": {}, "navhealth": {}, "navburns": {}, "planned": {}}
 ST_DIR = Path("state") / "spacetrack"  # Space-Track sets, kept in the private Actions cache, never published
 ST_CLIENT = spacetrack.Client            # replaceable in tests
 ST_WAIT = spacetrack.wait_for_clear_minute
@@ -92,6 +94,8 @@ NAV_META = navhealth.get_if_changed      # replaceable in tests
 NSPOC = Path("state") / "nspoc.json"  # the UK NSpOC's monthly figures by month, with revisions (orbit/nspoc.py)
 NAVBURNS = Path("state") / "navburns.json"  # satellite and time of each manoeuvre CODE lists (orbit/navburns.py)
 NAVBURNS_GET = navhealth.get_if_changed  # replaceable in tests
+PLANNED = Path("state") / "planned.json"  # what each notice of a planned manoeuvre says (orbit/planned.py)
+PLANNED_PAUSE = 1.0  # seconds between two requests to NOAA (0 in tests)
 ARCHIVE = Path("state") / "daily_archive.json"  # Orbit's own daily counts (orbit/archive.py), published at /data/archive.json
 MIN_KEEP = 0.9  # a reading with under 90% of the previous reading's objects fails the lane
 # Which register source feeds each lane (doctrine/sources.json), so the page can show each lane's grade.
@@ -99,7 +103,7 @@ LANE_SOURCE = {"catalog": ["gcat-mcdowell"], "paths": ["celestrak-gp"], "counter
                "maneuver": ["space-track"], "decay": ["space-track"], "sats": ["celestrak-gp-active"],
                "imaging": ["usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac"], "pmsets": ["celestrak-intelsat"], "swx": ["tic-noisefloor-swx"],
                "navhealth": ["igs-brdc-gssc", "igs-satellite-metadata"], "nspoc": ["uk-nspoc-monthly"],
-               "navburns": ["code-aiub-crx"]}
+               "navburns": ["code-aiub-crx"], "planned": ["noaa-ospo-messages"]}
 
 
 def _read_index(data_dir: Path) -> dict | None:
@@ -696,11 +700,46 @@ def _lane_navburns(raw_dir: Path, prev: dict, getter, **_):
     return {"navburns": navburns.public(store, meta)}, recs, None
 
 
+def _lane_planned(raw_dir: Path, prev: dict, getter, **_):
+    """Manoeuvres NOAA announces (orbit/planned.py, orbit-2.105): one request for its list of notices, at most every
+    planned.MIN_HOURS hours, and one for each new notice about an orbit manoeuvre, a second apart. The first reading, and one after a
+    long gap, also reads the pages of this month and the last. What each notice says is kept for good in
+    data/state/planned.json; the pages are not. A notice that can't be read is listed as unread and tried again."""
+    path = raw_dir.parent / PLANNED
+    now = datetime.now(timezone.utc)
+    store = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"notices": {}}
+    last = store.get("checked_at")
+    if last and now - datetime.fromisoformat(last.replace("Z", "+00:00")) < timedelta(hours=planned.MIN_HOURS):
+        return None, [], f"NOAA's list was read less than {planned.MIN_HOURS} hours ago"
+    get, at, recs = getter or fetch.get, fetch.now_utc(), []
+
+    def ask(url: str) -> bytes:
+        if recs:
+            time.sleep(PLANNED_PAUSE)
+        body = get(url, 40)
+        recs.append({"source_id": "noaa-ospo-messages", "url": url, "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest(),
+                     "fetched_at": at})
+        return body
+
+    heads = {h["id"]: h for url in [planned.LIST_URL, *planned.months(now, last)] for h in planned.listing(ask(url))}
+    unread = []
+    for h in planned.wanted(store, sorted(heads.values(), key=lambda h: h["issued"], reverse=True)):
+        try:
+            store["notices"][h["id"]] = planned.parse(ask(planned.url(h["id"])), h)
+        except (OSError, ValueError) as exc:
+            unread.append({"id": h["id"], "url": planned.url(h["id"]), "title": h["title"], "issued": h["issued"]})
+            print(f"::warning::NOAA notice {h['id']} not read: {type(exc).__name__}")
+    store.update(checked_at=at, unread=unread, since=store.get("since") or min(h["issued"] for h in heads.values()))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(store, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    return {"planned": planned.public(store)}, recs, None
+
+
 LANES = {"catalog": _lane_catalog, "paths": _lane_paths,
          "counterspace": _lane_counterspace, "rpo": _lane_rpo, "decay": _lane_decay,
          "maneuver": _lane_maneuver, "sats": _lane_sats, "imaging": _lane_imaging, "pmsets": _lane_pmsets,
          "swx": _lane_swx, "navhealth": _lane_navhealth, "nspoc": _lane_nspoc,
-         "navburns": _lane_navburns}
+         "navburns": _lane_navburns, "planned": _lane_planned}
 
 
 def collect(root: Path = ROOT, getter=None, header=None, only: list[str] | None = None, force: bool = False) -> dict:
@@ -951,6 +990,8 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
         files[f"data/navhealth/{p.name}"] = p.read_text(encoding="utf-8")
     # Navigation satellites' manoeuvres as CODE lists them (orbit-2.101, orbit/navburns.py).
     files["data/nav-maneuvers.json"] = dump(snapshot.get("navburns") or {"schema": navburns.SCHEMA, "read_at": None})
+    # Manoeuvres NOAA announces (orbit-2.105, orbit/planned.py).
+    files["data/planned-maneuvers.json"] = dump(snapshot.get("planned") or {"schema": planned.SCHEMA, "read_at": None})
     # One small file per topic, the snapshot's own blocks (orbit/topics.py).
     from orbit import topics
     for name, doc in topics.build(snapshot).items():

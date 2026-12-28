@@ -17,7 +17,8 @@
   "ll2": "Launch Library 2 states no separate data licence; credited to The Space Devs",
   "footprints": "Each case names its sources and their terms; element sets from CelesTrak",
   "igs": "IGS terms of use, 5 August 2020: open, without restriction on use, with attribution to IGS and its contributing organizations",
-  "code": "No licence names the source file. The University of Bern allows quoting with credit, for non-commercial use; Orbit gives satellites and times, not the file"
+  "code": "No licence names the source file. The University of Bern allows quoting with credit, for non-commercial use; Orbit gives satellites and times, not the file",
+  "noaa": "US government work, no copyright (17 U.S.C. 105). Read from NOAA's notices by Orbit; not a NOAA product"
  },
  "credits": {
   "tic": "Orbit, The Intelligence Company (orbit.theintelligence.company)",
@@ -39,7 +40,8 @@
   "footprints": "Orbit, The Intelligence Company, with the sources named in each case",
   "roles": "Orbit, The Intelligence Company, with the sources named in each entry",
   "igs": "Broadcast messages and satellite metadata: International GNSS Service (IGS) and its contributing organizations; daily file from the IGS data centre at ESA's GNSS Science Support Centre",
-  "code": "Manoeuvre times: Center for Orbit Determination in Europe (CODE), Astronomical Institute, University of Bern, yearly satellite problem file. Satellite numbers: International GNSS Service (IGS) and its contributing organizations"
+  "code": "Manoeuvre times: Center for Orbit Determination in Europe (CODE), Astronomical Institute, University of Bern, yearly satellite problem file. Satellite numbers: International GNSS Service (IGS) and its contributing organizations",
+  "noaa": "Notices: NOAA, Office of Satellite and Product Operations. The reading of each notice is Orbit's, not NOAA's"
  },
  "not_listed": [
   {"where": "site:/data/cesium.json", "why": "Setting for the globe's imagery, not data"}
@@ -178,6 +180,7 @@
     {"name": "constellations", "type": "object", "unit": null, "what": "As /data/constellations.json, without the daily counts", "optional": true},
     {"name": "navhealth", "type": "object", "unit": null, "what": "Navigation satellites' health flags, as /data/navhealth.json", "optional": true},
     {"name": "navburns", "type": "object", "unit": null, "what": "Navigation satellites' manoeuvres listed by CODE, as /data/nav-maneuvers.json", "optional": true},
+    {"name": "planned", "type": "object", "unit": null, "what": "Manoeuvres NOAA announces, as /data/planned-maneuvers.json", "optional": true},
     {"name": "payload_sets", "type": "object", "unit": null, "what": "Element sets of payloads launched in the last 30 days, from CelesTrak", "optional": true},
     {"name": "payload_sets.by_launch", "type": "object", "unit": null, "what": "Per launch_tag, a list of objects: norad, name, cospar, gcat_payload, elements (epoch, n, e, i, raan, argp, ma)", "optional": true},
     {"name": "counterspace", "type": "object", "unit": null, "what": "Secure World Foundation's list of anti-satellite tests", "optional": true},
@@ -569,6 +572,35 @@
     {"name": "counts", "type": "object", "unit": "manoeuvres", "what": "Per year, the number listed for each system", "optional": true},
     {"name": "maneuvers", "type": "list", "unit": null, "what": "Newest first. Each: at (as CODE gives it), approximate, system, country, prn, norad, name, cospar, svn, block, first_read", "optional": true},
     {"name": "withdrawn", "type": "list", "unit": null, "what": "Rows that left CODE's file, with withdrawn_at", "optional": true}
+   ]
+  },
+  {
+   "id": "planned-maneuvers",
+   "title": "Manoeuvres NOAA announces",
+   "group": "satellites",
+   "status": "live",
+   "meaning": "What each notice of NOAA's Office of Satellite and Product Operations about an orbit manoeuvre says: the satellite, the days, the window in which data are affected, the burn time and the size where stated. Kept for good from the first reading.",
+   "cannot_see": "A notice is a plan and does not say the manoeuvre was flown. Only satellites NOAA reports on. A time that contradicts another in the same notice is left out. A change made later in the same notice is missed. Before the first reading, only `schema` and a null `read_at` are given.",
+   "path": "/data/planned-maneuvers.json",
+   "format": "JSON",
+   "schema_id": "orbit-planned-maneuvers/1",
+   "time_field": "read_at",
+   "cadence": "site update",
+   "rhythm": "Read at each site update, at most every 3 hours.",
+   "licence": "noaa",
+   "credit": "noaa",
+   "sources": ["noaa-ospo-messages"],
+   "doc": "doctrine/method.md",
+   "fields": [
+    {"name": "schema", "type": "string", "unit": null, "what": "Name and version of this file's format"},
+    {"name": "read_at", "type": "datetime", "unit": "UTC", "what": "When NOAA's list was last read; null before the first reading"},
+    {"name": "since", "type": "datetime", "unit": "UTC", "what": "Issue time of the oldest notice on the pages of the first reading", "optional": true},
+    {"name": "note", "type": "string", "unit": null, "what": "What a notice is and is not", "optional": true},
+    {"name": "limits", "type": "list", "unit": null, "what": "What the notices cannot say", "optional": true},
+    {"name": "attribution", "type": "string", "unit": null, "what": "Credit line", "optional": true},
+    {"name": "link", "type": "string", "unit": null, "what": "NOAA's list of notices", "optional": true},
+    {"name": "announced", "type": "list", "unit": null, "what": "Latest manoeuvre first. Each: id, url, title, issued, satellite, norad, orbit, kind, days, window (from, to; null when not stated or contradicted), burns (from, to; the burn time as stated), size (dv_ms in m/s, or sma_m, the change of the semi-major axis in m, added over the burns), contradicts_itself, after_the_fact (posted after the manoeuvre), and when they apply changed, replaced_by", "optional": true},
+    {"name": "unread", "type": "list", "unit": null, "what": "Notices that could not be read at the last reading: id, url, title, issued", "optional": true}
    ]
   },
   {

@@ -50,7 +50,8 @@
       up, coming down or failed. These are one analyst's calls, made from each satellite's orbit for the GCAT catalog. They are
       not an operator's statement of service. <span id="cn-asof" class="muted"></span></p>
     <p class="small">Below them: <a href="#navigation-health">navigation satellites and the health flags they broadcast</a>, and
-      <a href="#navigation-maneuvers">their manoeuvres</a>.</p>
+      <a href="#navigation-maneuvers">their manoeuvres</a>, and
+      <a href="#announced-maneuvers">manoeuvres NOAA announces for weather and ocean satellites</a>.</p>
   </section>
 
   <section class="card" id="constellation-counts" aria-labelledby="cn-now-h">
@@ -142,12 +143,44 @@
       Source: <a href="https://www.aiub.unibe.ch/research/code___analysis_center/index_eng.html">CODE, Astronomical Institute, University of Bern</a>.
       Satellite numbers: International GNSS Service.</p>
   </section>
+
+  <section class="card" id="announced-maneuvers" aria-labelledby="pm-h">
+    <div class="card-head">
+      <h2 id="pm-h">Weather and ocean satellites: announced manoeuvres</h2>
+      <p class="muted open">NOAA posts a notice when a planned manoeuvre will affect the data of a satellite it reports on. A notice gives the plan.
+        It does not say that the manoeuvre was flown.</p>
+      <details class="how small">
+        <summary>How to read this</summary>
+        <p class="muted">Orbit reads NOAA's list of notices at each site update and opens those about an orbit manoeuvre. The burn time and the
+          size are shown where the notice states them. The data window is the time NOAA expects its data to be affected, which is longer than
+          the burn. Jason-3's operator records its burns with the International DORIS Service (IDS). For the eight Jason-3 burns of 2026
+          that NOAA announced to the second, the recorded time agrees within one second.</p>
+      </details>
+    </div>
+    <p id="pm-count" class="small"></p>
+    <div class="tbl-wrap" id="pm-list"></div>
+    <details class="how small">
+      <summary>Limits of the notices</summary>
+      <ul class="muted" id="pm-limits"></ul>
+    </details>
+    <h3>Small burns in Orbit's own change detection</h3>
+    <p class="small">Orbit lists a change in low orbit from 0.05 m/s. Routine upkeep is smaller. From 20 November to 28 December 2026 IDS holds
+      20 recorded manoeuvres of the 11 satellites checked, and each left a change of 0.014 m/s or less. Orbit's rule listed none of them, and it listed
+      nothing where no manoeuvre was recorded. The published element sets do show most of them: 17 of the 20 stand out from the
+      satellite's own noise within 12 hours. No manoeuvre in the period left a change above the listing limit, so the check does not
+      show how well Orbit finds larger ones.
+      <a href="https://github.com/metacog-osint/orbit/blob/main/docs/validation/leo-maneuvers.md">The full check</a>.</p>
+    <p class="small muted"><a href="data/planned-maneuvers.json">Data file</a>.
+      Source: <a href="https://www.ospo.noaa.gov/operations/messages.html">NOAA, Office of Satellite and Product Operations</a>. The reading of each
+      notice is Orbit's. Recorded manoeuvres: <a href="https://ids-doris.org/">International DORIS Service</a>.</p>
+  </section>
 </main>
 
 <footer class="wrap foot small muted">
   <p>Orbit, The Intelligence Company. Data from GCAT (J. McDowell,
     <a href="https://planet4589.org/space/gcat">planet4589.org/space/gcat</a>), CC BY 4.0; the counts by constellation are Orbit's.
     Navigation messages: International GNSS Service (IGS). Navigation satellite manoeuvres: CODE, University of Bern.
+    Announced manoeuvres: NOAA. Recorded low-orbit manoeuvres: International DORIS Service.
     Publicly available information only. <a href="https://theintelligence.company/tradecraft/">Tradecraft</a>.</p>
 </footer>
 <script src="constellations.js"></script>

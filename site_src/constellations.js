@@ -171,8 +171,52 @@
     }), true)));
     burns.limits.forEach(function (x) { $("nm-limits").appendChild(el("li", "", x)); });
   }
+  /* Manoeuvres NOAA announces (orbit-2.105): data/planned-maneuvers.json (orbit/planned.py). */
+  var plans = null;
+  function planned(r) {          // the burn time where stated, else the window, else the days
+    if (r.burns.length) return r.burns.map(function (b) { return stamp(b.from); }).join(", ");
+    if (r.window) return "Between " + stamp(r.window.from) + (r.window.to ? " and " + stamp(r.window.to) : " and a time not given");
+    if (!r.days.length) return "Time not read";
+    return r.days.map(day).join(", ") + " " + r.days[r.days.length - 1].slice(0, 4) + " (UTC days)";
+  }
+  function stamp(iso) { return T ? T.format(iso, { year: true }) : when(iso); }
+  function size(s) {
+    if (typeof s.dv_ms === "number") return s.dv_ms + " m/s";
+    if (typeof s.sma_m === "number") return "About " + Math.abs(s.sma_m) + " m " + (s.sma_m < 0 ? "lower" : "higher");
+    return "Not stated";
+  }
+  function ends(r) {             // when the announced time is over
+    var last = r.burns.length ? r.burns[r.burns.length - 1] : r.window;
+    if (last) return Date.parse(last.to || last.from);
+    return r.days.length ? Date.parse(r.days[r.days.length - 1] + "T00:00:00Z") + 864e5 : 0;
+  }
+  function drawPlans() {
+    if (!plans) return;
+    ["pm-count", "pm-list", "pm-limits"].forEach(function (id) { $(id).textContent = ""; });
+    if (!plans.read_at) { $("pm-list").textContent = "NOAA's notices have not been read yet."; return; }
+    var rows = plans.announced.filter(function (r) { return !r.replaced_by; }), now = Date.now();
+    var ahead = rows.filter(function (r) { return ends(r) > now; }).length;
+    $("pm-count").textContent = (ahead ? n(ahead) + (ahead === 1 ? " announced manoeuvre is" : " announced manoeuvres are") + " still ahead."
+      : "No announced manoeuvre is still ahead.") + " NOAA's list was last read on " + when(plans.read_at) + "." +
+      (plans.unread.length ? " Notices that could not be read: " + n(plans.unread.length) + "." : "");
+    $("pm-list").appendChild(fold(table(["Planned time", "Satellite", "Manoeuvre", "Size as stated", "Notice"], rows.map(function (r) {
+      var who = el("span"), a = el(r.norad ? "a" : "span", "", r.satellite || "Not named"), link = el("a", "", "Posted " + when(r.issued));
+      if (r.norad) { a.href = "object.html?n=" + r.norad; a.title = "Object page"; }
+      who.appendChild(a);
+      if (r.orbit && r.orbit !== "low orbit") who.appendChild(document.createTextNode(" (" + r.orbit + ")"));
+      link.href = r.url;
+      return [planned(r) + (r.contradicts_itself ? ". The notice's times disagree." : ""), who, r.kind || "Type not stated", size(r.size),
+        r.after_the_fact ? after(link) : link];
+    }), true)));
+    plans.limits.forEach(function (x) { $("pm-limits").appendChild(el("li", "", x)); });
+  }
+  function after(link) {
+    var s = el("span");
+    s.appendChild(link); s.appendChild(document.createTextNode(", after the planned time"));
+    return s;
+  }
   if (T && T.mountSettings) T.mountSettings($("time-settings"));
-  if (T && T.onChange) T.onChange(function () { draw(); drawNav(); drawBurns(); });
+  if (T && T.onChange) T.onChange(function () { draw(); drawNav(); drawBurns(); drawPlans(); });
   function json(r) {
     if (!r.ok || (r.headers.get("content-type") || "").indexOf("json") < 0) throw new Error("not on the site yet");
     return r.json();
@@ -182,6 +226,9 @@
   });
   fetch("data/nav-maneuvers.json", { cache: "no-cache" }).then(json).then(function (d) { burns = d; drawBurns(); }).catch(function () {
     $("nm-list").textContent = "The manoeuvre file is not on the site yet.";
+  });
+  fetch("data/planned-maneuvers.json", { cache: "no-cache" }).then(json).then(function (d) { plans = d; drawPlans(); }).catch(function () {
+    $("pm-list").textContent = "The file of announced manoeuvres is not on the site yet.";
   });
   fetch("data/constellations.json", { cache: "no-cache" }).then(json).then(function (d) { doc = d; draw(); }).catch(function () {
     $("cn-now").textContent = "The constellation file is not on the site yet.";
