@@ -615,7 +615,7 @@ def _lane_navhealth(raw_dir: Path, prev: dict, getter, **_):
 
 
 def _lane_navburns(raw_dir: Path, prev: dict, getter, **_):
-    """Navigation satellites' manoeuvres as CODE lists them (orbit/navburns.py, orbit-2.99): its file of the year once a UTC
+    """Navigation satellites' manoeuvres as CODE lists them (orbit/navburns.py, orbit-2.101): its file of the year once a UTC
     day, only if it changed (in January last year's file too). Only the satellite and the time are kept, for good, in
     data/state/navburns.json; the file is never stored. The satellites come from the metadata the navhealth lane holds,
     so this lane makes no other request."""
@@ -898,7 +898,7 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     files["data/navhealth.json"] = dump(snapshot.get("navhealth") or {"schema": navhealth.SCHEMA, "day": None})
     for p in sorted((root / "data" / NAVHEALTH / "days").glob("*.json")):
         files[f"data/navhealth/{p.name}"] = p.read_text(encoding="utf-8")
-    # Navigation satellites' manoeuvres as CODE lists them (orbit-2.99, orbit/navburns.py).
+    # Navigation satellites' manoeuvres as CODE lists them (orbit-2.101, orbit/navburns.py).
     files["data/nav-maneuvers.json"] = dump(snapshot.get("navburns") or {"schema": navburns.SCHEMA, "read_at": None})
     # One small file per topic, the snapshot's own blocks (orbit/topics.py).
     from orbit import topics
@@ -1760,17 +1760,18 @@ def spacetrack_catalog(data_dir: Path) -> int:
 
 
 def archive_upload(data_dir: Path) -> int:
-    """Workflow update.yml, after the deploy: this run's GCAT catalog-change files and the day's copy of the daily
-    archive to monthly public releases (orbit/retention.py). No clobber; a failed upload exits 1."""
+    """Workflow update.yml, after the deploy: this run's GCAT catalog-change files, the day's copy of the daily
+    archive and of the active satellites to monthly public releases (orbit/retention.py). No clobber; a failed upload exits 1."""
     repo = os.environ.get("GITHUB_REPOSITORY", geo_region.REPO)
     try:
         ch = retention.upload_changes(data_dir, repo)
         ar = retention.upload_archive(data_dir / ARCHIVE, datetime.now(timezone.utc).date(),
                                       data_dir / retention.OUT / "tmp", repo)
+        sa = retention.upload_sats(data_dir / SATS, data_dir / retention.OUT / "tmp", repo)
     except RuntimeError as exc:
         print(f"::error::{exc}")
         return 1
-    print(f"Uploaded {len(ch)} catalog-change file(s) and {len(ar)} archive copy.")
+    print(f"Uploaded {len(ch)} catalog-change file(s), {len(ar)} archive copy and {len(sa)} active-satellite copy.")
     return 0
 
 
@@ -1925,7 +1926,7 @@ def main(argv=None) -> int:
                                               "storms24 (ten low-orbit objects, April to November 2024; tools/storm_test.py)")
     mc.add_argument("case", nargs="?", default="sj21", choices=sorted(CASES))
     sub.add_parser("maneuver-report", help="print the held manoeuvre report (data/state/spacetrack/report.json)")
-    sub.add_parser("archive-upload", help="this run's catalog-change files and daily archive to monthly releases "
+    sub.add_parser("archive-upload", help="this run's catalog changes, daily archive and active satellites to monthly releases "
                                           "(update.yml, after the deploy)")
     gp = sub.add_parser("geo", help="the GEO region: one Space-Track gp query, day file and element files (geo.yml)")
     gp.add_argument("--day", default=datetime.now(timezone.utc).strftime("%Y-%m-%d"))

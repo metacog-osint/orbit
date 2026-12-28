@@ -154,7 +154,7 @@
       return r.system + " " + r.prn + " (" + r.messages + ")"; }).join(", ") + "." : "";
     nav.limits.forEach(function (x) { $("nh-limits").appendChild(el("li", "", x)); });
   }
-  /* Navigation satellites' manoeuvres (orbit-2.99): data/nav-maneuvers.json (orbit/navburns.py). Times are CODE's own. */
+  /* Navigation satellites' manoeuvres (orbit-2.101): data/nav-maneuvers.json (orbit/navburns.py). Times are CODE's own. */
   var burns = null;
   function drawBurns() {
     if (!burns) return;

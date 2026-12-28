@@ -1,4 +1,4 @@
-"""Navigation satellites' manoeuvres as CODE lists them (orbit/navburns.py, orbit-2.99). The file here is made up in the layout
+"""Navigation satellites' manoeuvres as CODE lists them (orbit/navburns.py, orbit-2.101). The file here is made up in the layout
 of CODE's satellite problem file; CODE's own file is not stored. The satellites are rows of IGS's real metadata."""
 import importlib.util
 import json

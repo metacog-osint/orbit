@@ -27,6 +27,7 @@ RELEASES = {
     "archive-2026-12": [["archive-2026-12-24.json.gz", 1, AT]],
     "catalog-changes-2026-12": [["catalog-changes-2026-12-24T00-30-46Z.jsonl.gz", 1, AT]],
     "sats-rd-archive-2026-12": [["sats-rd-2026-12-22.json.gz", 1, AT]],
+    "sats-archive-2026-12": [["sats-2026-12-28.json.gz", 1, AT]],
     "catalog-archive-2026-11": [["catalog-2026-11-30.json.gz", 1, AT]],
     "ledger": [["launch-ledger.json", 1, AT]],
 }
