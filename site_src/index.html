@@ -20,6 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- /link preview -->
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="homeglobe/homeglobe.css">
 <link rel="alternate" type="application/geo+json" title="Orbit feed (GeoJSON)" href="data/feed.geojson">
 <link rel="alternate" type="application/atom+xml" title="Orbit: new items and level changes" href="feeds/feed.xml">
 <link rel="alternate" type="application/feed+json" title="Orbit: new items and level changes" href="feeds/feed.json">
@@ -55,28 +56,106 @@
   </nav>
 </header>
 
-<main id="main" class="wrap" data-page="index">
-  <noscript><p class="noscript">This page needs JavaScript to draw its tables and maps.</p></noscript>
-  <section class="hero home-head">
-    <div class="home-top">
-      <div class="home-title">
-        <h1>What changed in Earth orbit.</h1>
-        <p class="lede small">The working satellites in Earth orbit, reentries and changes to the public satellite
-          catalog. Orbit gives what the sources named on each card measured or reported, flags behaviour by
-          published rules, and does not say why a satellite moved.
-          <span id="asof"></span></p>
+<main id="main" data-page="index">
+  <!-- The globe (homeglobe/, orbit-2.116). start.js loads the rest of it when it is on screen. -->
+  <section class="hg" id="hg" aria-labelledby="hg-h">
+    <div class="hg-view" id="hg-view">
+      <div class="hg-scene" id="hg-scene">
+        <canvas id="hg-gl" tabindex="0" role="application" aria-label="A globe of Earth with the active satellites around it. The arrow keys turn it, plus and minus zoom, and Escape closes a satellite's card. The satellites it names are listed under it."></canvas>
+        <div class="hg-labels" id="hg-labels"></div>
+        <div class="hg-ring" id="hg-ring" hidden></div>
       </div>
-    <form class="obj-search" id="obj-search" role="search" autocomplete="off">
-      <label for="obj-q" class="small muted">Find an object by name, NORAD number or COSPAR ID</label>
-      <input id="obj-q" type="search" placeholder="ISS, Hornet 1, 25544, 1998-067A" spellcheck="false">
-      <ul class="search-results" hidden></ul>
-    </form>
+      <div class="hg-head" id="hg-head">
+        <h1 id="hg-h">What changed in Earth orbit</h1>
+        <p id="hg-time">The globe is loading.</p>
+        <p id="hg-live"></p>
+        <ul class="hg-owners" aria-label="The colour of a dot shows the satellite's owner">
+          <li><i class="hg-us"></i>United States</li><li><i class="hg-cn"></i>China</li><li><i class="hg-ru"></i>Russia</li><li><i class="hg-other"></i>Everyone else</li>
+        </ul>
+        <p id="hg-fps" hidden></p>
+      </div>
+      <a class="hg-jump" id="hg-jump" href="#lead">The last 24 hours</a>
+      <div class="hg-tools" id="hg-tools">
+        <button type="button" id="hg-in" aria-label="Zoom in">+</button>
+        <button type="button" id="hg-out" aria-label="Zoom out">&minus;</button>
+        <button type="button" id="hg-open">Full screen</button>
+        <button type="button" id="hg-close" hidden>Close</button>
+      </div>
     </div>
-    <div class="tiles tic-tiles" id="tiles" aria-live="polite"></div>
+    <div class="hg-dock" id="hg-dock">
+      <p class="hg-caption" id="hg-caption">The satellites are loading.</p>
+      <div class="hg-times" id="hg-times" role="group" aria-label="Clock" hidden>
+        <div class="hg-rates" id="hg-rates"></div>
+        <label for="hg-slide"><span>1 day ago</span><span>Now</span><span>1 day ahead</span></label>
+        <input type="range" id="hg-slide" min="-1440" max="1440" step="1" value="0" aria-label="Move the time up to one day either way">
+      </div>
+      <div class="hg-row" id="hg-names" role="group" aria-label="Satellites in the news" hidden></div>
+      <div class="hg-row" id="hg-layers" role="group" aria-label="Show one group of satellites"></div>
+      <div class="hg-nav">
+        <button type="button" id="hg-spin">Stop spin</button>
+        <button type="button" id="hg-clock" aria-expanded="false" aria-controls="hg-times">Clock</button>
+        <button type="button" id="hg-set">Options</button>
+        <button type="button" id="hg-info">About</button>
+      </div>
+      <p class="hg-foot">Dots are drawn far larger than satellites, and the spin moves only the view. This is not a tracking product. <span id="hg-age"></span> <span id="hg-note"></span></p>
+    </div>
+    <section class="hg-card" id="hg-card" aria-labelledby="hg-card-name" aria-live="polite" hidden>
+      <button type="button" class="hg-x" id="hg-card-x" aria-label="Close the card">&times;</button>
+      <h2 id="hg-card-name"></h2>
+      <p class="hg-acts"><button type="button" id="hg-follow">Follow</button><button type="button" id="hg-north" hidden>North up</button></p>
+      <dl id="hg-card-facts"></dl>
+      <p id="hg-card-news"></p>
+      <p class="hg-card-page"><a id="hg-card-link" href="object.html">Open its page</a></p>
+    </section>
+
+    <dialog class="hg-dialog" id="hg-options" aria-labelledby="hg-options-h">
+      <h2 id="hg-options-h">Options</h2>
+      <label for="hg-detail">Detail</label>
+      <select id="hg-detail"><option value="auto">Automatic</option><option value="full">Full</option><option value="light">Light, for slower devices</option></select>
+      <p class="hg-hint" id="hg-detail-now"></p>
+      <label class="hg-tick"><input type="checkbox" id="hg-show-names"> Show names on the globe</label>
+      <label class="hg-tick"><input type="checkbox" id="hg-show-fps"> Show the frame rate</label>
+      <p class="hg-hint">The time zone and the 12- or 24-hour clock are in the Time menu at the top of the page.</p>
+      <button type="button" class="hg-done">Done</button>
+    </dialog>
+
+    <dialog class="hg-dialog" id="hg-about" aria-labelledby="hg-about-h">
+      <h2 id="hg-about-h" tabindex="-1" autofocus>About this globe</h2>
+      <h3>The dots</h3>
+      <p>Each dot is one satellite from CelesTrak's list of active satellites. The page computes its place with SGP4 from its newest public element set, for the time shown at the top. The spin moves only your point of view.</p>
+      <p id="hg-about-age"></p>
+      <p>Even the smallest dot covers tens of kilometres at this scale, and most satellites are only a few metres wide. An operator may have moved a satellite since its last element set. This is a picture for orientation. It is not a tracking product.</p>
+      <h3>Finding your way</h3>
+      <p>Drag sideways to turn the globe. Once it is turning, moving up or down tilts it. You can zoom with two fingers, with the plus and minus buttons, or with the Ctrl key and the mouse wheel. Tap a dot to see what it is, and double-tap to go back to the start. The Full screen button gives the globe the whole window.</p>
+      <p>When you choose a satellite, the white line is its orbit and the yellow line is its path over the ground for one orbit, up to one day. The Follow button takes the view to the satellite.</p>
+      <h3>The names</h3>
+      <p id="hg-about-news"></p>
+      <h3>The picture of Earth</h3>
+      <p>The day side and the night side are right for the time shown. The surface is NASA's picture for December 2004, and the city lights are from 2016. There are no clouds, because the pictures were made without them. The stars are the real ones that a person can see without a telescope.</p>
+      <h3>Sources</h3>
+      <ul>
+        <li>Day picture: Blue Marble Next Generation, Reto Stöckli, NASA Earth Observatory (NASA Goddard Space Flight Center).</li>
+        <li>City lights: NASA Earth Observatory images by Joshua Stevens, using Suomi NPP VIIRS data from Miguel Román, NASA GSFC.</li>
+        <li>Stars: Yale Bright Star Catalogue, 5th edition (Hoffleit and Warren, 1991), from CDS/VizieR.</li>
+        <li>Element sets: CelesTrak (celestrak.org), GP group "active", from the 18th Space Defense Squadron's GP data.</li>
+        <li>Owners and launch dates: GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0.</li>
+        <li>Belt moves and reentry predictions: Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense Squadron. The analysis of belt moves is Orbit's, and USSPACECOM has not reviewed or endorsed it.</li>
+        <li>Software: three.js and satellite.js, both under the MIT licence.</li>
+      </ul>
+      <p>NASA does not endorse this page. <a href="sources.html">The Sources page</a> gives each source's terms, and <a href="https://github.com/metacog-osint/orbit/blob/main/doctrine/method.md">the method file</a> gives the rules.</p>
+      <button type="button" class="hg-done">Done</button>
+    </dialog>
   </section>
 
-  <div class="home-grid">
-  <div class="home-rail">
+  <div class="wrap">
+  <noscript><p class="noscript">This page needs JavaScript to draw its tables and maps.</p></noscript>
+  <details class="hg-list" id="hg-list" hidden>
+    <summary>The satellites named on the globe</summary>
+    <ul id="hg-list-items"></ul>
+  </details>
+
+  <div class="home-grid" id="home-grid">
+  <div class="home-rail home-day">
     <div class="lead" id="lead" aria-labelledby="lead-h">
       <h2 id="lead-h">The last 24 hours</h2>
       <ul class="lead-list" id="lead-list" aria-live="polite"></ul>
@@ -123,6 +202,24 @@
       <p class="small muted caveat">Observations from public catalogues and element sets: not warnings, and nothing here
         says why a satellite moved. <a href="https://github.com/metacog-osint/orbit/blob/main/doctrine/method.md">How Orbit reads them</a>.</p>
     </div>
+  </div>
+
+  <section class="hero home-head">
+    <div class="home-top">
+      <p class="home-title lede small">The working satellites in Earth orbit, reentries and changes to the public satellite
+        catalog. Orbit gives what the sources named on each card measured or reported, flags behaviour by
+        published rules, and does not say why a satellite moved.
+        <span id="asof"></span></p>
+    <form class="obj-search" id="obj-search" role="search" autocomplete="off">
+      <label for="obj-q" class="small muted">Find an object by name, NORAD number or COSPAR ID</label>
+      <input id="obj-q" type="search" placeholder="ISS, Hornet 1, 25544, 1998-067A" spellcheck="false">
+      <ul class="search-results" hidden></ul>
+    </form>
+    </div>
+    <div class="tiles tic-tiles" id="tiles" aria-live="polite"></div>
+  </section>
+
+  <div class="home-rail home-next">
     <div class="next-down" id="next-down" aria-labelledby="nd-h" hidden>
       <h2 id="nd-h">Next down</h2>
       <div class="nd-body" id="nd-body"></div>
@@ -219,6 +316,7 @@
     <div class="tbl-wrap"><table id="sm-list" data-tic-fold data-tic-fold-find><thead><tr><th>Name</th><th>NORAD</th><th>Owner</th><th>Orbit</th><th>Launched</th><th>Finding</th></tr></thead><tbody id="sm-rows"></tbody></table></div>
   </section>
   </div>
+  </div>
 </main>
 
 <footer class="wrap foot small muted">
@@ -237,10 +335,14 @@
     CC BY-NC 4.0, dates read by Orbit. Satellite element sets from Space-Track.org, United States Space Command
     (USSPACECOM), 18th Space Defense Squadron; orbit-change analysis is Orbit's own. Map element sets from <a href="https://celestrak.org">CelesTrak</a>, GP group "active", from the 18th Space Defense
     Squadron's GP data; rocket bodies and debris from Space-Track.org (USSPACECOM, 18th Space Defense Squadron), under
-    USSPACECOM's blanket approval for basic SSA data, not for operational use; globe by <a href="https://cesium.com/platform/cesiumjs/">CesiumJS</a>, positions by satellite.js. Publicly available information only.</p>
+    USSPACECOM's blanket approval for basic SSA data, not for operational use; the filtered map by <a href="https://cesium.com/platform/cesiumjs/">CesiumJS</a>, positions by satellite.js.
+    The globe at the top uses NASA's day picture (Blue Marble Next Generation, Reto Stöckli, NASA Earth Observatory (NASA Goddard Space
+    Flight Center)) and city lights (NASA Earth Observatory images by Joshua Stevens, using Suomi NPP VIIRS data from Miguel Román, NASA GSFC).
+    Its stars are from the Yale Bright Star Catalogue, 5th edition (Hoffleit and Warren, 1991). NASA does not endorse this page. Publicly available information only.</p>
 </footer>
 <script src="search.js"></script>
 <script src="app.js"></script>
 <script type="module" src="satmap.js"></script>
+<script type="module" src="homeglobe/start.js"></script>
 </body>
 </html>

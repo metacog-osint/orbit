@@ -542,7 +542,8 @@ class Registers(unittest.TestCase):
                                       "celestrak-gp-active", "celestrak-intelsat", "celestrak-satcat", "wikidata", "wmo-oscar-space",
                                   "usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac", "tic-noisefloor-swx",
                                   "igs-brdc-gssc", "igs-satellite-metadata", "uk-nspoc-monthly", "code-aiub-crx",
-                                  "noaa-ospo-messages", "ids-doris-maneuvers"})   # IDS scores the detector and feeds no lane
+                                  "noaa-ospo-messages", "ids-doris-maneuvers",   # IDS scores the detector and feeds no lane
+                              "nasa-blue-marble", "nasa-black-marble", "yale-bsc5"})   # the home page globe's pictures and stars
         self.assertEqual(by_id["wikidata"]["lanes"], [])
         self.assertEqual(by_id["gcat-mcdowell"]["grade"], "A2")
         self.assertEqual(by_id["gcat-mcdowell"]["reliability"], "Completely reliable")
@@ -647,14 +648,15 @@ class Registers(unittest.TestCase):
                         'id="sm-marked"', 'id="sm-reset"', 'id="sm-lines"', 'id="sm-track"', 'id="sm-shift"'):
             self.assertIn(control, fold, control)
         self.assertIn('id="sm-more-n"', fold)
-        # orbit-2.67: the counts, then the day's lines and the next reentry in the rail, then the map beside them
-        order = [html.index(x) for x in ('id="obj-search"', 'id="tiles"', 'class="home-rail"', 'id="lead"',
-                                         'id="next-down"', 'id="sat-map"', 'How this map is drawn')]
+        # orbit-2.116: the globe, the day's lines, the search and the counts, the next reentry, then the map. A wide page
+        # puts the search and the counts above the map and the two rail blocks beside it.
+        order = [html.index(x) for x in ('id="hg"', 'id="hg-list"', 'class="home-grid"', 'class="home-rail home-day"', 'id="lead"',
+                                         'id="obj-search"', 'id="tiles"', 'class="home-rail home-next"', 'id="next-down"',
+                                         'id="sat-map"', 'How this map is drawn')]
         self.assertEqual(order, sorted(order))
-        self.assertLess(html.index('class="home-grid"'), html.index('class="home-rail"'))
         css = (site / "style.css").read_text(encoding="utf-8")
-        self.assertIn('grid-template-areas: "map rail"', css)
-        self.assertIn('grid-template-areas: "rail" "map"', css)
+        self.assertIn('grid-template-areas: "head head" "map day" "map next"', css)
+        self.assertIn('grid-template-areas: "day" "head" "next" "map"', css)
         for f in ("launches.html", "reentries.html", "catalog.html", "changes.html", "imaging.html"):
             page = (site / f).read_text(encoding="utf-8")
             self.assertIn('<details class="how small">', page, f)
@@ -796,7 +798,7 @@ class Registers(unittest.TestCase):
         home = (site / "index.html").read_text(encoding="utf-8")
         self.assertIn('<link rel="stylesheet" href="tic-related.css">', home)
         self.assertIn('<script src="tic-related.js"></script>', home)
-        rail = home[home.index('class="home-rail"'):home.index('id="sat-map"')]
+        rail = home[home.index('class="home-rail home-next"'):home.index('id="sat-map"')]
         self.assertLess(rail.index('id="next-down"'), rail.index('<section class="related" id="tic-related" hidden></section>'))
         app = (site / "app.js").read_text(encoding="utf-8")
         self.assertIn("nextDown(); related();", app)

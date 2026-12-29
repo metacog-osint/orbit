@@ -1063,6 +1063,10 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     from orbit import brief
     for rel in brief.write(out_dir):
         files[rel] = (out_dir / rel).read_text(encoding="utf-8")
+    # The home page's globe (orbit-2.116, orbit/globedata.py). tools/geo_page.py writes them again with the belt's moves.
+    from orbit import globedata
+    for rel in globedata.write(out_dir):
+        files[rel] = (out_dir / rel).read_text(encoding="utf-8")
     # Subscribable feeds (kit 0.6.36, method orbit-2.77): Atom and JSON Feed of every item, one pair for orbit
     # changes (relocations, notable orbit changes and breakups) and one per kind of item, under site/feeds/.
     # tools/geo_page.py writes them again once it has added the relocations to the feed.

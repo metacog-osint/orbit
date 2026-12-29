@@ -1,0 +1,144 @@
+/* The globe at the top of the home page (app.js). It is dark in both of the site's themes, because it shows space.
+   Dot colours: the owner is blue for the US, orange for China, aqua for Russia and grey for everyone else, as on the rest of the
+   site. Yellow is for names, their lines, the ground track and the news marks, and is never an owner. The measurements are in
+   doctrine/method.md, "The globe on the home page". */
+.hg {
+  --hg-bg: #03050b; --hg-panel: #0d1420; --hg-line: #2a3850; --hg-ink: #eef3f8; --hg-soft: #aebaca; --hg-link: #8cc4ff;
+  --hg-us: #3987e5; --hg-cn: #d95926; --hg-ru: #199e70; --hg-other: #a7adb5; --hg-news: #ffe08a;
+  --hg-floor: 0px;
+  color-scheme: dark; position: relative; overflow: hidden; background: var(--hg-bg); color: var(--hg-ink); font-size: 16px; line-height: 1.45;
+}
+.hg *, .hg-dialog * { min-width: 0; }
+.hg [hidden] { display: none; }
+.hg-view { position: relative; height: 58vh; height: 58svh; min-height: 340px; }
+.hg-scene, .hg-labels { position: absolute; inset: 0; }
+.hg-scene, .hg-scene * { touch-action: pan-y; user-select: none; -webkit-user-select: none; }   /* an upright swipe scrolls the page */
+.hg-labels { overflow: hidden; pointer-events: none; }
+.hg canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.hg canvas:active { cursor: grabbing; }
+.hg canvas:focus-visible { outline: 3px solid var(--hg-link); outline-offset: -3px; }
+
+.hg-head { position: absolute; top: 0; left: 0; right: 0; padding: 12px 16px 24px; pointer-events: none;
+  background: linear-gradient(#03050bd0, #03050b00); }
+.hg-head h1 { margin: 0; font-size: clamp(21px, 2.6vw, 34px); line-height: 1.1; font-weight: 650; letter-spacing: -0.01em; }
+.hg-head p { margin: 5px 0 0; color: var(--hg-soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+.hg-head #hg-live { margin-top: 2px; font-size: 14px; color: var(--hg-news); }
+.hg-head #hg-live.hg-is-live { color: #8fe0b4; }
+.hg-owners { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--hg-soft); }
+.hg-owners i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--hg-other); }
+.hg-owners .hg-us { background: var(--hg-us); }
+.hg-owners .hg-cn { background: var(--hg-cn); }
+.hg-owners .hg-ru { background: var(--hg-ru); }
+
+.hg button, .hg select, .hg input { font: inherit; color: inherit; }
+.hg button { min-height: 44px; padding: 0 15px; border: 1px solid var(--hg-line); border-radius: 22px; background: #0d1420e0; cursor: pointer; white-space: nowrap; }
+.hg button:hover { border-color: #5b7396; }
+.hg button:disabled { opacity: 0.45; cursor: default; }
+.hg :focus-visible { outline: 3px solid var(--hg-link); outline-offset: 2px; }
+.hg a { color: var(--hg-link); }
+
+.hg-tools, .hg-jump, .hg-card { z-index: 1; }                                                      /* above the dock's shade */
+.hg-tools { position: absolute; right: 10px; bottom: calc(var(--hg-floor) + 8px); display: flex; gap: 6px; }
+.hg-tools button { padding: 0 12px; border-radius: 10px; font-size: 14px; }
+.hg-tools #hg-in, .hg-tools #hg-out { width: 44px; padding: 0; font-size: 22px; line-height: 1; }
+.hg-jump { position: absolute; left: 10px; bottom: calc(var(--hg-floor) + 8px); display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid var(--hg-line); background: #0d1420e0; font-size: 14px; }
+
+.hg-labels button { position: absolute; left: 0; top: 0; min-height: 28px; padding: 2px 9px; border-radius: 14px; font-size: 13px; line-height: 1.3;
+  pointer-events: auto; visibility: hidden; background: #070b14c0; border-color: #ffe08a66; color: var(--hg-news); will-change: transform; }
+.hg-labels button::after { content: ""; position: absolute; inset: -8px 0; }                   /* a taller target than the label looks */
+.hg-labels button.hg-mark { color: var(--hg-ink); border-color: #eef3f855; }
+.hg-labels span { position: absolute; left: 0; top: 0; visibility: hidden; font-size: 13px; color: var(--hg-soft); white-space: nowrap;
+  text-shadow: 0 0 5px #000, 0 0 5px #000; }
+.hg-labels i { position: absolute; left: 0; top: 0; visibility: hidden; height: 1px; background: #ffe08a99; transform-origin: 0 0; }
+.hg-ring { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border: 2px solid var(--hg-ink); border-radius: 50%; pointer-events: none; }
+
+.hg-card { position: absolute; left: 10px; right: 10px; bottom: 8px; max-height: 330px; overflow: auto; padding: 12px 16px;
+  background: #0d1420f2; border: 1px solid var(--hg-line); border-radius: 14px; }
+.hg-card h2 { margin: 0 44px 8px 0; font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
+.hg-card p { margin: 9px 0 0; font-size: 15px; }
+.hg-card p:empty { display: none; }
+.hg-card .hg-x { position: absolute; right: 6px; top: 6px; width: 44px; padding: 0; border: 0; background: none; font-size: 26px; }
+.hg-card .hg-acts { display: flex; gap: 8px; margin: 0 0 10px; }
+.hg-acts button { border-radius: 10px; }
+.hg-card dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; margin: 0; font-size: 15px; }
+.hg-card dt { color: var(--hg-soft); }
+.hg-card dd { margin: 0; font-variant-numeric: tabular-nums; }
+.hg-mini #hg-card-news, .hg-mini .hg-card-page, .hg-full .hg-mini dl > *:not(:nth-child(3)):not(:nth-child(4)) { display: none; }
+
+.hg-dock { padding: 10px 16px 8px; }
+.hg-dock > * { max-width: 860px; margin-inline: auto; }
+.hg-caption { margin-block: 0 8px; font-size: 15px; min-height: 2.9em; }
+.hg-row { display: flex; gap: 8px; min-height: 50px; margin-bottom: 8px; padding: 3px; overflow-x: auto; scrollbar-width: none; }
+.hg-row::-webkit-scrollbar { display: none; }
+.hg .hg-row button { flex: none; font-size: 15px; }
+.hg .hg-row button[aria-pressed="true"], .hg .hg-rates button[aria-pressed="true"] { background: var(--hg-ink); color: #0a101a; border-color: var(--hg-ink); font-weight: 600; }
+.hg #hg-names button { border-color: #6b5f38; color: var(--hg-news); }
+.hg-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.hg .hg-nav button { padding: 0 4px; font-size: 14px; border-radius: 10px; }
+.hg-foot { margin-block: 8px 0; font-size: 13px; line-height: 1.35; color: var(--hg-soft); }
+.hg-times { margin-bottom: 10px; }
+.hg-rates { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.hg .hg-rates button { padding: 0; font-size: 14px; border-radius: 10px; }
+.hg-times label { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--hg-soft); }
+.hg #hg-slide { width: 100%; height: 36px; margin: 0; accent-color: var(--hg-news); touch-action: pan-y; }
+@media (max-width: 899px) {
+  .hg-picked .hg-dock { visibility: hidden; }                                                      /* the card is in its place */
+  .hg-row { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), #0000); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), #0000); }
+}
+
+.hg-dialog { width: min(560px, calc(100vw - 24px)); max-height: 86vh; overflow: auto; padding: 20px; border: 1px solid var(--hg-line);
+  border-radius: 16px; background: var(--hg-panel); color: var(--hg-ink); }
+.hg-dialog::backdrop { background: #000a; }
+.hg-dialog h2 { margin: 0 0 10px; font-size: 22px; }
+.hg .hg-dialog h2:focus-visible { outline: 0; }
+.hg-dialog h3 { margin: 18px 0 4px; font-size: 17px; }
+.hg-dialog p, .hg-dialog li { margin: 6px 0; font-size: 15.5px; }
+.hg-dialog ul { margin: 0; padding-left: 20px; }
+.hg-dialog label { display: block; margin: 12px 0 4px; font-size: 15px; color: var(--hg-soft); }
+.hg-dialog select { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--hg-line); border-radius: 10px; background: #070b14; }
+.hg-dialog .hg-tick { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 4px 0; color: var(--hg-ink); }
+.hg-tick input { width: 22px; height: 22px; }
+.hg-dialog .hg-hint { color: var(--hg-soft); font-size: 14px; }
+.hg .hg-done { width: 100%; margin-top: 14px; background: var(--hg-ink); color: #0a101a; font-weight: 600; }
+
+/* The list of named satellites, on the page's own ground. */
+.hg-list { margin: 10px 0 0; font-size: 0.9rem; }
+.hg-list summary { min-height: 32px; cursor: pointer; color: var(--link); }
+.hg-list ul { margin: 4px 0 8px; padding-left: 20px; }
+.hg-list li { margin: 6px 0; }
+
+/* A wide window has room to lay the dock over the globe. The page below the globe stays in sight. */
+@media (min-width: 900px) {
+  .hg-view { height: calc(100vh - 232px); min-height: 520px; max-height: 1100px; }
+  .hg-dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 32px 8px; pointer-events: none;
+    background: linear-gradient(#03050b00, #03050bdd 22%, #03050b); }
+  .hg-dock > * { pointer-events: auto; }
+  .hg-caption, .hg-foot { min-height: 0; text-align: center; }
+  .hg-dock > .hg-row { justify-content: safe center; max-width: 1240px; }
+  .hg-dock > .hg-nav { max-width: 480px; }
+  .hg-dock > .hg-foot { max-width: min(1240px, calc(100% - 300px)); }                                 /* clear of the link on its left */
+  .hg .hg-nav button { min-height: 38px; }
+  .hg-head { right: auto; padding: 22px 60px 40px 32px; background: radial-gradient(ellipse at 0 0, #03050be6 45%, #03050b00 72%); }
+  .hg-head p { font-size: 15px; }
+  .hg-tools { right: 24px; top: 18px; bottom: auto; }
+  .hg-jump { left: 24px; bottom: 32px; min-height: 38px; }
+  .hg-card { left: auto; right: 24px; bottom: auto; top: 76px; width: 340px; max-height: calc(100% - var(--hg-floor) - 70px); }
+}
+
+/* Full screen: the globe takes the whole window, above the house bar, and every touch goes to it. */
+.hg-lock, .hg-lock body { overflow: hidden; }
+.hg.hg-full { position: fixed; inset: 0; z-index: 10050; }
+.hg-full .hg-view { height: 100%; min-height: 0; max-height: none; }
+.hg-full .hg-scene, .hg-full .hg-scene * { touch-action: none; }
+.hg-full .hg-jump { display: none; }
+.hg-full .hg-dock { position: absolute; left: 0; right: 0; bottom: 0; padding-top: 22px; pointer-events: none; background: linear-gradient(#03050b00, #03050bdd 22%, #03050b); }
+.hg-full .hg-dock > * { pointer-events: auto; }
+.hg-full .hg-caption { min-height: 0; }
+@media (max-width: 899px) { .hg-full .hg-card { max-height: 46%; } }
+
+/* No 3D graphics, or a file that failed: a sentence is left, and the page moves up. */
+.hg.hg-off .hg-view { height: auto; min-height: 0; }
+.hg.hg-off .hg-head { position: static; padding-bottom: 14px; }
+.hg.hg-off :is(.hg-scene, .hg-tools, .hg-dock, .hg-card, .hg-jump, .hg-owners, #hg-live) { display: none; }
+@media (max-height: 500px) { .hg-foot, .hg-owners { display: none; } }

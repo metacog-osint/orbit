@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.115`, 29 Dec 2026)
+# Orbit method (`orbit-2.116`, 29 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -31,7 +31,7 @@ The sections below stand in the order they were written. This list groups them; 
 - **Space weather:** [The space environment beside the records](#the-space-environment-beside-the-records-orbit-282-11-dec-2026), [Whose reading it is: satellites, Ap and the older Kp](#whose-reading-it-is-satellites-ap-and-the-older-kp-orbit-283-16-dec-2026), [The storm mark and the launch's Kp in the feed](#the-storm-mark-and-the-launchs-kp-in-the-feed-orbit-284-16-dec-2026).
 - **The feed, the lead and the briefs:** [Daily lead](#daily-lead-orbit-218-18-nov-2026), [Feed contract revision 2.1](#feed-contract-revision-21-orbit-225-23-nov-2026), [One id per feed item; no digest of the watch-list reply; unread GEO day files named](#one-id-per-feed-item-no-digest-of-the-watch-list-reply-unread-geo-day-files-named-orbit-264-9-dec-2026), [Feeds a reader can subscribe to](#feeds-a-reader-can-subscribe-to-orbit-277-10-dec-2026), [Links, tags and countries on every item](#links-tags-and-countries-on-every-item-orbit-287-23-dec-2026), [Which items come first in the feed](#which-items-come-first-in-the-feed-orbit-289-23-dec-2026), [What changed in 1, 7 and 30 days](#what-changed-in-1-7-and-30-days-orbit-290-24-dec-2026).
 - **Data files, archives and sources' health:** [Orbit's own daily archive](#orbits-own-daily-archive-orbit-211-16-nov-2026), [Per-source health in the feed](#per-source-health-in-the-feed-orbit-219-18-nov-2026), [Retention](#retention-18-nov-2026-no-program-loses-data-views-may-filter-storage-keeps-all), [Which run asks Space-Track, and what is late](#which-run-asks-space-track-and-what-is-late-orbit-291-24-dec-2026), [Data index and field contracts](#data-index-and-field-contracts-orbit-295-24-dec-2026), [Dated copies of the active satellites](#dated-copies-of-the-active-satellites-orbit-299-28-dec-2026).
-- **Pages:** [The globe](#the-globe-orbit-211-16-nov-2026), [Pages](#pages-orbit-222-20-nov-2026-ideas71-and-ideas83), [Reading order and plain words on the pages](#reading-order-and-plain-words-on-the-pages-orbit-265-9-dec-2026), [The home page opens on the map; long notes fold](#the-home-page-opens-on-the-map-long-notes-fold-orbit-267-9-dec-2026), [Links to Launch and Noisefloor](#links-to-launch-and-noisefloor-orbit-270-9-dec-2026), ["Elsewhere today" on the home page](#elsewhere-today-on-the-home-page-orbit-271-9-dec-2026), [Six tabs](#six-tabs-orbit-272-9-dec-2026), [Worked examples on the Sources page](#worked-examples-on-the-sources-page-orbit-280-11-dec-2026).
+- **Pages:** [The globe on the home page](#the-globe-on-the-home-page-orbit-2116-29-dec-2026), [The globe](#the-globe-orbit-211-16-nov-2026), [Pages](#pages-orbit-222-20-nov-2026-ideas71-and-ideas83), [Reading order and plain words on the pages](#reading-order-and-plain-words-on-the-pages-orbit-265-9-dec-2026), [The home page opens on the map; long notes fold](#the-home-page-opens-on-the-map-long-notes-fold-orbit-267-9-dec-2026), [Links to Launch and Noisefloor](#links-to-launch-and-noisefloor-orbit-270-9-dec-2026), ["Elsewhere today" on the home page](#elsewhere-today-on-the-home-page-orbit-271-9-dec-2026), [Six tabs](#six-tabs-orbit-272-9-dec-2026), [Worked examples on the Sources page](#worked-examples-on-the-sources-page-orbit-280-11-dec-2026).
 
 ## Lanes
 
@@ -814,7 +814,7 @@ note, Orbit draws the page.
 19 Nov 2026: every tab is its own page within the program. Orbit's one long page is split into pages that share
 one header, one row of page links (the current page marked) and one script, `app.js`, which draws only the cards on
 the page it runs on:
-- `/` Map: the daily lead, tiles, object search and the satellite map (`orbit-2.24`).
+- `/` Map: the globe (`orbit-2.116`), the daily lead, tiles, object search and the satellite map with filters (`orbit-2.24`).
 - `/launches` ("New in orbit" from `orbit-2.33`): the map, globe and table of what GCAT's launches of the last 7
   days put in orbit, by launch, and a card pointing to Launch for scheduled launches, closures and the ledger
   (`orbit-2.32`).
@@ -2564,3 +2564,67 @@ listed for 20 to 23 December." Both changes stay listed at their sizes, and the 
 6. **Where it shows.** The home page's lead, the list of watched satellites on the changes page, the object's page, the feed item's summary and the brief.
 
 Test: `tests/test_reversals.py`.
+
+## The globe on the home page (`orbit-2.116`, 29 Dec 2026)
+The home page opens on a globe with every satellite on CelesTrak's active list. The code is in `site_src/homeglobe/`, and `orbit/globedata.py`
+writes its two data files from files the site already publishes. No new request is made.
+1. **What it draws.** The scene stands still against the stars, and Earth turns in it. The sunlit side is worked out for the time on the page. A
+   worker runs SGP4 for every satellite at real speed about every 150 seconds, and the graphics card carries each dot along its orbit in between
+   with the f and g series. That stays within 0.31 km of SGP4 at 150 seconds for every satellite of 29 Dec 2026 (median 0.13 km). When the clock
+   runs 60 or 600 times faster the passes are further apart in page time, and the dots are less exact. The spin moves only the camera. The dots are
+   drawn far larger than satellites, and the globe is not a tracking product. The page says all of this.
+2. **`data/globe-sats.json`** holds the element sets in columns, about half the compressed size of `sats.json`. Epochs are kept to 0.01 second,
+   angles to 0.001 degree in low orbit and 0.0001 degree above it, eccentricity to 6 decimals, mean motion to 6 decimals in low orbit and 7 above
+   it, and BSTAR to 5 figures. On the file of 29 Dec 2026 the rounding moved a place by 0.06 km in the median and 0.33 km at most in the first day,
+   and by 0.6 km at most after three days. A payload of a recent launch takes the newer of its two public sets. A satellite that has reentered is
+   left out, and nothing is drawn past a predicted reentry.
+3. **Drag.** The globe keeps BSTAR, the drag term of each set, except for Starlink satellites at a mean height of 450 km or more, where it is zero.
+   The rule follows a test: take an older set, carry it to the time of the same object's next set, and measure the distance between the two (median,
+   then 90th percentile, in km). A manoeuvre between the sets spoils a case, so the median counts most.
+
+   | Objects | Time between sets | Pairs | BSTAR kept | BSTAR zero |
+   |---|---|---|---|---|
+   | Active, low orbit, Starlink at 450-520 km | 0.3 days or more, mostly under 1 | 3,779 | 1.53, 7.0 | 1.20, 6.2 |
+   | Active, low orbit, Starlink under 450 km | 0.3 days or more, mostly under 1 | 1,057 | 3.10, 30.3 | 11.86, 82.4 |
+   | Active, low orbit under 450 km, no large constellation | 0.3 days or more, mostly under 1 | 220 | 0.28, 2.3 | 1.42, 10.8 |
+   | Active, low orbit, all | 0.3 days or more, mostly under 1 | 7,573 | 0.85, 7.5 | 0.84, 12.3 |
+   | Rocket bodies and debris, low orbit | 0.5 to 1.5 days | 3,782 | 0.2, 0.7 | 0.3, 3.0 |
+   | Rocket bodies and debris, low orbit | 1.5 to 3.5 days | 4,498 | 0.3, 1.8 | 1.1, 9.9 |
+   | Rocket bodies and debris, low orbit | 3.5 to 6.5 days | 513 | 1.2, 8.9 | 6.8, 36.3 |
+   | Rocket bodies and debris, long stretched orbits | 1.5 to 3.5 days | 597 | 1.3, 8.3 | 3.2, 56.6 |
+   | Rocket bodies and debris, near GEO | 1.5 to 3.5 days | 181 | 0.8, 5.0 | 0.8, 5.0 |
+   | Rocket bodies and debris, medium orbit | 1.5 to 3.5 days | 131 | 0.4, 4.9 | 0.4, 7.6 |
+
+   With the rule, all active satellites in low orbit give 0.66 and 6.8. The dated copies of the active satellites start on 28 Dec 2026, so they test
+   about one day only. The longer spans come from the dated copies of rocket bodies and debris of 26 and 28 Dec 2026, which can't manoeuvre. The
+   satellite map lower on the page still leaves drag out, so the two can differ by a few kilometres.
+4. **Names.** `data/globe-news.json` names the satellites newly added to the list of moves in the GEO belt, any satellite the lead's orbit-change
+   line names, and the reentries the lead names whose predicted time is still ahead. Those names are yellow. The two crewed stations have white
+   names. A belt list more than 3 days older than the snapshot is left out. The build writes the file before the belt list exists, and
+   `tools/geo_page.py` writes it again with the belt moves. The card of a reentering satellite says that its place is rough.
+5. **The launch view** shows the newest launch of the last 14 days that meets this rule, and there is no button when none does. The payload is
+   outside low orbit, with a tilt of 10 degrees or more. Between 4 and 12 active satellites have the same owner, the same orbit class, a tilt within
+   2 degrees, a mean motion within 2% and an eccentricity within 0.1. Those that the catalog numbers in the same series as the payload are used, or
+   all of them when that series has too few or too many. They are called by the name CelesTrak gives every one of them in brackets, and otherwise
+   described as satellites of that country with their catalog names. The view says that the new orbital plane lies in the widest gap between theirs
+   only when that is so, with every plane turned to the same time at the rate Earth's bulge gives.
+6. **Colours.** Dots are #3987e5 for the United States, #d95926 for China, #199e70 for Russia and #a7adb5 for everyone else, on #03050b. In the
+   dataviz validator, with all pairs compared, the worst pair is 9.4 for colour-blind vision and 17.9 for normal vision, and each colour has a
+   contrast of at least 3:1. Yellow, #ffe08a, leaves those worst pairs unchanged, and it is used for names, their lines and the ground track, and
+   never for an owner. A launched satellite's orbit is white, and its family's orbits have the owner's colour.
+7. **Moving it.** An upright swipe scrolls the page and a sideways drag turns the globe. Two fingers zoom and tilt it. The mouse wheel scrolls the
+   page, and it zooms with the Ctrl key held. The buttons and the keyboard do the same. In full screen every touch and the wheel go to the globe.
+   With reduced motion set, the globe starts without the spin and views change at once. No frame is drawn while the globe is off screen or the tab
+   is hidden.
+8. **The clock** says whether it is live. It can be paused, run up to 600 times faster and moved a day either way. Times follow the site's Time
+   menu.
+9. **When it can't start.** Without 3D graphics, or when a file fails, a sentence takes the globe's place. The list of named satellites under the
+   globe is a list of links to their pages and doesn't need the globe.
+10. **Page order.** On a phone the lead comes straight after the globe, then the search and the counts, "Next down" and the satellite map. On a wide
+    screen the search and the counts come first, and the lead and "Next down" stand beside the map. This replaces the order of `orbit-2.67`. The
+    satellite map keeps its filters, list and links. It loads when it is scrolled to, and a link with one of its settings (`?con=gps`, for example)
+    goes to it.
+11. **Pictures and stars.** NASA's Blue Marble Next Generation for December 2004, NASA's 2016 picture of city lights, and the Yale Bright Star
+    Catalogue to magnitude 6.5. They are fixed files in the repository. Credits and terms are on the page and in `sources.json`.
+
+Tests: `tests/test_homeglobe.py`, and the reading order in `tests/test_orbit.py` (`test_reading_order_markup`).

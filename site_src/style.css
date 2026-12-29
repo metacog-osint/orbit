@@ -375,22 +375,26 @@ a.obj-link:hover { text-decoration-color: currentColor; }
   .page-nav a:last-child { margin-right: 28px; }
 }
 
-/* orbit-2.67: the home page opens on the map. The title, the search and the four counts take one band; the map is
-   the main column and the day's lines and the next reentry sit in a rail beside it (above it under 900 px). A long
+/* orbit-2.116: the home page opens on the globe (homeglobe/). Under it the search and the four counts take one band, the
+   filtered map is the main column, and the day's lines and the next reentry sit in a rail beside it. Under 900 px the day's
+   lines come first, straight after the globe, then the band, the next reentry and the map. orbit-2.67: a long
    note under a card's heading is folded under "How to read this" on every page. */
 .home-head { padding: 18px 0 12px; }
 .home-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px;
   margin-bottom: 12px; }
 .home-title { flex: 1 1 420px; min-width: 0; }
-.home-title h1 { margin-bottom: 4px; }
-.home-title .lede { margin: 0; max-width: 64ch; }
+.home-title.lede { margin: 0; max-width: 64ch; }
 .hero .home-top .obj-search { flex: 0 1 340px; margin: 0; max-width: none; }
 .home-head .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .home-head .tile { padding: 8px 12px; }
-.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: "map rail"; gap: 16px;
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: "head head" "map day" "map next";
+  grid-template-rows: auto auto 1fr; gap: 0 16px;
   align-items: start; }
+.home-grid > .home-head { grid-area: head; min-width: 0; }
 .home-grid > #sat-map { grid-area: map; min-width: 0; }
-.home-rail { grid-area: rail; min-width: 0; }
+.home-rail { min-width: 0; }
+.home-day { grid-area: day; }
+.home-next { grid-area: next; }
 .home-rail .lead, .home-rail .next-down, .home-rail .related { margin: 0 0 16px; max-width: none; }
 .home-rail .lead-list { list-style: none; padding: 0; font-size: 0.9rem; }
 .home-rail .lead-list li { margin: 0; padding: 8px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
@@ -404,7 +408,8 @@ a.obj-link:hover { text-decoration-color: currentColor; }
   .home-rail .terms dl { grid-template-columns: 1fr; }
   .home-rail .terms dd { margin-bottom: 6px; }
 }
-@media (max-width: 900px) { .home-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "rail" "map"; } }
+@media (max-width: 900px) { .home-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "day" "head" "next" "map"; grid-template-rows: none; }
+  .home-day { margin-top: 12px; } }
 @media (max-width: 600px) { .home-head .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .how > summary { cursor: pointer; color: var(--link); }
 .how > p { margin: 6px 0 0; }
