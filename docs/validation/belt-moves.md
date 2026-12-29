@@ -53,13 +53,36 @@ later, and 90% or more had to be still listed. Rule B2 failed by one listing. Tw
 | New listings on any day, still listed 14 days later | 90% or more | 85 of 95 (89.5%) | 85 of 93 (91.4%) | 75 of 83 (90.4%) |
 
 Rule B4 passes all six and is the rule used. It passes the sixth limit by one listing, on days already used to try two other rules, so that
-pass is weak evidence. No control here measures the part about coming back, because rocket bodies and debris never stop drifting.
+pass is weak evidence. No control in this table measures the part about coming back, because rocket bodies and debris never stop drifting.
+The next section does.
 
 **The finer rule** (`orbit/maneuver.py`) lists changes on the GEO page's belt board and for the watched satellites. It listed 7,650 changes on
 1,801 objects before plane changes are grouped. In 1,703 of them a later set was back on the old orbit within 5 days, and 1,684 of those could be
 judged by the next 3 sets. The orbit had gone back in 1,004 (60%), and the change held in 680 (40%). Leaving these changes out would have
 needed 80% to have gone back, so the rule stays as it is and the pages say that such a change can be withdrawn. Luch (Olymp) 2 shows why: on
 20 to 22 December 2026 four sets gave a new tilt, one set on 23 December gave the old one, and the next six gave the new one again.
+
+## Rule B4 tested again (29 December 2026)
+The rule was not changed for this test, and the marks were written before it ran.
+
+| Part | Pass mark | Result |
+|---|---|---|
+| New listings on days not used before (7 to 31 July and 15 December 2026), still listed 14 days later | 90% or more, from at least 10 | 9 of 10 (90%) |
+| Planted trips out and back in 2 to 25 days, left out after the return | 95% or more | 290 of 300 (96.7%) |
+| Planted runs of two to five odd sets, left out afterwards | 95% or more | 293 of 300 (97.7%) |
+| Planted moves of 2 degrees or more that then stop, listed | 95% or more | 300 of 300 |
+| Satellites that rule B4 left out for coming back, still within 1 degree 14 days later | 90% or more | 10 of 11 (91%) |
+
+**The unused days add little.** Ten listings leave the true share anywhere from 56% to nearly 100%. With the earlier days it is 84 of 93 (90.3%),
+and one more loss would have put that below 90%.
+
+**The planted changes measure the part about coming back.** Each was added to the real element sets of a payload near the belt, with a drift of
+0.15 to 3 degrees a day, so the noise is real. Without that part of the rule, none of the 300 trips and 28 of the 300 odd runs would have come
+out right. It removed none of the 300 moves.
+
+**All 17 planted cases that came out wrong** were on six satellites that are no longer active and swing slowly around the natural resting point near
+75°E. They move by 4 to 6 degrees in the period without any manoeuvre. On active satellites 541 of 541 came out right. So a dead satellite there
+could be listed after four or more odd sets in a row.
 
 ## What the tests can't see
 - Under rule B4 the debris limit is passed by two listings: a fifth would fail it. The three are debris of Intelsat 33E and Luch (Olymp).
