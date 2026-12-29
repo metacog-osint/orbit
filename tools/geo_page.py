@@ -545,9 +545,12 @@ def build(release, site, now=None, snapshot=None, data_dir=None):
     mv = (doc["belt"] or {}).get("movers") if "error" not in (doc["belt"] or {}) else {"error": doc["belt"]["error"]}
     with open(os.path.join(out_dir, "movers.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(mv or {"error": "not built"}, f, separators=(",", ":"), ensure_ascii=False)
-    moves = belt_moves(objs, elsets, mv, now, owner_countries(site))
+    countries = owner_countries(site)
+    moves = belt_moves(objs, elsets, mv, now, countries)
     with open(os.path.join(out_dir, "belt-moves.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(moves, f, separators=(",", ":"), ensure_ascii=False)
+    with open(os.path.join(out_dir, "regions.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(belt_regions(objs, elsets, moves, now, countries, owners, region), f, separators=(",", ":"), ensure_ascii=False)
     add_relocations(site, mv, moves)
     doc["lead_line"] = add_lead(site, doc["set_gaps"], data_dir)
     try:
@@ -601,6 +604,21 @@ def belt_moves(objs, elsets, tracker, now, countries=None):
     except Exception as e:  # noqa: BLE001: reported on the page and in the log
         print(f"::warning::belt moves left out: {e!r}")
         return {"error": f"{type(e).__name__}: {e}"}
+
+
+def belt_regions(objs, elsets, moves, now, countries, owners, region):
+    """The belt by region (orbit/georegions.py, orbit-2.111); {"error": ...} on a failure, so the rest of the build goes on."""
+    sys.path.insert(0, ROOT)                           # the orbit package before tools/orbit.py
+    from orbit import georegions
+    try:
+        payloads = [o for o in (dict(zip(OBJ_COLS, row)) for row in objs) if o["type"] == "PAYLOAD"]
+        doc = georegions.build(payloads, elsets, moves, {k: v["role"] for k, v in roles().items()}, countries, owners,
+                               now.replace(tzinfo=timezone.utc), region.get("fetched_utc"), region.get("day"))
+    except Exception as e:  # noqa: BLE001: reported on the page and in the log
+        doc = {"error": f"{type(e).__name__}: {e}"}
+    print(f"::warning::belt by region left out: {doc['error']}" if "error" in doc else
+          "belt by region: " + ", ".join(f"{r['name']} {r['now']['count']}" for r in doc["regions"].values()))
+    return doc
 
 
 def add_brief(site, tracker, moves=None):
