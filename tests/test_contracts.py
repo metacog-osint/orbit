@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import test_catshards as tc  # noqa: E402
 import test_debrismap as td  # noqa: E402
 import test_geo_region as tg  # noqa: E402
+import test_georegions as tr  # noqa: E402
 import test_notable as tn  # noqa: E402
 import test_orbit as to  # noqa: E402
 import test_satmap as ts  # noqa: E402
@@ -63,6 +64,7 @@ class Contracts(unittest.TestCase):
         cls.docs["notable"] = [tn.notable.public({"generated_at": tn.AT, "maneuvers": {
             "read_at": tn.AT, "attribution": tn.maneuver.ATTRIBUTION, "window_days": 30, "events": events}}, tn.roles(), to.feed.SITE)]
         cls.docs["sats-rd-release"] = [rd]
+        cls.docs["geo-regions"] = [tr.spread()]
         with tempfile.TemporaryDirectory() as out:      # two days of the GEO region: the second has an event
             geo_region.pull("2026-11-14", out, [tg.rec(1), tg.rec(2)], active={1, 2}, fetched="2026-11-14T03:20Z")
             geo_region.pull("2026-11-15", out, [tg.rec(1), tg.rec(2, n=0.985), tg.rec(3)], active={1, 2, 3}, fetched="2026-11-15T03:20Z")
