@@ -20,12 +20,13 @@ SRC = ROOT / "site_src"
 GLOBE = SRC / "homeglobe"
 CUT = json.loads((ROOT / "tests" / "fixtures" / "homeglobe.json").read_text(encoding="utf-8"))
 NOW = datetime(2026, 12, 29, 17, 47, 2, tzinfo=timezone.utc)
-CSP = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ih9U/+BpromD4xdiilNEXbhji1ryNtFtw/MhwHwvUqc='; "
+CSP = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ih9U/+BpromD4xdiilNEXbhji1ryNtFtw/MhwHwvUqc=' "
+       "https://static.cloudflareinsights.com; "
        "style-src 'self' 'sha256-BVJq0J0CcoIBO7ikkmisQ5kYoOnqxRUC37ihQ3YWZQQ=' 'sha256-gM2CWYHXIHTu7Ts6ncwv0GMWZ9LXGrz2qqqjyuDojl8='; "
        "img-src 'self' data: blob: https://tiles.openfreemap.org https://*.virtualearth.net https://*.cesium.com; "
        "connect-src 'self' https://cop.theintelligence.company https://noisefloor.theintelligence.company "
        "https://blackout.theintelligence.company https://tiles.openfreemap.org https://api.cesium.com https://assets.ion.cesium.com "
-       "https://*.virtualearth.net; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+       "https://*.virtualearth.net https://cloudflareinsights.com; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 
 
 def cut():
