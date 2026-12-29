@@ -34,7 +34,7 @@ export async function nameList() {
     list.replaceChildren(...doc.names.map((n) => {
       const li = make("li"), a = make("a", n.label);
       a.href = `object.html?n=${n.norad}`;
-      li.append(a, " ", sentence(n));
+      li.append(a, ". ", sentence(n));
       return li;
     }));
   };

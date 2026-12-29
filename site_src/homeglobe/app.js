@@ -164,9 +164,11 @@ const UP = new THREE.Vector3(0, 1, 0);
 
 const distanceFor = (px, r = 1) => Math.hypot(r, r * to.F / px);
 const homeDistance = () => distanceFor(c.free * 0.475);
+// The width to fit a ring into: the page's, unless the ring seen from this height angle would then be too tall for it.
+const ringWidth = (el) => Math.min(c.w, 1100, c.free / Math.sin(el * DEG) / 1.3);
 function viewDistance(v) {
-  const { reach, tall } = VIEWS[v];
-  return reach ? distanceFor((tall ? c.free : Math.min(c.w, 1100)) * 0.47, reach) : homeDistance();
+  const { reach, tall, el } = VIEWS[v];
+  return reach ? distanceFor((tall ? c.free : ringWidth(el)) * 0.47, reach) : homeDistance();
 }
 const near = (a, b) => b + Math.round((a - b) / 360) * 360;   // the turn of b closest to a
 
@@ -245,7 +247,7 @@ function face(i) {                                       // turn the globe until
   if (!p) return;
   const az = Math.atan2(-p.z, p.x) / DEG, lat = Math.asin(p.y / p.length()) / DEG, far = p.length() > 2;
   go({ az: near(c.az, az + (far ? 48 : 0)), el: far ? 26 : clamp(lat * 0.7, -50, 50),
-    d: far ? distanceFor(Math.min(c.w, 1100) * 0.47, Math.max(6.9, p.length())) : homeDistance() });
+    d: far ? distanceFor(ringWidth(26) * 0.47, Math.max(6.9, p.length())) : homeDistance() });
 }
 
 function follow(on) {

@@ -117,7 +117,7 @@
   .hg-caption, .hg-foot { min-height: 0; text-align: center; }
   .hg-dock > .hg-row { justify-content: safe center; max-width: 1240px; }
   .hg-dock > .hg-nav { max-width: 480px; }
-  .hg-dock > .hg-foot { max-width: 1240px; }
+  .hg-dock > .hg-foot { max-width: min(1240px, calc(100% - 300px)); }                                 /* clear of the link on its left */
   .hg .hg-nav button { min-height: 38px; }
   .hg-head { right: auto; padding: 22px 60px 40px 32px; background: radial-gradient(ellipse at 0 0, #03050be6 45%, #03050b00 72%); }
   .hg-head p { font-size: 15px; }
