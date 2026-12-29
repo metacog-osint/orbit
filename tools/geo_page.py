@@ -557,7 +557,20 @@ def build(release, site, now=None, snapshot=None, data_dir=None):
         add_brief(site, mv, moves)
     except Exception as e:  # noqa: BLE001: the build's own files stay, and they say the GEO moves are missing
         print(f"brief files: GEO moves not added: {e!r}")
+    add_globe(site)
     return doc
+
+
+def add_globe(site):
+    """The home page globe's files (orbit/globedata.py, orbit-2.115) again, now with the belt's moves among the names. On a
+    failure the build's own files stay, without the belt moves."""
+    sys.path.insert(0, ROOT)                           # the orbit package before tools/orbit.py
+    from orbit import globedata
+    try:
+        return globedata.write(site)
+    except Exception as e:  # noqa: BLE001: the rest of the page does not need them
+        print(f"::warning::home page globe: belt moves not added: {e!r}")
+        return None
 
 
 def add_history(release, site):
