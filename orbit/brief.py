@@ -300,6 +300,9 @@ class _Brief:
                      if g and kind in ("started drifting", "drift rate changed") else f" at {_lon(g['lon_after'])}" if g else "")
             text = (f"{who} ({country(cc, e.get('state'))}, {e['regime'] or 'orbit class not given'}) {did}{place}: about {e['dv_ms']:.3g} m/s, mostly "
                     f"{DOMINANT.get(e['dominant'], e['dominant'])}, in element sets from {day(e['from'])} to {day(e['to'])}.")
+            r = e.get("reverses")
+            if r:
+                text += " This nearly reverses the change listed for " + " to ".join(dict.fromkeys((day(r["from"]), day(r["to"])))) + "."
             if late:
                 text += f" Orbit first listed it on {day(listed)}."
             lon = g.get("lon_after")

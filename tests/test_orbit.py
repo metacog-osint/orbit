@@ -648,7 +648,7 @@ class Registers(unittest.TestCase):
                         'id="sm-marked"', 'id="sm-reset"', 'id="sm-lines"', 'id="sm-track"', 'id="sm-shift"'):
             self.assertIn(control, fold, control)
         self.assertIn('id="sm-more-n"', fold)
-        # orbit-2.115: the globe, the day's lines, the search and the counts, the next reentry, then the map. A wide page
+        # orbit-2.116: the globe, the day's lines, the search and the counts, the next reentry, then the map. A wide page
         # puts the search and the counts above the map and the two rail blocks beside it.
         order = [html.index(x) for x in ('id="hg"', 'id="hg-list"', 'class="home-grid"', 'class="home-rail home-day"', 'id="lead"',
                                          'id="obj-search"', 'id="tiles"', 'class="home-rail home-next"', 'id="next-down"',

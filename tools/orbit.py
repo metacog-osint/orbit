@@ -1063,7 +1063,7 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     from orbit import brief
     for rel in brief.write(out_dir):
         files[rel] = (out_dir / rel).read_text(encoding="utf-8")
-    # The home page's globe (orbit-2.115, orbit/globedata.py). tools/geo_page.py writes them again with the belt's moves.
+    # The home page's globe (orbit-2.116, orbit/globedata.py). tools/geo_page.py writes them again with the belt's moves.
     from orbit import globedata
     for rel in globedata.write(out_dir):
         files[rel] = (out_dir / rel).read_text(encoding="utf-8")

@@ -562,7 +562,7 @@ def build(release, site, now=None, snapshot=None, data_dir=None):
 
 
 def add_globe(site):
-    """The home page globe's files (orbit/globedata.py, orbit-2.115) again, now with the belt's moves among the names. On a
+    """The home page globe's files (orbit/globedata.py, orbit-2.116) again, now with the belt's moves among the names. On a
     failure the build's own files stay, without the belt moves."""
     sys.path.insert(0, ROOT)                           # the orbit package before tools/orbit.py
     from orbit import globedata

@@ -393,7 +393,7 @@
       "grade": "A1",
       "independence_group": "nasa-eo",
       "commercial_ok": true,
-      "note": "orbit-2.115: a still picture for the home page's globe, made smaller and stored in site_src/homeglobe/tex/. Nothing is read from NASA as the site updates. Grade is Orbit's call."
+      "note": "orbit-2.116: a still picture for the home page's globe, made smaller and stored in site_src/homeglobe/tex/. Nothing is read from NASA as the site updates. Grade is Orbit's call."
     },
     {
       "id": "nasa-black-marble",
@@ -404,7 +404,7 @@
       "grade": "A1",
       "independence_group": "nasa-eo",
       "commercial_ok": true,
-      "note": "orbit-2.115: a still picture for the home page's globe, made smaller and stored in site_src/homeglobe/tex/. Grade is Orbit's call."
+      "note": "orbit-2.116: a still picture for the home page's globe, made smaller and stored in site_src/homeglobe/tex/. Grade is Orbit's call."
     },
     {
       "id": "yale-bsc5",
@@ -415,7 +415,7 @@
       "grade": "A1",
       "independence_group": "yale-bsc",
       "commercial_ok": "unknown",
-      "note": "orbit-2.115: positions, magnitudes and colours of the stars to magnitude 6.5, stored in site_src/homeglobe/stars.json for the home page's globe. Grade is Orbit's call."
+      "note": "orbit-2.116: positions, magnitudes and colours of the stars to magnitude 6.5, stored in site_src/homeglobe/stars.json for the home page's globe. Grade is Orbit's call."
     }
   ]
 }

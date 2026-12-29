@@ -85,7 +85,7 @@ a { color: var(--link); }
 .lead-list .lead-notable { font-weight: 600; }
 .lead-list .lead-notable .src, .lead-list .lead-notable a { font-weight: 400; }
 .notable-note { font-weight: 600; }
-.what-note { margin-top: 2px; max-width: 34rem; }
+.what-note, .reverse-note { margin-top: 2px; max-width: 34rem; }
 .terms summary { cursor: pointer; color: var(--link); }
 .terms dl { margin: 8px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
 .terms dt { font-weight: 600; }
@@ -375,7 +375,7 @@ a.obj-link:hover { text-decoration-color: currentColor; }
   .page-nav a:last-child { margin-right: 28px; }
 }
 
-/* orbit-2.115: the home page opens on the globe (homeglobe/). Under it the search and the four counts take one band, the
+/* orbit-2.116: the home page opens on the globe (homeglobe/). Under it the search and the four counts take one band, the
    filtered map is the main column, and the day's lines and the next reentry sit in a rail beside it. Under 900 px the day's
    lines come first, straight after the globe, then the band, the next reentry and the map. orbit-2.67: a long
    note under a card's heading is folded under "How to read this" on every page. */

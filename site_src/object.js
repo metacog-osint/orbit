@@ -429,9 +429,14 @@
         "Space-Track.org (USSPACECOM) element sets; Intelligence Company analysis. A listed change means the " +
         "published orbit moved by more than its element sets usually move: not a confirmed manoeuvre, a statement of intent or a warning. " +
         "Not reviewed or endorsed by USSPACECOM; not for operational use.", "change");
+      var reverses = function (r) {  // orbit/maneuver.py, reversals(): this change nearly cancels the listed one before it
+        if (!r) return "";
+        var o = { time: false, zoneName: false }, a = T ? T.format(r.from, o) : r.from.slice(0, 10), b = T ? T.format(r.to, o) : r.to.slice(0, 10);
+        return ". This nearly reverses the change listed for " + a + (a === b ? "" : " to " + b) + ".";
+      };
       sm.appendChild(table(["Between", "Change", "First listed"], mv.map(function (e) {
         return [fmt(e.from) + " and " + fmt(e.to), "about " + (e.dv_ms >= 10 ? Math.round(e.dv_ms) : e.dv_ms.toFixed(2)) + " m/s, mostly " + e.dominant +
-          "; orbit size (semi-major axis) " + (e.da_km > 0 ? "+" : "") + e.da_km.toFixed(1) + " km, tilt (inclination) " + (e.di_deg > 0 ? "+" : "") + e.di_deg + "°",
+          "; orbit size (semi-major axis) " + (e.da_km > 0 ? "+" : "") + e.da_km.toFixed(1) + " km, tilt (inclination) " + (e.di_deg > 0 ? "+" : "") + e.di_deg + "°" + reverses(e.reverses),
           day(first[e.norad + ":" + (e.from || "").slice(0, 10)])];
       })));
       var to = link("On Orbit's page", "./#mv-" + n);

@@ -227,6 +227,15 @@ def _gap(e: dict) -> list:
             {"t": g["from"]}, " to ", {"t": g["to"]}, ")"]
 
 
+def _reverses(e: dict) -> list:
+    """Says so when the change nearly cancels the listed one before it (maneuver.reversals, orbit-2.115)."""
+    r = e.get("reverses")
+    if not r:
+        return []
+    a, b = r["from"][:10], r["to"][:10]
+    return [", which nearly reverses the change listed for ", {"d": a}] + ([" to ", {"d": b}] if b != a else [])
+
+
 def notable_changes(snap: dict, archive_doc: dict | None, now: datetime) -> list[dict]:
     """One line for each notable change (orbit/notable.py: a listed-role GEO object that started drifting, stopped
     or changed its drift rate), while it is new or its newest element set is under 24 hours old. First in the
@@ -239,7 +248,7 @@ def notable_changes(snap: dict, archive_doc: dict | None, now: datetime) -> list
     for e in sorted(rows, key=lambda e: e.get("to") or "", reverse=True):
         parts = ["Notable: "] + _late(e, now) + _who(e) + [" (", {"cc": e.get("cc") or e.get("country")},
                                           f"; listed role on Orbit's GEO page: {e['notable']['role']}) "]
-        parts += list(e.get("what") or []) + [f"; {_dv(e.get('dv_ms'))} m/s"] + _gap(e) + _since(e, newest, rows) + ["."]
+        parts += list(e.get("what") or []) + [f"; {_dv(e.get('dv_ms'))} m/s"] + _gap(e) + _reverses(e) + _since(e, newest, rows) + ["."]
         out.append({"kind": "notable", "href": "#maneuvers", "source": SOURCES["maneuver"], "parts": parts})
     return out
 
@@ -257,7 +266,7 @@ def orbit_changes(snap: dict, archive_doc: dict | None, now: datetime) -> dict |
         if e.get("what"):  # a geostationary change: where it was and how it drifts now (orbit-2.26)
             out += [" "] + list(e["what"])
         return out + [f", {_dv(e.get('dv_ms'))} m/s between ", {"t": e.get("from")}, " and ", {"t": e.get("to")}] \
-            + _since(e, newest, new)
+            + _reverses(e) + _since(e, newest, new)
     _names(parts, new, render)
     return {"kind": "orbit_change", "href": "#maneuvers", "source": SOURCES["maneuver"], "parts": parts}
 

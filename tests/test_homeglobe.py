@@ -1,4 +1,4 @@
-"""The globe on the home page (orbit-2.115): its data files (orbit/globedata.py), the engine that places the satellites
+"""The globe on the home page (orbit-2.116): its data files (orbit/globedata.py), the engine that places the satellites
 (site_src/homeglobe/engine.js, run in node), and the page around it. Offline, on a cut of the site's own files."""
 from __future__ import annotations
 

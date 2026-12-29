@@ -40,7 +40,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from orbit import beltmoves, constellations, gcat, maneuver, names, navhealth, notable, satmap, stcat, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.115"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.116"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -707,6 +707,9 @@ def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str, eid:
     else:
         when = f"between {t(e['from'])} and {t(e['to'])} UTC"
     storm_text, storm_measures = _storm(e)
+    r = e.get("reverses")                # orbit/maneuver.py: it nearly cancels the listed change before it
+    reverse_text = (" This nearly reverses the change listed for " + " to ".join(dict.fromkeys((r["from"][:10], r["to"][:10])))
+                    + " (UTC).") if r else ""
     g = e.get("geo")
     geo_text = (f" Geostationary longitude {_lon(g['lon_before'])} before and {_lon(g['lon_after'])} after, drift "
                 f"{g['drift_before']:+.3f} to {g['drift_after']:+.3f} deg/day." if g else "")
@@ -742,7 +745,7 @@ def _maneuver_item(e: dict, generated: str, read_at: str, attribution: str, eid:
                     f"about {e['dv_ms']:g} m/s, mostly {e['dominant']}, semi-major axis {e['da_km']:+g} km"
                     + (f" (about {e['dv_sma_ms']:g} m/s from that change alone)" if e.get("dv_sma_ms") is not None else "")
                     + ", "
-                    f"inclination {e['di_deg']:+g} deg, {when}.{geo_text}{storm_text} A listed change means the object's "
+                    f"inclination {e['di_deg']:+g} deg, {when}.{reverse_text}{geo_text}{storm_text} A listed change means the object's "
                     "published orbit moved more than its element sets usually move; it is not a confirmed manoeuvre, "
                     "a statement of intent or a warning. Velocities are differences between published orbits, not "
                     "burn records. " + attribution),
