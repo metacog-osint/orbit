@@ -1418,7 +1418,7 @@
     {"name": "end", "type": "date", "unit": "UTC", "what": "Last day"},
     {"name": "source", "type": "string", "unit": null, "what": "Citation"},
     {"name": "rules_doc", "type": "string", "unit": null, "what": "The rules and their test"},
-    {"name": "rules", "type": "list", "unit": null, "what": "Each: id, name, default_on, score"},
+    {"name": "rules", "type": "list", "unit": null, "what": "Each: id, name, default_on, score, fired and silent (hits and cases where it should fire and where it should not), new_per_week_scored, new_per_week_recent (the days shown), limit_per_week"},
     {"name": "c5_rule", "type": "string", "unit": null, "what": "Where rule C5's change detector is"},
     {"name": "c5_not_judged", "type": "list", "unit": null, "what": "Objects C5 could not judge"},
     {"name": "callouts", "type": "list", "unit": null, "what": "Each: r (rule), d (day), a and b (objects: number, name, owner), end, min_km, standing"}

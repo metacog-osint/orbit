@@ -817,7 +817,8 @@ function main() {
     if (!S.coData) { el.innerHTML = '<p class="small">The callouts file could not be loaded.</p>'; return; }
     el.innerHTML = "<fieldset><legend>Callouts, last 14 days</legend>" + S.coData.rules.map((r) => '<label><input type="checkbox" data-co="' + r.id + '"' +
       (S.co.has(r.id) ? " checked" : "") + '> ' + esc(r.id + " " + r.name) +
-      ' <span class="small">(' + esc(r.score) + ")</span></label>").join("") + '</fieldset><p class="small">Behaviour only, never intent. ' +
+      ' <span class="small">(' + esc(r.score) + (r.new_per_week_recent == null ? "" : "; " + r.new_per_week_recent + " a week in the 14 days shown, against a limit of " +
+        r.limit_per_week) + ")</span></label>").join("") + '</fieldset><p class="small">Behaviour only, never intent. ' +
       '<a href="https://github.com/metacog-osint/orbit/blob/main/docs/validation/geo-callouts.md">How each rule was tested</a>; C5 now uses Orbit\u2019s orbit-change rule (<a href="https://github.com/metacog-osint/orbit/blob/main/doctrine/method.md">method</a>).</p>';
   }
 
