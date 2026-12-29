@@ -18,7 +18,7 @@ from pathlib import Path
 from orbit import archive, beltmoves, constellations, feed, gcat, lead, maneuver, names, tip
 
 SCHEMA = "orbit-brief/1"
-METHOD = "orbit-2.110"
+METHOD = "orbit-2.111"
 PERIODS = {"1d": 1, "7d": 7, "30d": 30}
 PERIOD_RULE = ("1 day is the 24 hours before `to`. 7 and 30 days are that many UTC dates, the date of `to` the last of them and "
                "so far incomplete: the same dates as the 30-day counts when GCAT's file was read that day.")
@@ -113,15 +113,17 @@ def _lon(x: float) -> str:
     return f"{abs(x):.2f} {'E' if x >= 0 else 'W'}"
 
 
+def over(lon: float) -> list[str]:
+    """The regions whose longitudes hold this one, in degrees east."""
+    return [k for k, r in REGIONS.items() if any(r["longitude"][0] <= x <= r["longitude"][1] for x in (lon, lon + 360, lon - 360))]
+
+
 def _regions(owners=(), site: str | None = None, lon: float | None = None, when: str = "") -> list[dict]:
     out = [{"region": k, "by": "owner"} for k in dict.fromkeys(REGION_OF[c] for c in owners if c in REGION_OF)]
     if site in REGION_OF:
         out.append({"region": REGION_OF[site], "by": "launch site"})
     if lon is not None:
-        for k, r in REGIONS.items():
-            w, e = r["longitude"]
-            if any(w <= x <= e for x in (lon, lon + 360, lon - 360)):
-                out.append({"region": k, "by": f"longitude {_lon(lon)}{when}"})
+        out += [{"region": k, "by": f"longitude {_lon(lon)}{when}"} for k in over(lon)]
     return out
 
 
