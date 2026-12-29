@@ -284,6 +284,11 @@ h2 .ref { color: var(--muted); font-weight: 400; }
 .orb-eq { stroke: var(--muted); stroke-dasharray: 4 3; }
 .orb-txt { fill: var(--muted); font-size: 11px; }
 .obj td, .obj th { overflow-wrap: anywhere; }
+.obj .whole-words td, .obj .whole-words th { overflow-wrap: break-word; }  /* a column is never narrower than its longest word */
+@media (max-width: 600px) {  /* the label takes up height, so one of two lines does not run into the next value */
+  .obj .tbl-wrap td { display: flow-root; }
+  .obj .tbl-wrap td::before { position: static; float: left; margin: 2px 0 0 -7.5rem; }
+}
 a.obj-link { color: inherit; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 2px; }
 a.obj-link:hover { text-decoration-color: currentColor; }
 

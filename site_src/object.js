@@ -60,6 +60,15 @@
     w.appendChild(t);
     return w;
   }
+  /* Text with its web addresses as links, each shown by its site's name: a full address would push the other columns narrow. */
+  function linked(text) {
+    var s = el("span");
+    String(text).split(/(https:\/\/[^\s)]+)/).forEach(function (part, i) {
+      if (i % 2) s.appendChild(link(part.split("/")[2].replace(/^www\./, ""), part, true));
+      else if (part) s.appendChild(document.createTextNode(part));
+    });
+    return s;
+  }
   /* A glossary link on the hub (theintelligence.company/glossary/), with the analyst term as hover text. */
   function gl(text, id, hover) {
     var a = link(text, "https://theintelligence.company/glossary/#" + id);
@@ -489,14 +498,16 @@
     if (il.length) {
       any = true;
       var si = sub(box, "ITU filings linked by review", itu.about + " " + itu.link_note, "itu");
-      si.appendChild(table(["Filing (network name)", "Administration", "Filed for", "Served", "Basis", "Evidence"], il.map(function (x) {
+      var ft = table([["Filing", "The network name the administration gave its filing"], "Administration", "Filed for", "Served", "Basis", "Evidence"], il.map(function (x) {
         var ev = el("ul", "plain small");
-        x.evidence.forEach(function (t) { ev.appendChild(el("li", "", t)); });
+        x.evidence.forEach(function (t) { var li = el("li"); li.appendChild(linked(t)); ev.appendChild(li); });
         var b = el("span", "", x.basis); b.title = (itu.bases || {})[x.basis] || "";
         b.appendChild(el("div", "pl", "reviewed " + day(x.reviewed)));
         return [link(x.network, x.link, true), x.adm + (x.org ? " / " + x.org : ""), filedFor(x.slot),
           x.from || x.to ? (x.from ? day(x.from) : "?") + " to " + (x.to ? day(x.to) : "the latest evidence") : "dates not given", b, ev];
-      })));
+      }));
+      ft.classList.add("whole-words");
+      si.appendChild(ft);
     }
     var cc = snap.catalog_changes || {}, cat = [];
     (cc.late_groups || []).forEach(function (g) { (g.objects || []).forEach(function (o) { if (mine(o)) cat.push("New entry in GCAT, from launch " + g.launch_tag + " (" + day(g.launch_date) + "), over 30 days after it."); }); });
