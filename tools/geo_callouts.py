@@ -554,20 +554,42 @@ def score(held_path=OUT):
 
 # ---------------------------------------------------------------- the globe's file
 # Scores of v1 (docs/validation/geo-callouts.md, Results, 1 Nov 2026) and the default each earned by the frozen criteria.
+# A score gives the cases where the rule should fire apart from those where it should stay silent (orbit-2.114).
 RULES = {
-    "C1": ("Close to another owner's satellite", False, "found 10 of 12 published cases, but about 160 new a week"),
-    "C2": ("Approaching", False, "found 1 of 4 published cases; about 500 new a week"),
-    "C3": ("Parked beside another owner", True, "found 4 of 5 published cases; about 2 a week"),
-    "C4": ("Heading for an occupied slot", True, "found 2 of 4 published cases; about 1 a week"),
+    "C1": ("Close to another owner's satellite", False, "fired in 6 of the 8 published cases where it "
+           "should, and stayed silent in 4 of the 4 where it should; two of the six are 0.0 km matches from identical "
+           "element sets; about 160 new a week when scored"),
+    "C2": ("Approaching", False, "fired in 1 of 4 published cases; about 500 new a week when scored"),
+    "C3": ("Parked beside another owner", True, "fired in 4 of 5 published cases; about 2 a week when scored"),
+    "C4": ("Heading for an occupied slot", True, "fired in 2 of 4 published cases; about 1 a week when scored"),
     "C5": ("Listed-role object changed orbit", True, "by Orbit's orbit-change rule (8 robust deviations of the "
            "object's own noise, 0.25 m/s floor), which found 6 of 6 of C5's published cases on the same history before "
            "it waited for the next element set (27 Nov 2026); with the wait it misses MEV-1's August 2026 "
            "undocking, and the other five are not measured again yet; an object with fewer than 10 pairs of "
            "element sets is not judged"),
-    "C6": ("Arrived in the protected zone", True, "found 4 of 4 published cases; about 1 a week"),
-    "C7": ("Retired to the graveyard", True, "found 3 of 4 published cases; under 1 a week"),
-    "C8": ("Went quiet", False, "missed its one published case; about 1 a week"),
+    "C6": ("Arrived in the protected zone", True, "fired in 3 of the 3 published cases where it should, and "
+           "stayed silent in the 1 where it should; about 1 a week when scored"),
+    "C7": ("Retired to the graveyard", True, "fired in 3 of 4 published cases; under 1 a week when scored"),
+    "C8": ("Went quiet", False, "did not fire in its one published case; about 1 a week when scored"),
 }
+# (hits, cases) by what the rule should do, and new callouts a week, all from the scored run. C5's are the v1 rule's.
+SCORED = {"C1": ((6, 8), (4, 4), 162), "C2": ((1, 4), None, 497), "C3": ((4, 5), None, 2.3), "C4": ((2, 4), None, 0.9),
+         "C5": ((5, 6), None, 2.7), "C6": ((3, 3), (1, 1), 1.2), "C7": ((3, 4), None, 0.5), "C8": ((0, 1), None, 1.3)}
+
+
+def rules_out(callouts, first_day, show_days=14):
+    """The rules as published: name, default, score, the cases by kind, and how many callouts began in the days shown,
+    a week, beside the frozen limit. A count over its limit is shown, and nothing is switched on or off by it."""
+    out = []
+    for r, (name, on, score) in RULES.items():
+        fire, silent, scored = SCORED[r]
+        new = sum(1 for c in callouts if c["rule"] == r and c["day"] >= first_day)
+        out.append({"id": r, "name": name, "default_on": on, "score": score,
+                    "fired": {"hits": fire[0], "cases": fire[1]},
+                    "silent": {"hits": silent[0], "cases": silent[1]} if silent else None,
+                    "new_per_week_scored": scored, "new_per_week_recent": round(new * 7 / show_days, 1),
+                    "limit_per_week": DEFAULT_ON_WEEKLY})
+    return out
 
 
 def orbit_rule_changes(elements, static, roles, start, end):
@@ -624,7 +646,7 @@ def publish(data, days, out, show_days=14):
         keep.append(k)
     pub = {"version": VERSION, "built_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "start": first_shown,
            "end": end.isoformat(), "source": CITE, "rules_doc": "docs/validation/geo-callouts.md",
-           "rules": [{"id": r, "name": n, "default_on": on, "score": sc} for r, (n, on, sc) in RULES.items()],
+           "rules": rules_out(doc["callouts"], first_shown, show_days),
            "c5_rule": "orbit/maneuver.py", "c5_not_judged": unjudged, "callouts": keep}
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="\n") as f:

@@ -121,19 +121,38 @@ are unchanged, and the synthetic tests pass as before). Outputs: `data/geo/callo
 `score-v1.json` (private data folder); every callout of each rule's two busiest weeks is in
 [`geo-callouts-busiest-weeks.csv`](geo-callouts-busiest-weeks.csv).
 
+**How to check that the rules came first.** The rules, cases and limits above were frozen in commit
+`1b6d8fd3b85edf1e3d88b42a51e5dbbef04bf349` of `metacog-osint/noise-floor`, the repository that held this file then. At that commit this
+section read "Not run yet". The commit is no longer on a branch there, so it opens only by its full id. These checks ran on it:
+
+| Check run | Name | Started (UTC) | Finished (UTC) | Who set the time |
+|---|---|---|---|---|
+| 124726898154 | checks | 2026-11-01 02:28:30 | 2026-11-01 02:29:45 | GitHub |
+| 124727163961 | deploy | 2026-11-01 02:29:50 | 2026-11-01 02:32:33 | GitHub |
+| 124727730485 | Cloudflare Pages | 2026-11-01 02:32:31 | 2026-11-01 02:32:31 | Cloudflare, as reported to GitHub |
+
+`https://api.github.com/repos/metacog-osint/noise-floor/check-runs/124726898154` returns the first one. The commit that added these results,
+`5aa95fac` in the same repository, is dated 02:56:49 UTC on 1 November 2026. The committer's computer set that time and the frozen
+commit's own time (02:28:10 UTC), and GitHub did not check either.
+
 **By rule, against the switch-on criteria fixed before the run** (on by default only with at least half the cases hit
 and at most 10 new callouts a week):
 
-| Rule | Cases hit | New per week (busiest) | Default |
-|---|---|---|---|
-| C1 Close to another owner's satellite | 10 of 12 | 162 (188 in the week of 19 Oct) | **off**: too many |
-| C2 Approaching | 1 of 4 | 497 (565) | **off**: too many, and missed 3 of 4 |
-| C3 Parked beside another owner | 4 of 5 | 2.3 (7) | on |
-| C4 Heading for an occupied slot | 2 of 4 | 0.9 (3) | on |
-| C5 Listed-role object changed orbit | 5 of 6 | 2.7 (5) | on |
-| C6 Arrived | 4 of 4 | 1.2 (4) | on |
-| C7 Retired to the graveyard | 3 of 4 | 0.5 (3) | on |
-| C8 Went quiet | 0 of 1 | 1.3 (8) | **off**: missed its one case |
+| Rule | Fired where it should | Silent where it should | New per week (busiest) | Default |
+|---|---|---|---|---|
+| C1 Close to another owner's satellite | 6 of 8 | 4 of 4 | 162 (188 in the week of 19 Oct) | **off**: too many |
+| C2 Approaching | 1 of 4 | no case | 497 (565) | **off**: too many, and missed 3 of 4 |
+| C3 Parked beside another owner | 4 of 5 | no case | 2.3 (7) | on |
+| C4 Heading for an occupied slot | 2 of 4 | no case | 0.9 (3) | on |
+| C5 Listed-role object changed orbit | 5 of 6 | no case | 2.7 (5) | on |
+| C6 Arrived | 3 of 3 | 1 of 1 | 1.2 (4) | on |
+| C7 Retired to the graveyard | 3 of 4 | no case | 0.5 (3) | on |
+| C8 Went quiet | 0 of 1 | no case | 1.3 (8) | **off**: missed its one case |
+
+Firing and silence are counted apart because a rule that seldom fires is right about silence most of the time. Until 29 December 2026 this
+table added them together (C1 10 of 12, C6 4 of 4). The switch-on test used the sums, and no default changes with the separate counts. Two
+of C1's six are weak evidence: B5 and B6 are docked pairs, and the catalog gave both satellites the same element set, so the distance was
+0.0 km by construction. The GEO page shows how many callouts each rule gave a week in the last 14 days beside the limit of 10.
 
 **Every expectation:**
 
@@ -209,7 +228,7 @@ and at most 10 new callouts a week):
 **What the noise is.** C1's 2,654 new episodes involve 2,382 different pairs, and 1,984 of them last one day: mostly
 inclined objects passing near another owner's satellite at a node crossing (median closest 73 km), plus slot-sharing
 pairs whose separation jitters across 100 km. C2's 8,170 callouts involve 7,474 pairs, chiefly the same daily
-crossings. Both rules find the published cases they were meant for (C1: 10 of 12), but at that volume they can't be
+crossings. Both rules find the published cases they were meant for (C1 fired in 6 of 8), but at that volume they can't be
 read as alerts. A v2 of C1 and C2 (for example, two or more consecutive days, or only station-kept pairs) would be a
 new rule, written down and scored from scratch on new cases; none is adopted here.
 
