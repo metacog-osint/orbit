@@ -17,11 +17,12 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from orbit import names
+from orbit import gcat, names
 
 HOURS = 24
 GCAT_STALE_H = 36      # GCAT usually publishes daily; past this the lead says how old its copy is
 BREAKUP_DAYS = 7       # GCAT dates breakups late, so a week, said as such
+LATE_H = 72            # a change first listed this long after its last set says so (orbit-2.86)
 SHOW = 3               # names per line before "and N more"
 MAX_LINES = 7
 
@@ -139,17 +140,51 @@ def _who(e: dict) -> list:
 
 
 def _new_changes(snap: dict, archive_doc: dict | None, now: datetime) -> list[dict]:
-    """Listed changes first listed since the start of yesterday (UTC), by the archive's days."""
+    """Changes first listed in the last 24 hours, by the archive (orbit-2.86). A listing's time is the archive's
+    `listed_at`; a day kept before that field counts at its last run. A change the archive already lists under
+    another start (the same object and main direction, spans that overlap) is not new: its dates moved, not the
+    satellite."""
     m = snap.get("maneuvers") or {}
     if not m.get("read_at"):
         return []
-    first: dict[str, str] = {}
-    for day in sorted(((archive_doc or {}).get("days") or {})):
-        for k in (((archive_doc["days"][day].get("maneuver") or {}).get("listed")) or {}):
-            first.setdefault(k, day)
-    since = (now - timedelta(hours=HOURS)).date().isoformat()
-    return [e for e in m.get("events") or []
-            if first.get(f"{e.get('norad')}:{(e.get('from') or '')[:10]}", now.date().isoformat()) >= since]
+    seen: dict[str, list[tuple]] = {}
+    for day, rec in ((archive_doc or {}).get("days") or {}).items():
+        for k, x in (((rec.get("maneuver") or {}).get("listed")) or {}).items():
+            norad, _, start = k.partition(":")
+            seen.setdefault(norad, []).append((x.get("listed_at") or rec.get("last_run") or f"{day}T23:59:59Z", start, x))
+    since = _iso(now - timedelta(hours=HOURS))
+
+    def first(e):
+        lo, hi = e.get("from") or "", e.get("to") or ""
+        return min((at for at, start, x in seen.get(str(e.get("norad")), [])
+                    if start == lo[:10] or (x.get("from") and x["from"] < hi and lo < (x.get("to") or "")
+                                            and x.get("dominant") == e.get("dominant"))), default=_iso(now))
+    return [e for e in m.get("events") or [] if first(e) >= since]
+
+
+def _newest(snap: dict) -> dict:
+    """Each object's newest listed change: {norad: change}."""
+    out: dict = {}
+    for e in (snap.get("maneuvers") or {}).get("events") or []:
+        if e.get("norad") not in out or (e.get("to") or "") > (out[e["norad"]].get("to") or ""):
+            out[e.get("norad")] = e
+    return out
+
+
+def _late(e: dict, now: datetime) -> list:
+    """Says so when a change reached the list long after its last set, so it never reads as today's."""
+    t = _dt(e.get("to"))
+    return ["first listed in the last 24 hours, measured to ", {"d": e["to"][:10]}, ": "] \
+        if t and now - t > timedelta(hours=LATE_H) else []
+
+
+def _since(e: dict, newest: dict, shown: list) -> list:
+    """The object's newest listed change, when `e` is an older one and the newest has no line of its own."""
+    n = newest.get(e.get("norad"))
+    if n is None or n is e or any(n is x for x in shown):
+        return []
+    return [" (its newest listed change: it "] + (list(n["what"]) if n.get("what") else
+                                             [f"changed its orbit by {_dv(n.get('dv_ms'))} m/s by ", {"t": n.get("to")}]) + [")"]
 
 
 def _gap(e: dict) -> list:
@@ -167,14 +202,13 @@ def notable_changes(snap: dict, archive_doc: dict | None, now: datetime) -> list
     lead (23 Nov 2026). What moved and how, from which sets; never why."""
     m = snap.get("maneuvers") or {}
     new = {id(e) for e in _new_changes(snap, archive_doc, now)}
-    out = []
-    for e in m.get("events") or []:
-        t = _dt(e.get("to"))
-        if not e.get("notable") or not (id(e) in new or (t and t >= now - timedelta(hours=HOURS))):
-            continue
-        parts = ["Notable: "] + _who(e) + [" (", {"cc": e.get("cc") or e.get("country")},
+    newest, out = _newest(snap), []
+    rows = [e for e in m.get("events") or [] if e.get("notable") and
+            (id(e) in new or ((t := _dt(e.get("to"))) and t >= now - timedelta(hours=HOURS)))]
+    for e in sorted(rows, key=lambda e: e.get("to") or "", reverse=True):
+        parts = ["Notable: "] + _late(e, now) + _who(e) + [" (", {"cc": e.get("cc") or e.get("country")},
                                           f"; listed role on Orbit's GEO page: {e['notable']['role']}) "]
-        parts += list(e.get("what") or []) + [f"; {_dv(e.get('dv_ms'))} m/s"] + _gap(e) + ["."]
+        parts += list(e.get("what") or []) + [f"; {_dv(e.get('dv_ms'))} m/s"] + _gap(e) + _since(e, newest, rows) + ["."]
         out.append({"kind": "notable", "href": "#maneuvers", "source": SOURCES["maneuver"], "parts": parts})
     return out
 
@@ -184,13 +218,15 @@ def orbit_changes(snap: dict, archive_doc: dict | None, now: datetime) -> dict |
     if not new:
         return None
     new.sort(key=lambda e: -(e.get("dv_ms") or 0))
+    newest = _newest(snap)
     parts = ["Orbit lists " + _plural(len(new), "new orbit change") + " among the satellites it watches"]
 
     def render(e):
-        out = _who(e) + [" (", {"cc": e.get("cc") or e.get("country")}, f", {e.get('regime')})"]
+        out = _late(e, now) + _who(e) + [" (", {"cc": e.get("cc") or e.get("country")}, f", {e.get('regime')})"]
         if e.get("what"):  # a geostationary change: where it was and how it drifts now (orbit-2.26)
             out += [" "] + list(e["what"])
-        return out + [f", {_dv(e.get('dv_ms'))} m/s between ", {"t": e.get("from")}, " and ", {"t": e.get("to")}]
+        return out + [f", {_dv(e.get('dv_ms'))} m/s between ", {"t": e.get("from")}, " and ", {"t": e.get("to")}] \
+            + _since(e, newest, new)
     _names(parts, new, render)
     return {"kind": "orbit_change", "href": "#maneuvers", "source": SOURCES["maneuver"], "parts": parts}
 
@@ -224,7 +260,7 @@ def catalog(snap: dict, now: datetime) -> dict | None:
 
 
 def breakups(snap: dict, now: datetime) -> dict | None:
-    since = (now - timedelta(days=BREAKUP_DAYS)).date().isoformat()
+    since = gcat.first_day(now.date(), BREAKUP_DAYS).isoformat()
     rows = [b for b in snap.get("breakups") or [] if (b.get("date") or b.get("breakup_date") or "") >= since]
     if not rows:
         return None
@@ -234,18 +270,36 @@ def breakups(snap: dict, now: datetime) -> dict | None:
 
 
 def launches(snap: dict, now: datetime) -> dict | None:
+    """The orbital launches of the last 24 hours, by what GCAT has cataloged from each (orbit-2.74): payloads and
+    their owners. The launch itself (time, pad, vehicle) is Launch's; the line names it only to say where from."""
     rows = [x for x in snap.get("launches") or [] if x.get("kind") == "orbital"
             and (t := _dt(x.get("time"))) and t >= now - timedelta(hours=HOURS)]
     if not rows:
         return None
-    parts = ["Launched in the last 24 hours"]
-    _names(parts, rows, lambda x: [f"{x.get('vehicle')} ({x.get('mission') or x.get('flight') or x.get('launch_tag')}) from "
-                                   f"{(x.get('site') or {}).get('name') or x.get('site_code')} at ", {"t": x["time"]},
-                                   f", {x.get('outcome') or 'outcome not yet given'}"])
+    parts = ["Put in orbit in the last 24 hours, as GCAT catalogs it"]
+
+    def render(x):
+        label = x.get("mission") or x.get("flight") or x.get("launch_tag")
+        out = [f"{label} ({x.get('launch_tag')})" if x.get("launch_tag") and x.get("launch_tag") != label else str(label)]
+        pls, n = x.get("payloads") or [], x.get("payloads_cataloged") or 0
+        if not n:
+            outcome = x.get("outcome")
+            note = f" (outcome per GCAT: {outcome})" if outcome not in (None, "", "success") else ""
+            return out + [f": no payloads in GCAT yet{note}"]
+        out.append(f": {_plural(n, 'payload')} for ")
+        owners = list(dict.fromkeys((p.get("country") or "", p.get("state") or "") for p in pls))
+        for i, (cc, st) in enumerate(owners[:3]):
+            out += ([", "] if i else []) + [{"cc": cc} if cc else st]
+        if len(owners) > 3:
+            out.append(f" and {len(owners) - 3} more owners")
+        return out
+    _names(parts, rows, render)
     return {"kind": "launch", "href": "#launches", "source": SOURCES["gcat"], "parts": parts}
 
 
 def baseline(snap: dict) -> dict | None:
+    """Launches or reentries in the newest 30-day window outside every prior window. A reentry count under them
+    reads 'filling' in gcat.baseline (GCAT dates reentries late, orbit-2.61) and is not a line."""
     b = snap.get("baseline") or {}
     out = []
     for key, noun in (("reentries_all", "reentries"), ("launches_all", "orbital launches")):
@@ -257,8 +311,10 @@ def baseline(snap: dict) -> dict | None:
                        f"({r['prior_min']}-{r['prior_max']}, median {r['prior_median']:g})")
     if not out:
         return None
+    end = (b.get("recent") or [None, None])[1]
+    head = ["The 30 days to ", {"d": end}, ": "] if end else ["The last 30 days: "]
     return {"kind": "baseline", "href": "#baseline", "source": SOURCES["baseline"],
-            "parts": ["The last 30 days: " + "; ".join(out) + "."]}
+            "parts": head + ["; ".join(out) + "."]}
 
 
 def gaps(snap: dict) -> dict | None:
@@ -286,6 +342,15 @@ GEO_STALE_H = 36       # Orbit's GEO files are read twice a day; past this the l
 GEO_PENDING = {"kind": "gap", "geo": True, "href": GEO_HREF, "source": "Orbit's run record",
                "parts": ["Listed GEO satellites' public element sets were not checked on this run "
                          "(the GEO page's data was not built)."]}
+
+
+# The GEO files carry CelesTrak's owner codes; the three that need words get them (orbit-2.65).
+OWNER_WORDS = {"US": "United States", "PRC": "China", "CIS": "CIS (Russia and the former Soviet states)"}
+
+
+def _owner(code) -> list:
+    """', owner <name>' for a lead line, from CelesTrak's owner code; nothing when the file has no owner."""
+    return [", owner " + OWNER_WORDS.get(code, code)] if code else []
 
 
 def _lon(x: float) -> str:
@@ -340,8 +405,10 @@ def geo_line(block: dict | None, at: str) -> dict:
         return None
     parts = []
     if quiet:
-        parts.append("Listed GEO satellites now 7 days without a public element set:")
-        parts += _list(quiet, lambda o: [_obj(o["name"], o["norad"]), " (newest set ", {"t": o["newest"]["t"]}, ")"])
+        parts.append("No public orbit update for a week (7 days without a new public element set) for these listed "
+                     "GEO satellites:")
+        parts += _list(quiet, lambda o: [_obj(o["name"], o["norad"])] + _owner(o.get("owner")) +
+                       [", newest set ", {"t": o["newest"]["t"]}])
         parts.append(".")
     if back:
         parts.append((" A public set again" if quiet else "Listed GEO satellites with a public element set again")

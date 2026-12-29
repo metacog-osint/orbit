@@ -24,7 +24,8 @@
       "id": "OR-PIR-2",
       "type": "pir",
       "parent": "OR-REQ-1",
-      "question": "Which orbital launches has GCAT recorded in the last 7 days, from which sites, with which payloads and owner states?",
+      "question": "What has GCAT cataloged from the orbital launches of the last 7 days: which payloads, for which owner states, in which orbits?",
+      "note": "From orbit-2.74 (10 Dec 2026) the launch itself (time, pad, vehicle, closures) is answered by Launch (launch:flown:* items); Orbit answers what each launch put in orbit.",
       "series": [
         "gcat_launch",
         "gcat_satcat"
@@ -89,6 +90,49 @@
       "series": [
         "gcat_satcat"
       ]
+    },
+    {
+      "id": "OR-EEI-6",
+      "type": "eei",
+      "parent": "OR-PIR-2",
+      "question": "Which objects do USSPACECOM's newest TIP messages predict to reenter, when, and within what window?",
+      "series": [
+        "spacetrack_tip"
+      ],
+      "note": "Live from orbit-2.85 (17 Dec 2026): one off-map feed item per object with an open window (method.md, Reentry predictions in the feed). USSPACECOM's predictions, quoted; Orbit adds no probability."
+    },
+    {
+      "id": "OR-EEI-7",
+      "type": "eei",
+      "parent": "OR-PIR-2",
+      "question": "For each large communications constellation, how many satellites does GCAT read as in operational orbit, raising, drifting, off station, lowering to reentry, failed or in a graveyard orbit, and how did that change over 1, 7 and 30 days?",
+      "series": [
+        "gcat_satcat"
+      ],
+      "note": "Live from orbit-2.92 (24 Dec 2026): one off-map feed item, orbit:constellations:communications (method.md, Constellation counts). GCAT's reading of orbits, not operators' statements of service."
+    },
+    {
+      "id": "OR-PIR-4",
+      "type": "pir",
+      "parent": "OR-REQ-1",
+      "question": "When did a public catalogue (USGS LandsatLook, Copernicus Data Space) last list a Landsat 8 or 9, Sentinel-2 or Sentinel-1 scene over each reviewed place, and on which of the next 16 days does USGS's nominal calendar put Landsat over it?",
+      "series": [
+        "usgs_landsatlook_stac",
+        "cdse_stac",
+        "usgs_landsat_calendar"
+      ],
+      "note": "Live from orbit-2.58 (3 Dec 2026): one off-map feed item per place of the imaging lane (method.md, Imaging)."
+    },
+    {
+      "id": "OR-PIR-5",
+      "type": "pir",
+      "parent": "OR-REQ-1",
+      "question": "Which GPS, GLONASS, Galileo, BeiDou, QZSS and NavIC satellites were broadcasting each day, which did their operators flag unhealthy and for how long, and what changed from the day before?",
+      "series": [
+        "igs_broadcast_navigation",
+        "igs_satellite_metadata"
+      ],
+      "note": "Live from orbit-2.96 (24 Dec 2026): one off-map feed item per change, orbit:navhealth:* (method.md, Navigation satellite health). The operators' own flags, not a measurement of interference."
     }
   ]
 }

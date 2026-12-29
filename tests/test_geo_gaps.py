@@ -76,8 +76,9 @@ class October22(unittest.TestCase):
         line = lead.geo_line(self.b, "2026-10-22T23:00:00Z")
         self.assertEqual(line["kind"], "geo_sets")
         t = text(line)
-        self.assertIn("Listed GEO satellites now 7 days without a public element set: LUCH (OLYMP) 2 (newest set [2026-10-15T15:56:16Z]); "
-                      "SJ-25 (newest set [2026-10-15T18:06:06Z]).", t)
+        self.assertIn("No public orbit update for a week (7 days without a new public element set) for these listed GEO "
+                      "satellites: LUCH (OLYMP) 2, owner CIS (Russia and the former Soviet states), newest set "
+                      "[2026-10-15T15:56:16Z]; SJ-25, owner China, newest set [2026-10-15T18:06:06Z].", t)
         self.assertNotIn("USA 270", t)                     # its 7 days passed on 19 Oct, not in these 24 hours
         self.assertIn("No public set is not the same as no movement.", t)
         self.assertNotIn("public set again", t)
@@ -128,7 +129,7 @@ class November21(unittest.TestCase):
         b = block("2026-11-22", utc(2026, 11, 22, 23, 0))
         self.assertEqual(D["days"]["2026-11-22"]["quiet"], [51280, 51281])
         t = text(lead.geo_line(b, "2026-11-22T23:00:00Z"))
-        self.assertIn("now 7 days without a public element set: USA 324 (newest set [2026-11-15T09:27:18Z]); USA 325", t)
+        self.assertIn("satellites: USA 324, owner United States, newest set [2026-11-15T09:27:18Z]; USA 325", t)
         self.assertNotIn("public set again", t)
 
 

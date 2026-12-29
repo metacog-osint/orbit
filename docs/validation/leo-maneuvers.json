@@ -1,0 +1,804 @@
+{
+ "schema": "orbit-leo-score/1",
+ "until": "2026-12-28",
+ "rule": {
+  "min_sets": 11,
+  "near_days": 3,
+  "tolerance_h": 12,
+  "rate_from": 10,
+  "z": 8.0,
+  "floor_ms": 0.05,
+  "leo_off_track_ms": {
+   "cross-track": 1.0,
+   "eccentricity": 1.0
+  }
+ },
+ "attribution": "Manoeuvre records: International DORIS Service (IDS). Willis et al. 2015, The International DORIS Service (IDS), recent developments in preparation for ITRF2013, DOI 10.1007/1345_2015_164",
+ "satellites": [
+  {
+   "norad": 36508,
+   "name": "CryoSat-2",
+   "sets": 39,
+   "from": "2026-11-20T14:22:27Z",
+   "to": "2026-12-27T14:36:46Z",
+   "days": 37.0,
+   "longest_gap_h": 29.8,
+   "noise_ms": {
+    "in-track": 0.0002,
+    "cross-track": 0.0064,
+    "eccentricity": 0.0026
+   },
+   "manoeuvres": 2,
+   "listed": 0,
+   "under_floor_off_track": 0,
+   "newest_record": "2026-12-17T19:23:00Z",
+   "marked_pairs": 2,
+   "marked_pairs_unmatched": 0
+  },
+  {
+   "norad": 39086,
+   "name": "SARAL",
+   "sets": 39,
+   "from": "2026-11-20T14:18:42Z",
+   "to": "2026-12-27T14:30:57Z",
+   "days": 37.0,
+   "longest_gap_h": 31.8,
+   "noise_ms": {
+    "in-track": 0.0001,
+    "cross-track": 0.0046,
+    "eccentricity": 0.0036
+   },
+   "manoeuvres": 0,
+   "listed": 0,
+   "under_floor_off_track": 0,
+   "newest_record": "2026-07-02T12:03:10Z",
+   "marked_pairs": 0,
+   "marked_pairs_unmatched": 0
+  },
+  {
+   "norad": 41240,
+   "name": "Jason-3",
+   "sets": 39,
+   "from": "2026-11-20T14:02:45Z",
+   "to": "2026-12-27T15:12:41Z",
+   "days": 37.0,
+   "longest_gap_h": 31.7,
+   "noise_ms": {
+    "in-track": 0.0002,
+    "cross-track": 0.0079,
+    "eccentricity": 0.0019
+   },
+   "manoeuvres": 11,
+   "listed": 0,
+   "under_floor_off_track": 2,
+   "newest_record": "2026-12-20T23:18:38Z",
+   "marked_pairs": 14,
+   "marked_pairs_unmatched": 2
+  },
+  {
+   "norad": 41335,
+   "name": "Sentinel-3A",
+   "sets": 39,
+   "from": "2026-11-20T14:32:51Z",
+   "to": "2026-12-27T15:14:00Z",
+   "days": 37.0,
+   "longest_gap_h": 32.0,
+   "noise_ms": {
+    "in-track": 0.0001,
+    "cross-track": 0.0056,
+    "eccentricity": 0.002
+   },
+   "manoeuvres": 2,
+   "listed": 0,
+   "under_floor_off_track": 0,
+   "newest_record": "2026-12-16T08:30:01Z",
+   "marked_pairs": 2,
+   "marked_pairs_unmatched": 0
+  },
+  {
+   "norad": 43437,
+   "name": "Sentinel-3B",
+   "sets": 38,
+   "from": "2026-11-20T10:32:11Z",
+   "to": "2026-12-27T11:13:22Z",
+   "days": 37.0,
+   "longest_gap_h": 47.1,
+   "noise_ms": {
+    "in-track": 0.0001,
+    "cross-track": 0.0059,
+    "eccentricity": 0.0038
+   },
+   "manoeuvres": 1,
+   "listed": 0,
+   "under_floor_off_track": 1,
+   "newest_record": "2026-12-16T07:50:06Z",
+   "marked_pairs": 1,
+   "marked_pairs_unmatched": 0
+  },
+  {
+   "norad": 46469,
+   "name": "HY-2C",
+   "sets": 39,
+   "from": "2026-11-20T14:40:46Z",
+   "to": "2026-12-27T15:02:17Z",
+   "days": 37.0,
+   "longest_gap_h": 29.5,
+   "noise_ms": {
+    "in-track": 0.0007,
+    "cross-track": 0.0219,
+    "eccentricity": 0.0043
+   },
+   "manoeuvres": 0,
+   "listed": 0,
+   "under_floor_off_track": 0,
+   "newest_record": "2026-11-17T04:00:01Z",
+   "marked_pairs": 0,
+   "marked_pairs_unmatched": 0
+  },
+  {
+   "norad": 46984,
+   "name": "Sentinel-6A",
+   "sets": 32,
+   "from": "2026-11-20T07:34:12Z",
+   "to": "2026-12-27T13:22:59Z",
+   "days": 37.2,
+   "longest_gap_h": 82.4,
+   "noise_ms": {
+    "in-track": 0.0001,
+    "cross-track": 0.0217,
+    "eccentricity": 0.0021
+   },
+   "manoeuvres": 1,
+   "listed": 0,
+   "under_floor_off_track": 0,
+   "newest_record": "2026-12-03T08:22:06Z",
+   "marked_pairs": 1,
+   "marked_pairs_unmatched": 1
+  },
+  {
+   "norad": 48621,
+   "name": "HY-2D",
+   "sets": 39,
+   "from": "2026-11-20T14:15:07Z",
+   "to": "2026-12-27T14:36:38Z",
+   "days": 37.0,
+   "longest_gap_h": 43.4,
+   "noise_ms": {
+    "in-track": 0.0008,
+    "cross-track": 0.0178,
+    "eccentricity": 0.0028
+   },
+   "manoeuvres": 0,
+   "listed": 0,
+   "under_floor_off_track": 0,
+   "newest_record": "2026-11-12T11:00:02Z",
+   "marked_pairs": 0,
+   "marked_pairs_unmatched": 0
+  },
+  {
+   "norad": 54754,
+   "name": "SWOT",
+   "sets": 39,
+   "from": "2026-11-20T14:46:56Z",
+   "to": "2026-12-27T15:06:06Z",
+   "days": 37.0,
+   "longest_gap_h": 36.0,
+   "noise_ms": {
+    "in-track": 0.0001,
+    "cross-track": 0.0085,
+    "eccentricity": 0.0014
+   },
+   "manoeuvres": 1,
+   "listed": 0,
+   "under_floor_off_track": 0,
+   "newest_record": "2026-12-10T17:27:03Z",
+   "marked_pairs": 1,
+   "marked_pairs_unmatched": 0
+  },
+  {
+   "norad": 66514,
+   "name": "Sentinel-6B",
+   "sets": 36,
+   "from": "2026-11-20T07:34:43Z",
+   "to": "2026-12-27T13:23:29Z",
+   "days": 37.2,
+   "longest_gap_h": 52.5,
+   "noise_ms": {
+    "in-track": 0.0001,
+    "cross-track": 0.0149,
+    "eccentricity": 0.0029
+   },
+   "manoeuvres": 1,
+   "listed": 0,
+   "under_floor_off_track": 0,
+   "newest_record": "2026-12-10T07:57:46Z",
+   "marked_pairs": 1,
+   "marked_pairs_unmatched": 1
+  },
+  {
+   "norad": 100690,
+   "name": "Sentinel-3C",
+   "sets": 38,
+   "from": "2026-11-20T10:31:41Z",
+   "to": "2026-12-27T11:12:51Z",
+   "days": 37.0,
+   "longest_gap_h": 47.1,
+   "noise_ms": {
+    "in-track": 0.0001,
+    "cross-track": 0.004,
+    "eccentricity": 0.0024
+   },
+   "manoeuvres": 1,
+   "listed": 0,
+   "under_floor_off_track": 0,
+   "newest_record": "2026-12-08T11:05:34Z",
+   "marked_pairs": 1,
+   "marked_pairs_unmatched": 0
+  }
+ ],
+ "satellite_days": 407,
+ "manoeuvres": 20,
+ "all": {
+  "testable": 20,
+  "found": 0,
+  "visible": 17,
+  "found_share": 0.0,
+  "visible_share": 0.85
+ },
+ "by_size": [
+  {
+   "size": "under 5 mm/s",
+   "testable": 14,
+   "found": 0,
+   "visible": 11,
+   "found_share": 0.0,
+   "visible_share": 0.79
+  },
+  {
+   "size": "5 to 10 mm/s",
+   "testable": 2,
+   "found": 0,
+   "visible": 2
+  },
+  {
+   "size": "10 to 20 mm/s",
+   "testable": 4,
+   "found": 0,
+   "visible": 4
+  },
+  {
+   "size": "20 to 50 mm/s",
+   "testable": 0,
+   "found": 0,
+   "visible": 0
+  },
+  {
+   "size": "50 mm/s to 1 m/s",
+   "testable": 0,
+   "found": 0,
+   "visible": 0
+  },
+  {
+   "size": "1 m/s or more",
+   "testable": 0,
+   "found": 0,
+   "visible": 0
+  }
+ ],
+ "unmatched": [],
+ "unmatched_per_100_days": 0.0,
+ "marked_pairs_unmatched": 4,
+ "marked_pairs_unmatched_per_100_days": 1.0,
+ "rows": [
+  {
+   "norad": 41240,
+   "name": "Jason-3",
+   "from": "2026-11-24T20:30:13Z",
+   "to": "2026-11-24T23:26:03Z",
+   "burns": 2,
+   "total_ms": 3.3603,
+   "net_ms": 0.0016,
+   "net_along_ms": 0.0,
+   "net_cross_ms": 0.0016,
+   "size": "under 5 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-11-24T18:42:22Z",
+     "to": "2026-11-25T18:56:21Z",
+     "term": "in-track",
+     "z": 29.2,
+     "ms": 0.0045
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.65
+  },
+  {
+   "norad": 41240,
+   "name": "Jason-3",
+   "from": "2026-11-26T20:01:57Z",
+   "to": "2026-11-26T22:58:23Z",
+   "burns": 2,
+   "total_ms": 3.3603,
+   "net_ms": 0.0012,
+   "net_along_ms": 0.0,
+   "net_cross_ms": 0.0012,
+   "size": "under 5 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-11-26T15:26:38Z",
+     "to": "2026-11-27T19:24:19Z",
+     "term": "in-track",
+     "z": 32.4,
+     "ms": 0.005
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.65
+  },
+  {
+   "norad": 41240,
+   "name": "Jason-3",
+   "from": "2026-12-01T20:15:50Z",
+   "to": "2026-12-01T23:12:28Z",
+   "burns": 2,
+   "total_ms": 3.3605,
+   "net_ms": 0.0016,
+   "net_along_ms": 0.0,
+   "net_cross_ms": 0.0016,
+   "size": "under 5 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": false,
+   "pairs": [],
+   "chance_found": 0.0,
+   "chance_visible": 0.65
+  },
+  {
+   "norad": 41335,
+   "name": "Sentinel-3A",
+   "from": "2026-12-03T07:19:52Z",
+   "to": "2026-12-03T07:20:07Z",
+   "burns": 1,
+   "total_ms": 0.0101,
+   "net_ms": 0.0101,
+   "net_along_ms": 0.0101,
+   "net_cross_ms": 0.0005,
+   "size": "10 to 20 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-03T10:33:27Z",
+     "to": "2026-12-04T18:32:13Z",
+     "term": "in-track",
+     "z": 114.7,
+     "ms": 0.01
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.118
+  },
+  {
+   "norad": 46984,
+   "name": "Sentinel-6A",
+   "from": "2026-12-03T08:22:05Z",
+   "to": "2026-12-03T08:22:06Z",
+   "burns": 1,
+   "total_ms": 0.0035,
+   "net_ms": 0.0035,
+   "net_along_ms": 0.0035,
+   "net_cross_ms": 0.0,
+   "size": "under 5 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": false,
+   "pairs": [],
+   "chance_found": 0.0,
+   "chance_visible": 0.058
+  },
+  {
+   "norad": 36508,
+   "name": "CryoSat-2",
+   "from": "2026-12-03T14:50:28Z",
+   "to": "2026-12-03T14:52:03Z",
+   "burns": 1,
+   "total_ms": 0.0108,
+   "net_ms": 0.0108,
+   "net_along_ms": 0.0108,
+   "net_cross_ms": 0.0001,
+   "size": "10 to 20 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-03T13:20:23Z",
+     "to": "2026-12-04T19:06:47Z",
+     "term": "in-track",
+     "z": 61.8,
+     "ms": 0.0103
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.115
+  },
+  {
+   "norad": 41240,
+   "name": "Jason-3",
+   "from": "2026-12-03T19:47:51Z",
+   "to": "2026-12-03T22:44:32Z",
+   "burns": 2,
+   "total_ms": 3.3601,
+   "net_ms": 0.0015,
+   "net_along_ms": 0.0,
+   "net_cross_ms": 0.0015,
+   "size": "under 5 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-02T11:15:00Z",
+     "to": "2026-12-03T13:20:49Z",
+     "term": "in-track",
+     "z": 21.3,
+     "ms": 0.0033
+    },
+    {
+     "from": "2026-12-03T13:20:49Z",
+     "to": "2026-12-04T19:10:20Z",
+     "term": "in-track",
+     "z": 39.5,
+     "ms": 0.0061
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.65
+  },
+  {
+   "norad": 41240,
+   "name": "Jason-3",
+   "from": "2026-12-06T19:33:45Z",
+   "to": "2026-12-06T22:30:41Z",
+   "burns": 2,
+   "total_ms": 3.3604,
+   "net_ms": 0.0016,
+   "net_along_ms": 0.0,
+   "net_cross_ms": 0.0016,
+   "size": "under 5 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-06T17:46:27Z",
+     "to": "2026-12-07T14:16:45Z",
+     "term": "in-track",
+     "z": 22.9,
+     "ms": 0.0036
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.65
+  },
+  {
+   "norad": 100690,
+   "name": "Sentinel-3C",
+   "from": "2026-12-08T11:05:20Z",
+   "to": "2026-12-08T11:05:34Z",
+   "burns": 1,
+   "total_ms": 0.0105,
+   "net_ms": 0.0105,
+   "net_along_ms": 0.0105,
+   "net_cross_ms": 0.0,
+   "size": "10 to 20 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-08T14:27:19Z",
+     "to": "2026-12-09T10:39:10Z",
+     "term": "in-track",
+     "z": 116.1,
+     "ms": 0.0107
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.05
+  },
+  {
+   "norad": 41240,
+   "name": "Jason-3",
+   "from": "2026-12-08T20:01:29Z",
+   "to": "2026-12-08T22:58:53Z",
+   "burns": 2,
+   "total_ms": 3.3604,
+   "net_ms": 0.0017,
+   "net_along_ms": 0.0,
+   "net_cross_ms": 0.0017,
+   "size": "under 5 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-08T20:06:16Z",
+     "to": "2026-12-09T14:44:43Z",
+     "term": "in-track",
+     "z": 23.1,
+     "ms": 0.0036
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.65
+  },
+  {
+   "norad": 66514,
+   "name": "Sentinel-6B",
+   "from": "2026-12-10T07:57:45Z",
+   "to": "2026-12-10T07:57:46Z",
+   "burns": 1,
+   "total_ms": 0.0038,
+   "net_ms": 0.0038,
+   "net_along_ms": 0.0038,
+   "net_cross_ms": 0.0,
+   "size": "under 5 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": false,
+   "pairs": [],
+   "chance_found": 0.0,
+   "chance_visible": 0.056
+  },
+  {
+   "norad": 54754,
+   "name": "SWOT",
+   "from": "2026-12-10T17:27:02Z",
+   "to": "2026-12-10T17:27:03Z",
+   "burns": 1,
+   "total_ms": 0.0069,
+   "net_ms": 0.0069,
+   "net_along_ms": 0.0069,
+   "net_cross_ms": 0.0001,
+   "size": "5 to 10 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-10T13:14:23Z",
+     "to": "2026-12-11T20:06:29Z",
+     "term": "in-track",
+     "z": 131.6,
+     "ms": 0.0073
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.062
+  },
+  {
+   "norad": 41240,
+   "name": "Jason-3",
+   "from": "2026-12-10T20:29:19Z",
+   "to": "2026-12-10T23:26:59Z",
+   "burns": 2,
+   "total_ms": 3.3206,
+   "net_ms": 0.0017,
+   "net_along_ms": 0.0,
+   "net_cross_ms": 0.0017,
+   "size": "under 5 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-09T14:44:43Z",
+     "to": "2026-12-10T14:58:42Z",
+     "term": "in-track",
+     "z": 9.2,
+     "ms": 0.0015
+    },
+    {
+     "from": "2026-12-10T14:58:42Z",
+     "to": "2026-12-11T18:56:22Z",
+     "term": "in-track",
+     "z": 19.4,
+     "ms": 0.003
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.65
+  },
+  {
+   "norad": 41240,
+   "name": "Jason-3",
+   "from": "2026-12-13T20:15:20Z",
+   "to": "2026-12-13T23:13:01Z",
+   "burns": 2,
+   "total_ms": 3.2403,
+   "net_ms": 0.0016,
+   "net_along_ms": 0.0,
+   "net_cross_ms": 0.0016,
+   "size": "under 5 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-13T19:24:20Z",
+     "to": "2026-12-14T19:38:19Z",
+     "term": "in-track",
+     "z": 22.5,
+     "ms": 0.0035
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.65
+  },
+  {
+   "norad": 41240,
+   "name": "Jason-3",
+   "from": "2026-12-15T19:47:22Z",
+   "to": "2026-12-15T22:45:03Z",
+   "burns": 2,
+   "total_ms": 3.1605,
+   "net_ms": 0.0016,
+   "net_along_ms": 0.0,
+   "net_cross_ms": 0.0016,
+   "size": "under 5 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-15T19:52:18Z",
+     "to": "2026-12-16T20:06:16Z",
+     "term": "in-track",
+     "z": 13.6,
+     "ms": 0.0022
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.65
+  },
+  {
+   "norad": 43437,
+   "name": "Sentinel-3B",
+   "from": "2026-12-16T07:49:53Z",
+   "to": "2026-12-16T07:50:06Z",
+   "burns": 1,
+   "total_ms": 0.0067,
+   "net_ms": 0.0067,
+   "net_along_ms": 0.0067,
+   "net_cross_ms": 0.0001,
+   "size": "5 to 10 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-16T04:14:27Z",
+     "to": "2026-12-17T18:57:09Z",
+     "term": "in-track",
+     "z": 83.4,
+     "ms": 0.0068
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.071
+  },
+  {
+   "norad": 41335,
+   "name": "Sentinel-3A",
+   "from": "2026-12-16T08:29:58Z",
+   "to": "2026-12-16T08:30:01Z",
+   "burns": 1,
+   "total_ms": 0.0042,
+   "net_ms": 0.0042,
+   "net_along_ms": 0.0042,
+   "net_cross_ms": 0.0001,
+   "size": "under 5 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-15T18:47:11Z",
+     "to": "2026-12-16T20:01:59Z",
+     "term": "in-track",
+     "z": 50.4,
+     "ms": 0.0044
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.118
+  },
+  {
+   "norad": 36508,
+   "name": "CryoSat-2",
+   "from": "2026-12-17T19:21:00Z",
+   "to": "2026-12-17T19:23:00Z",
+   "burns": 1,
+   "total_ms": 0.0139,
+   "net_ms": 0.0139,
+   "net_along_ms": 0.0139,
+   "net_cross_ms": 0.0001,
+   "size": "10 to 20 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-17T19:44:00Z",
+     "to": "2026-12-18T20:32:40Z",
+     "term": "in-track",
+     "z": 84.1,
+     "ms": 0.014
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.115
+  },
+  {
+   "norad": 41240,
+   "name": "Jason-3",
+   "from": "2026-12-17T20:17:03Z",
+   "to": "2026-12-17T23:11:15Z",
+   "burns": 2,
+   "total_ms": 2.0003,
+   "net_ms": 0.001,
+   "net_along_ms": 0.0,
+   "net_cross_ms": 0.001,
+   "size": "under 5 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-17T18:28:25Z",
+     "to": "2026-12-18T18:42:23Z",
+     "term": "in-track",
+     "z": 29.7,
+     "ms": 0.0046
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.65
+  },
+  {
+   "norad": 41240,
+   "name": "Jason-3",
+   "from": "2026-12-20T23:18:35Z",
+   "to": "2026-12-20T23:18:38Z",
+   "burns": 1,
+   "total_ms": 0.0037,
+   "net_ms": 0.0037,
+   "net_along_ms": 0.0037,
+   "net_cross_ms": 0.0,
+   "size": "under 5 mm/s",
+   "testable": true,
+   "found": false,
+   "visible": true,
+   "pairs": [
+    {
+     "from": "2026-12-20T19:10:21Z",
+     "to": "2026-12-21T13:48:48Z",
+     "term": "cross-track",
+     "z": 17.3,
+     "ms": 0.1506
+    }
+   ],
+   "chance_found": 0.0,
+   "chance_visible": 0.65
+  }
+ ]
+}

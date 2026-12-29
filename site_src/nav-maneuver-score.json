@@ -1,0 +1,928 @@
+{
+ "schema": "orbit-nav-score/1",
+ "until": "2026-12-28",
+ "list_last_modified": "Sun, 27 Dec 2026 10:34:23 GMT",
+ "note": "Orbit's change detector, run on public element sets of navigation satellites and compared with the manoeuvres CODE lists for them. A manoeuvre is testable when enough element sets lie around it. It is found when a listed change comes within 12 hours of it.",
+ "limits": [
+  "No rate is given for a kind of orbit until 10 manoeuvres can be tested in it.",
+  "An unmatched change may still be a real manoeuvre. CODE does not say its list is complete.",
+  "The list has no manoeuvre by a Galileo or a geostationary satellite, so the test says nothing about finding theirs.",
+  "A manoeuvre with fewer than two element sets in the five days after it is not tested.",
+  "The medium-orbit sets are one reading a day of the public list. A satellite read more often could give another result."
+ ],
+ "attribution": "Manoeuvre times: Center for Orbit Determination in Europe (CODE), Astronomical Institute, University of Bern, yearly satellite problem file. Satellite numbers: International GNSS Service (IGS) and its contributing organizations. Element sets: Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense Squadron, redistributed under USSPACECOM's blanket approval for basic SSA data. Orbit-change analysis: The Intelligence Company, not reviewed or endorsed by USSPACECOM. Not for operational use. Medium-orbit sets, and some of the others, were read through CelesTrak (celestrak.org).",
+ "rule": {
+  "min_sets": 11,
+  "near_days": 5,
+  "tolerance_h": 12,
+  "wide_h": 72,
+  "min_inclination": 10.0,
+  "rate_from": 10,
+  "z": 8.0,
+  "floor_ms": 0.05,
+  "report_ms": {
+   "GEO": 0.25
+  }
+ },
+ "groups": {
+  "medium": {
+   "name": "Medium orbit",
+   "satellites": 121,
+   "systems": {
+    "GPS": 32,
+    "GLONASS": 27,
+    "Galileo": 32,
+    "BeiDou": 30
+   },
+   "first_set": "2026-11-08T03:30:21Z",
+   "sets": 3593,
+   "satellite_days": 4261,
+   "maneuvers": [
+    {
+     "norad": 39741,
+     "system": "GPS",
+     "sets": 38,
+     "prn": "G06",
+     "name": "NAVSTAR 70",
+     "at": "2026-12-03T18:15:39Z",
+     "approximate": false,
+     "testable": true,
+     "found": true,
+     "found_72h": true,
+     "changes": [
+      {
+       "from": "2026-12-03T11:41:53Z",
+       "to": "2026-12-04T11:37:45Z",
+       "dv_ms": 0.241,
+       "dominant": "in-track",
+       "da_km": -2.77,
+       "z": 1512.8
+      }
+     ],
+     "near_share": 0.053
+    }
+   ],
+   "unmatched": [
+    {
+     "norad": 44542,
+     "system": "BeiDou",
+     "sets": 18,
+     "prn": "C40",
+     "name": "BEIDOU 3M23",
+     "noise_ms": {
+      "in-track": 0.0003,
+      "cross-track": 0.0066,
+      "eccentricity": 0.0014
+     },
+     "from": "2026-11-08T03:30:21Z",
+     "to": "2026-11-23T17:14:08Z",
+     "dv_ms": 2.824,
+     "dominant": "in-track",
+     "da_km": -37.54,
+     "z": 9385.2
+    },
+    {
+     "norad": 44543,
+     "system": "BeiDou",
+     "sets": 33,
+     "prn": "C39",
+     "name": "BEIDOU 3M24",
+     "noise_ms": {
+      "in-track": 0.0003,
+      "cross-track": 0.0039,
+      "eccentricity": 0.0034
+     },
+     "from": "2026-11-27T14:34:31Z",
+     "to": "2026-11-30T13:37:31Z",
+     "dv_ms": 0.061,
+     "dominant": "cross-track",
+     "da_km": 0.01,
+     "z": 13.6
+    },
+    {
+     "norad": 44865,
+     "system": "BeiDou",
+     "sets": 30,
+     "prn": "C42",
+     "name": "BEIDOU 3M20",
+     "noise_ms": {
+      "in-track": 0.0003,
+      "cross-track": 0.0064,
+      "eccentricity": 0.0054
+     },
+     "from": "2026-11-28T04:40:44Z",
+     "to": "2026-12-01T09:16:52Z",
+     "dv_ms": 0.08,
+     "dominant": "cross-track",
+     "da_km": -0.01,
+     "z": 8.9
+    },
+    {
+     "norad": 44793,
+     "system": "BeiDou",
+     "sets": 34,
+     "prn": "C31",
+     "name": "BEIDOU 3M21",
+     "noise_ms": {
+      "in-track": 0.0002,
+      "cross-track": 0.0053,
+      "eccentricity": 0.0022
+     },
+     "from": "2026-12-01T01:51:18Z",
+     "to": "2026-12-02T03:37:45Z",
+     "dv_ms": 0.053,
+     "dominant": "eccentricity",
+     "da_km": -0.01,
+     "z": 19.6
+    },
+    {
+     "norad": 43873,
+     "system": "GPS",
+     "sets": 35,
+     "prn": "G04",
+     "name": "NAVSTAR 77",
+     "noise_ms": {
+      "in-track": 0.0002,
+      "cross-track": 0.003,
+      "eccentricity": 0.0014
+     },
+     "from": "2026-12-05T13:04:46Z",
+     "to": "2026-12-08T17:39:59Z",
+     "dv_ms": 0.053,
+     "dominant": "cross-track",
+     "da_km": -0.04,
+     "z": 14.8
+    },
+    {
+     "norad": 41175,
+     "system": "Galileo",
+     "sets": 23,
+     "prn": "E08",
+     "name": "GALILEO 11 (268)",
+     "noise_ms": {
+      "in-track": 0.0003,
+      "cross-track": 0.0082,
+      "eccentricity": 0.0069
+     },
+     "from": "2026-12-09T15:33:28Z",
+     "to": "2026-12-10T19:42:51Z",
+     "dv_ms": 0.09,
+     "dominant": "eccentricity",
+     "da_km": -0.05,
+     "z": 9.5
+    },
+    {
+     "norad": 43002,
+     "system": "BeiDou",
+     "sets": 30,
+     "prn": "C20",
+     "name": "BEIDOU-3 M2",
+     "noise_ms": {
+      "in-track": 0.0002,
+      "cross-track": 0.0052,
+      "eccentricity": 0.0039
+     },
+     "from": "2026-12-10T04:38:49Z",
+     "to": "2026-12-11T06:25:15Z",
+     "dv_ms": 0.062,
+     "dominant": "cross-track",
+     "da_km": 0.0,
+     "z": 9.0
+    },
+    {
+     "norad": 43002,
+     "system": "BeiDou",
+     "sets": 30,
+     "prn": "C20",
+     "name": "BEIDOU-3 M2",
+     "noise_ms": {
+      "in-track": 0.0002,
+      "cross-track": 0.0052,
+      "eccentricity": 0.0039
+     },
+     "from": "2026-12-11T06:25:15Z",
+     "to": "2026-12-12T21:04:55Z",
+     "dv_ms": 0.058,
+     "dominant": "eccentricity",
+     "da_km": -0.01,
+     "z": 11.4
+    },
+    {
+     "norad": 40128,
+     "system": "Galileo",
+     "sets": 23,
+     "prn": "E18",
+     "name": "GALILEO 5 (261)",
+     "noise_ms": {
+      "in-track": 0.0002,
+      "cross-track": 0.0042,
+      "eccentricity": 0.0061
+     },
+     "from": "2026-12-12T06:46:21Z",
+     "to": "2026-12-15T12:23:14Z",
+     "dv_ms": 0.211,
+     "dominant": "cross-track",
+     "da_km": -0.07,
+     "z": 48.2
+    },
+    {
+     "norad": 43056,
+     "system": "Galileo",
+     "sets": 26,
+     "prn": "E25",
+     "name": "GALILEO 20 (2C6)",
+     "noise_ms": {
+      "in-track": 0.0002,
+      "cross-track": 0.0034,
+      "eccentricity": 0.0013
+     },
+     "from": "2026-12-13T05:08:54Z",
+     "to": "2026-12-16T17:36:57Z",
+     "dv_ms": 0.064,
+     "dominant": "cross-track",
+     "da_km": -0.06,
+     "z": 16.7
+    },
+    {
+     "norad": 41550,
+     "system": "Galileo",
+     "sets": 24,
+     "prn": "E01",
+     "name": "GALILEO 13 (26A)",
+     "noise_ms": {
+      "in-track": 0.0002,
+      "cross-track": 0.0031,
+      "eccentricity": 0.0058
+     },
+     "from": "2026-12-14T03:14:37Z",
+     "to": "2026-12-17T15:42:40Z",
+     "dv_ms": 0.45,
+     "dominant": "cross-track",
+     "da_km": -0.5,
+     "z": 141.4
+    },
+    {
+     "norad": 40128,
+     "system": "Galileo",
+     "sets": 23,
+     "prn": "E18",
+     "name": "GALILEO 5 (261)",
+     "noise_ms": {
+      "in-track": 0.0002,
+      "cross-track": 0.0042,
+      "eccentricity": 0.0061
+     },
+     "from": "2026-12-15T12:23:14Z",
+     "to": "2026-12-17T03:11:36Z",
+     "dv_ms": 0.203,
+     "dominant": "cross-track",
+     "da_km": 0.08,
+     "z": 46.4
+    },
+    {
+     "norad": 43056,
+     "system": "Galileo",
+     "sets": 26,
+     "prn": "E25",
+     "name": "GALILEO 20 (2C6)",
+     "noise_ms": {
+      "in-track": 0.0002,
+      "cross-track": 0.0034,
+      "eccentricity": 0.0013
+     },
+     "from": "2026-12-16T17:36:57Z",
+     "to": "2026-12-22T00:19:07Z",
+     "dv_ms": 1.323,
+     "dominant": "cross-track",
+     "da_km": 0.09,
+     "z": 187.0
+    },
+    {
+     "norad": 41550,
+     "system": "Galileo",
+     "sets": 24,
+     "prn": "E01",
+     "name": "GALILEO 13 (26A)",
+     "noise_ms": {
+      "in-track": 0.0002,
+      "cross-track": 0.0031,
+      "eccentricity": 0.0058
+     },
+     "from": "2026-12-17T15:42:40Z",
+     "to": "2026-12-18T05:47:22Z",
+     "dv_ms": 0.45,
+     "dominant": "cross-track",
+     "da_km": 0.5,
+     "z": 143.7
+    },
+    {
+     "norad": 43002,
+     "system": "BeiDou",
+     "sets": 30,
+     "prn": "C20",
+     "name": "BEIDOU-3 M2",
+     "noise_ms": {
+      "in-track": 0.0002,
+      "cross-track": 0.0052,
+      "eccentricity": 0.0039
+     },
+     "from": "2026-12-20T22:23:11Z",
+     "to": "2026-12-22T13:02:51Z",
+     "dv_ms": 0.079,
+     "dominant": "eccentricity",
+     "da_km": -0.03,
+     "z": 14.1
+    }
+   ],
+   "testable": 1,
+   "found": 1,
+   "missed": 0,
+   "found_72h": 1,
+   "unmatched_count": 15,
+   "unmatched_satellites": 10,
+   "found_share": null
+  },
+  "inclined-synchronous": {
+   "name": "Inclined synchronous orbit",
+   "satellites": 9,
+   "systems": {
+    "BeiDou": 6,
+    "QZSS": 3
+   },
+   "first_set": "2026-07-01T11:19:35Z",
+   "sets": 1451,
+   "satellite_days": 1538,
+   "maneuvers": [
+    {
+     "norad": 44337,
+     "system": "BeiDou",
+     "sets": 218,
+     "prn": "C07",
+     "name": "BEIDOU 3 IGSO-2",
+     "at": "2026-07-20T17:27:19Z",
+     "approximate": false,
+     "testable": true,
+     "found": true,
+     "found_72h": true,
+     "changes": [
+      {
+       "from": "2026-07-20T06:50:53Z",
+       "to": "2026-07-21T18:25:21Z",
+       "dv_ms": 0.456,
+       "dominant": "in-track",
+       "da_km": -9.52,
+       "z": 531.3
+      }
+     ],
+     "near_share": 0.177
+    },
+    {
+     "norad": 49336,
+     "system": "QZSS",
+     "sets": 203,
+     "prn": "J04",
+     "name": "QZS-1R",
+     "at": "2026-07-30T10:43:32Z",
+     "approximate": false,
+     "testable": false,
+     "why_not": "0 sets in the 5 days after it, 2 needed",
+     "found": true,
+     "found_72h": true,
+     "changes": [
+      {
+       "from": "2026-07-29T12:38:51Z",
+       "to": "2026-07-29T23:26:38Z",
+       "dv_ms": 0.157,
+       "dominant": "eccentricity",
+       "da_km": 0.06,
+       "z": 43.1
+      },
+      {
+       "from": "2026-07-29T23:26:38Z",
+       "to": "2026-08-10T12:00:04Z",
+       "dv_ms": 2.8,
+       "dominant": "eccentricity",
+       "da_km": -16.44,
+       "z": 1186.7
+      }
+     ],
+     "near_share": 0.265
+    },
+    {
+     "norad": 42738,
+     "system": "QZSS",
+     "sets": 166,
+     "prn": "J02",
+     "name": "MICHIBIKI-2",
+     "at": "2026-10-17T21:07:47Z",
+     "approximate": false,
+     "testable": false,
+     "why_not": "0 sets in the 5 days after it, 2 needed",
+     "found": true,
+     "found_72h": true,
+     "changes": [
+      {
+       "from": "2026-10-17T15:21:52Z",
+       "to": "2026-11-13T02:51:18Z",
+       "dv_ms": 3.152,
+       "dominant": "eccentricity",
+       "da_km": -12.88,
+       "z": 5738.1
+      }
+     ],
+     "near_share": 0.212
+    },
+    {
+     "norad": 44709,
+     "system": "BeiDou",
+     "sets": 103,
+     "prn": "C08",
+     "name": "BEIDOU 3 IGSO-3",
+     "at": "2026-10-29T12:00:00Z",
+     "approximate": true,
+     "testable": false,
+     "why_not": "0 sets in the 5 days after it, 2 needed",
+     "found": true,
+     "found_72h": true,
+     "changes": [
+      {
+       "from": "2026-10-29T08:22:36Z",
+       "to": "2026-11-12T07:22:14Z",
+       "dv_ms": 0.702,
+       "dominant": "in-track",
+       "da_km": -13.75,
+       "z": 21501.5
+      }
+     ],
+     "near_share": 0.097
+    },
+    {
+     "norad": 44204,
+     "system": "BeiDou",
+     "sets": 146,
+     "prn": "C06",
+     "name": "BEIDOU 3 IGSO-1",
+     "at": "2026-11-01T01:15:06Z",
+     "approximate": true,
+     "testable": true,
+     "found": false,
+     "found_72h": false,
+     "changes": [],
+     "near_share": 0.165
+    },
+    {
+     "norad": 44337,
+     "system": "BeiDou",
+     "sets": 218,
+     "prn": "C07",
+     "name": "BEIDOU 3 IGSO-2",
+     "at": "2026-12-08T09:38:36Z",
+     "approximate": false,
+     "testable": true,
+     "found": false,
+     "found_72h": true,
+     "changes": [],
+     "near_share": 0.177
+    },
+    {
+     "norad": 42965,
+     "system": "QZSS",
+     "sets": 176,
+     "prn": "J03",
+     "name": "MICHIBIKI-4",
+     "at": "2026-12-21T21:17:25Z",
+     "approximate": false,
+     "testable": false,
+     "why_not": "0 sets in the 5 days after it, 2 needed",
+     "found": false,
+     "found_72h": false,
+     "changes": [],
+     "near_share": 0.082
+    }
+   ],
+   "unmatched": [
+    {
+     "norad": 49336,
+     "system": "QZSS",
+     "sets": 203,
+     "prn": "J04",
+     "name": "QZS-1R",
+     "noise_ms": {
+      "in-track": 0.0005,
+      "cross-track": 0.0055,
+      "eccentricity": 0.0035
+     },
+     "from": "2026-07-02T14:34:09Z",
+     "to": "2026-07-08T15:14:10Z",
+     "dv_ms": 0.243,
+     "dominant": "eccentricity",
+     "da_km": 0.86,
+     "z": 31.9
+    },
+    {
+     "norad": 49336,
+     "system": "QZSS",
+     "sets": 203,
+     "prn": "J04",
+     "name": "QZS-1R",
+     "noise_ms": {
+      "in-track": 0.0005,
+      "cross-track": 0.0055,
+      "eccentricity": 0.0035
+     },
+     "from": "2026-07-12T13:50:38Z",
+     "to": "2026-07-14T13:49:51Z",
+     "dv_ms": 0.064,
+     "dominant": "eccentricity",
+     "da_km": 0.2,
+     "z": 14.0
+    },
+    {
+     "norad": 43539,
+     "system": "BeiDou",
+     "sets": 86,
+     "prn": "C10",
+     "name": "BEIDOU IGSO-7",
+     "noise_ms": {
+      "in-track": 0.0013,
+      "cross-track": 0.0111,
+      "eccentricity": 0.0097
+     },
+     "from": "2026-07-16T19:52:42Z",
+     "to": "2026-07-21T16:58:40Z",
+     "dv_ms": 1.595,
+     "dominant": "cross-track",
+     "da_km": -14.35,
+     "z": 408.3
+    },
+    {
+     "norad": 49336,
+     "system": "QZSS",
+     "sets": 203,
+     "prn": "J04",
+     "name": "QZS-1R",
+     "noise_ms": {
+      "in-track": 0.0005,
+      "cross-track": 0.0055,
+      "eccentricity": 0.0035
+     },
+     "from": "2026-07-19T13:27:51Z",
+     "to": "2026-07-23T13:00:38Z",
+     "dv_ms": 0.068,
+     "dominant": "eccentricity",
+     "da_km": 0.31,
+     "z": 14.9
+    },
+    {
+     "norad": 44337,
+     "system": "BeiDou",
+     "sets": 218,
+     "prn": "C07",
+     "name": "BEIDOU 3 IGSO-2",
+     "noise_ms": {
+      "in-track": 0.0007,
+      "cross-track": 0.0049,
+      "eccentricity": 0.0033
+     },
+     "from": "2026-07-21T18:25:21Z",
+     "to": "2026-07-26T12:34:58Z",
+     "dv_ms": 0.318,
+     "dominant": "cross-track",
+     "da_km": 0.4,
+     "z": 39.2
+    },
+    {
+     "norad": 49336,
+     "system": "QZSS",
+     "sets": 203,
+     "prn": "J04",
+     "name": "QZS-1R",
+     "noise_ms": {
+      "in-track": 0.0005,
+      "cross-track": 0.0055,
+      "eccentricity": 0.0035
+     },
+     "from": "2026-07-23T13:00:38Z",
+     "to": "2026-07-27T12:52:38Z",
+     "dv_ms": 0.073,
+     "dominant": "cross-track",
+     "da_km": 0.36,
+     "z": 11.1
+    },
+    {
+     "norad": 40938,
+     "system": "BeiDou",
+     "sets": 173,
+     "prn": "C56",
+     "name": "BD-20",
+     "noise_ms": {
+      "in-track": 0.0004,
+      "cross-track": 0.005,
+      "eccentricity": 0.0037
+     },
+     "from": "2026-08-02T14:20:02Z",
+     "to": "2026-08-30T00:39:38Z",
+     "dv_ms": 0.547,
+     "dominant": "in-track",
+     "da_km": -10.73,
+     "z": 1090.7
+    },
+    {
+     "norad": 43539,
+     "system": "BeiDou",
+     "sets": 86,
+     "prn": "C10",
+     "name": "BEIDOU IGSO-7",
+     "noise_ms": {
+      "in-track": 0.0013,
+      "cross-track": 0.0111,
+      "eccentricity": 0.0097
+     },
+     "from": "2026-08-04T13:29:28Z",
+     "to": "2026-08-10T05:49:05Z",
+     "dv_ms": 0.399,
+     "dominant": "cross-track",
+     "da_km": 0.51,
+     "z": 34.9
+    },
+    {
+     "norad": 42965,
+     "system": "QZSS",
+     "sets": 176,
+     "prn": "J03",
+     "name": "MICHIBIKI-4",
+     "noise_ms": {
+      "in-track": 0.0008,
+      "cross-track": 0.0049,
+      "eccentricity": 0.0071
+     },
+     "from": "2026-08-12T15:21:21Z",
+     "to": "2026-08-13T14:59:20Z",
+     "dv_ms": 0.08,
+     "dominant": "eccentricity",
+     "da_km": 0.05,
+     "z": 10.4
+    },
+    {
+     "norad": 42738,
+     "system": "QZSS",
+     "sets": 166,
+     "prn": "J02",
+     "name": "MICHIBIKI-2",
+     "noise_ms": {
+      "in-track": 0.0001,
+      "cross-track": 0.0033,
+      "eccentricity": 0.002
+     },
+     "from": "2026-08-13T08:39:26Z",
+     "to": "2026-08-22T21:08:51Z",
+     "dv_ms": 0.051,
+     "dominant": "cross-track",
+     "da_km": 0.69,
+     "z": 12.7
+    },
+    {
+     "norad": 42965,
+     "system": "QZSS",
+     "sets": 176,
+     "prn": "J03",
+     "name": "MICHIBIKI-4",
+     "noise_ms": {
+      "in-track": 0.0008,
+      "cross-track": 0.0049,
+      "eccentricity": 0.0071
+     },
+     "from": "2026-08-15T11:05:51Z",
+     "to": "2026-08-15T14:51:51Z",
+     "dv_ms": 0.09,
+     "dominant": "eccentricity",
+     "da_km": -0.02,
+     "z": 11.9
+    },
+    {
+     "norad": 44337,
+     "system": "BeiDou",
+     "sets": 218,
+     "prn": "C07",
+     "name": "BEIDOU 3 IGSO-2",
+     "noise_ms": {
+      "in-track": 0.0007,
+      "cross-track": 0.0049,
+      "eccentricity": 0.0033
+     },
+     "from": "2026-08-19T17:30:48Z",
+     "to": "2026-09-03T17:05:58Z",
+     "dv_ms": 0.263,
+     "dominant": "cross-track",
+     "da_km": 1.53,
+     "z": 31.8
+    },
+    {
+     "norad": 49336,
+     "system": "QZSS",
+     "sets": 203,
+     "prn": "J04",
+     "name": "QZS-1R",
+     "noise_ms": {
+      "in-track": 0.0005,
+      "cross-track": 0.0055,
+      "eccentricity": 0.0035
+     },
+     "from": "2026-08-25T21:30:51Z",
+     "to": "2026-08-29T10:03:50Z",
+     "dv_ms": 0.055,
+     "dominant": "eccentricity",
+     "da_km": 0.44,
+     "z": 13.5
+    },
+    {
+     "norad": 42965,
+     "system": "QZSS",
+     "sets": 176,
+     "prn": "J03",
+     "name": "MICHIBIKI-4",
+     "noise_ms": {
+      "in-track": 0.0008,
+      "cross-track": 0.0049,
+      "eccentricity": 0.0071
+     },
+     "from": "2026-09-20T14:29:30Z",
+     "to": "2026-09-21T12:47:16Z",
+     "dv_ms": 0.074,
+     "dominant": "eccentricity",
+     "da_km": 0.1,
+     "z": 9.6
+    },
+    {
+     "norad": 42965,
+     "system": "QZSS",
+     "sets": 176,
+     "prn": "J03",
+     "name": "MICHIBIKI-4",
+     "noise_ms": {
+      "in-track": 0.0008,
+      "cross-track": 0.0049,
+      "eccentricity": 0.0071
+     },
+     "from": "2026-09-23T13:09:44Z",
+     "to": "2026-09-26T12:03:51Z",
+     "dv_ms": 0.174,
+     "dominant": "eccentricity",
+     "da_km": 0.29,
+     "z": 23.8
+    },
+    {
+     "norad": 49336,
+     "system": "QZSS",
+     "sets": 203,
+     "prn": "J04",
+     "name": "QZS-1R",
+     "noise_ms": {
+      "in-track": 0.0005,
+      "cross-track": 0.0055,
+      "eccentricity": 0.0035
+     },
+     "from": "2026-10-28T17:21:15Z",
+     "to": "2026-10-29T17:18:08Z",
+     "dv_ms": 0.124,
+     "dominant": "cross-track",
+     "da_km": 0.11,
+     "z": 20.9
+    },
+    {
+     "norad": 42965,
+     "system": "QZSS",
+     "sets": 176,
+     "prn": "J03",
+     "name": "MICHIBIKI-4",
+     "noise_ms": {
+      "in-track": 0.0008,
+      "cross-track": 0.0049,
+      "eccentricity": 0.0071
+     },
+     "from": "2026-10-29T10:17:38Z",
+     "to": "2026-11-02T12:23:19Z",
+     "dv_ms": 0.074,
+     "dominant": "cross-track",
+     "da_km": 0.25,
+     "z": 10.7
+    },
+    {
+     "norad": 49336,
+     "system": "QZSS",
+     "sets": 203,
+     "prn": "J04",
+     "name": "QZS-1R",
+     "noise_ms": {
+      "in-track": 0.0005,
+      "cross-track": 0.0055,
+      "eccentricity": 0.0035
+     },
+     "from": "2026-10-29T17:18:08Z",
+     "to": "2026-11-04T16:59:00Z",
+     "dv_ms": 0.351,
+     "dominant": "eccentricity",
+     "da_km": 0.31,
+     "z": 26.9
+    },
+    {
+     "norad": 49336,
+     "system": "QZSS",
+     "sets": 203,
+     "prn": "J04",
+     "name": "QZS-1R",
+     "noise_ms": {
+      "in-track": 0.0005,
+      "cross-track": 0.0055,
+      "eccentricity": 0.0035
+     },
+     "from": "2026-11-06T16:52:31Z",
+     "to": "2026-11-08T16:46:12Z",
+     "dv_ms": 0.668,
+     "dominant": "eccentricity",
+     "da_km": 0.09,
+     "z": 102.4
+    },
+    {
+     "norad": 44204,
+     "system": "BeiDou",
+     "sets": 146,
+     "prn": "C06",
+     "name": "BEIDOU 3 IGSO-1",
+     "noise_ms": {
+      "in-track": 0.0006,
+      "cross-track": 0.0068,
+      "eccentricity": 0.0029
+     },
+     "from": "2026-11-13T14:25:33Z",
+     "to": "2026-11-20T02:37:33Z",
+     "dv_ms": 0.505,
+     "dominant": "in-track",
+     "da_km": -13.2,
+     "z": 907.6
+    },
+    {
+     "norad": 44204,
+     "system": "BeiDou",
+     "sets": 146,
+     "prn": "C06",
+     "name": "BEIDOU 3 IGSO-1",
+     "noise_ms": {
+      "in-track": 0.0006,
+      "cross-track": 0.0068,
+      "eccentricity": 0.0029
+     },
+     "from": "2026-11-20T02:37:33Z",
+     "to": "2026-12-12T01:04:21Z",
+     "dv_ms": 0.335,
+     "dominant": "cross-track",
+     "da_km": 1.64,
+     "z": 26.2
+    },
+    {
+     "norad": 44337,
+     "system": "BeiDou",
+     "sets": 218,
+     "prn": "C07",
+     "name": "BEIDOU 3 IGSO-2",
+     "noise_ms": {
+      "in-track": 0.0007,
+      "cross-track": 0.0049,
+      "eccentricity": 0.0033
+     },
+     "from": "2026-12-08T21:51:24Z",
+     "to": "2026-12-09T21:22:50Z",
+     "dv_ms": 0.695,
+     "dominant": "in-track",
+     "da_km": -13.25,
+     "z": 734.1
+    },
+    {
+     "norad": 44337,
+     "system": "BeiDou",
+     "sets": 218,
+     "prn": "C07",
+     "name": "BEIDOU 3 IGSO-2",
+     "noise_ms": {
+      "in-track": 0.0007,
+      "cross-track": 0.0049,
+      "eccentricity": 0.0033
+     },
+     "from": "2026-12-09T21:22:50Z",
+     "to": "2026-12-16T07:14:26Z",
+     "dv_ms": 4.597,
+     "dominant": "cross-track",
+     "da_km": 0.55,
+     "z": 455.5
+    }
+   ],
+   "testable": 3,
+   "found": 1,
+   "missed": 2,
+   "found_72h": 2,
+   "unmatched_count": 23,
+   "unmatched_satellites": 7,
+   "found_share": null
+  }
+ }
+}

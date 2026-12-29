@@ -56,11 +56,21 @@
     box.appendChild(el("span", "muted small", bits.join(", ")));
     return box;
   }
+  // orbit-2.70: the launch sites Launch's Patterns tab answers for (`#patterns?site=<id>`, its orbitlinks.js)
+  var LAUNCH_SITES = ["kennedy", "vandenberg", "kourou", "baikonur", "plesetsk", "vostochny", "jiuquan", "taiyuan",
+    "xichang", "wenchang", "sriharikota", "mahia", "semnan", "shahroud", "sohae"];
+  var PATTERNS = "https://launch.theintelligence.company/#patterns?site=";
   function place(p) {
     var b = el("span");
     b.appendChild(el("span", "", p.name));
     b.appendChild(el("br"));
     b.appendChild(el("span", "muted small", (p.country || "") + " " + p.lat.toFixed(2) + ", " + p.lon.toFixed(2)));
+    if (LAUNCH_SITES.indexOf(p.id) >= 0) {
+      var a = el("a", "small", "Closure corridors: Launch");
+      a.href = PATTERNS + encodeURIComponent(p.id);
+      b.appendChild(el("br"));
+      b.appendChild(a);
+    }
     return b;
   }
   function due(n) {

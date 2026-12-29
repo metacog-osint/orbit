@@ -1,13 +1,13 @@
 // Orbit's globe (orbit-2.11, decisions 4 and 7, 15 Nov 2026: Cesium ion; ground tracks only here, pads stay
 // COP's mark). CesiumJS 1.146.0 and satellite.js 7.1.0 are self-hosted in vendor/ like MapLibre (licences there).
-// It draws the flat map's launches of the last 7 days on a globe (the scheduled launches, ledger history, hazard
-// areas and Launch's lines it drew until orbit-2.32 are Launch's now, ideas#69), plus the satellites whose orbit
-// changes Orbit lists: each one's place now and its path over one orbit (a day at GEO), propagated with SGP4 from the newest
+// It draws no launch sites (from orbit-2.74 a launch, its pad and its closures are Launch's, as the scheduled
+// launches, ledger history and hazard areas have been since orbit-2.32): the paths of a launch's new
+// payloads when its row asks for them, a predicted reentry's track, and the satellites whose orbit changes Orbit lists: each one's place now and its path over one orbit (a day at GEO), propagated with SGP4 from the newest
 // Space-Track element set Orbit holds, drag left out. A drawing for orientation, not a tracking product.
 // Imagery: Cesium ion (Bing Maps aerial, asset 2) with the site's public token (data/cesium.json, written by the
 // build from the repository variable CESIUM_ION_TOKEN, restricted to Orbit's hosts); without a token, or if ion
 // refuses it, Natural Earth II from Cesium's own assets. Only CesiumWidget is used: the Viewer's widgets need
-// eval (knockout), which the site's CSP forbids. Same interface as map.js, so the page's cards work with either.
+// eval (knockout), which the site's CSP forbids.
 import { json2satrec } from "./vendor/satellite.js/io.js";
 import { propagate, gstime } from "./vendor/satellite.js/propagation.js";
 import { eciToEcf, eciToGeodetic } from "./vendor/satellite.js/transforms.js";
@@ -118,7 +118,7 @@ export async function createGlobe(container, model, { onPick }) {
   widget.scene.globe.enableLighting = false;
   widget.camera.setView({ destination: C.Cartesian3.fromDegrees(150, 20, 2.4e7) });
   widget.canvas.setAttribute("aria-label",
-    "Globe of the launch sites of the last 7 days and the paths of satellites with listed orbit changes. " +
+    "Globe of the paths of satellites with listed orbit changes, and of a launch's new payloads when picked. " +
     "Every item on it is also listed in the tables on this page.");
   if (!base.ion) {
     const p = document.createElement("p");
@@ -139,12 +139,6 @@ export async function createGlobe(container, model, { onPick }) {
   const add = (key, spec) => { const e = E.add(spec); keyOf.set(e.id, key); return e; };
   const lonlat = (c) => C.Cartesian3.fromDegrees(c[0], c[1]);
 
-  function points() {
-    for (const f of model.launches.features) {
-      add(f.properties.key, { position: lonlat(f.geometry.coordinates), point: { pixelSize: 11,
-        color: actor(f.properties.group), outlineColor: ink(), outlineWidth: 1 } });
-    }
-  }
   const drawn = { tracks: 0, without: 0, launches: Object.keys(model.payloadTracks || {}).length,
     reentries: Object.keys(model.reentryTracks || {}).length };
   let payloadKey = null, reentryKey = null;
@@ -189,7 +183,7 @@ export async function createGlobe(container, model, { onPick }) {
   function draw() {
     E.removeAll();
     keyOf.clear();
-    points(); tracks(); reentry();
+    tracks(); reentry();
     highlight();
     widget.scene.requestRender();
   }
@@ -209,7 +203,7 @@ export async function createGlobe(container, model, { onPick }) {
     const hit = widget.scene.pick(pos);
     return hit && hit.id ? keyOf.get(hit.id.id) || null : null;
   };
-  // A click takes everything under the pointer and prefers a recent launch, then a listed change or reentry.
+  // A click takes everything under the pointer and prefers a launch's payload path, then a listed change or reentry.
   const RANK = [["launch-", 0], ["re-", 1], ["mv-", 1]];
   const rank = (k) => (RANK.find(([p]) => k.startsWith(p)) || [null, 4])[1];
   const clickKey = (pos) => {
@@ -236,10 +230,6 @@ export async function createGlobe(container, model, { onPick }) {
       const k = key && (model.payloadTracks || {})[key] ? key : null;
       if (k === payloadKey) return;
       payloadKey = k; draw();
-    },
-    flyTo(key) {
-      const p = model.launches.features.find((x) => x.properties.key === key);
-      if (p) widget.camera.flyTo({ destination: C.Cartesian3.fromDegrees(p.geometry.coordinates[0], p.geometry.coordinates[1], 3.5e6), duration: 0.8 });
     },
     destroy() { handler.destroy(); widget.destroy(); },
   };

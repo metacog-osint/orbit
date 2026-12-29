@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import re
 
+from . import maneuver
+
 TOLERANCE_DEG = 1.0   # a stated position this close to the measured one counts as the same slot
 
 _WORD = re.compile(r"(?<![\d.])(\d{1,3}(?:\.\d)?)\s*°?\s*(west|east)\b", re.I)
@@ -130,7 +132,6 @@ def marked(name: str, known: dict | None) -> str:
 # ("-12.5", "+36"). The whole query must be the slot, so "Intelsat 37e" or "Astra 2E" stay name searches. A bare
 # number is a NORAD number, never a slot.
 WINDOW_DEG = 0.5      # objects within this of the slot now count as there
-SIDEREAL = 360.98564736629
 _SLOT_DIR = re.compile(r"^\s*(\d{1,3}(?:\.\d+)?)\s*(?:°|º|deg(?:rees?)?)?\s*(w|west|e|east)\s*$", re.I)
 _SLOT_SIGNED = re.compile(r"^\s*([+-]\s*\d{1,3}(?:\.\d+)?)\s*(?:°|º)?\s*$")
 REGION_WORD = {"zone": "protected zone", "graveyard": "graveyard", "crossing": "crossing the zone",
@@ -155,9 +156,9 @@ def parse_slot(query: str) -> float | None:
     return 180.0 if lon == -180.0 else lon + 0.0   # + 0.0: no "-0.0"
 
 
-def drift_of(n: float) -> float:
-    """Degrees a day of longitude drift from mean motion (revolutions a day); east positive."""
-    return n * 360.0 - SIDEREAL
+def drift_of(n: float, e: float, i_deg: float) -> float:
+    """Degrees a day of longitude drift (east positive), by maneuver.geo_drift."""
+    return maneuver.geo_drift(n, e, i_deg)
 
 
 def at_slot(objects: list[dict], slot: float, window: float = WINDOW_DEG, named_tol: float = TOLERANCE_DEG,

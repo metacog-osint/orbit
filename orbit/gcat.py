@@ -9,7 +9,7 @@ Orbit reads six GCAT tables:
   tables/sites.tsv  launch sites with coordinates
 
 What Orbit reports from them is measured, never judged:
-  - orbital launches in the last 30 days (kept; the feed shows the last 7);
+  - orbital launches in the last 30 days (`first_day`; the feed shows the last 7);
   - reentries GCAT has dated in the last 30 days;
   - catalog changes between two of Orbit's own readings (new, removed and changed entries);
   - owner-code hygiene counts (Soviet SU kept apart from Russian RU; objects with no catalog number;
@@ -44,12 +44,15 @@ STATE_ISO = {
 NO_COUNTRY = {"X", "-", ""}
 
 TYPE_NAMES = {"P": "payload", "R": "rocket stage", "C": "component", "D": "debris", "Z": "other"}
-# GCAT Status codes for an object no longer in orbit around Earth (GCAT object catalog column notes).
-GONE = {"R", "D", "L", "AR", "E", "R?", "L?"}
+# GCAT Status codes for an object that came down from orbit (GCAT's phases page; orbit-2.93): reentered (R) or
+# deorbited (D), landed (L) or destroyed on landing (LF), attached to or inside a parent that reentered (AR, AR IN) or
+# landed (AL, AL IN), and the same with GCAT's "?". Not S and AS: those fell back on the launch trajectory.
+CAME_DOWN = {"R", "D", "L", "LF", "AR", "AR IN", "AL", "AL IN", "R?", "D?", "L?"}
 # GCAT phases.html: E "Exploded ... free in orbit until breakup", C "Collided". Gone from the catalog as one object,
 # but not reentered: a breakup or collision is listed apart, never counted as a reentry (15 Nov 2026 suite review).
 BROKEN_UP = {"E", "C"}
-REENTERED = GONE - BROKEN_UP
+REENTERED = CAME_DOWN
+GONE = CAME_DOWN | {"E"}  # no longer in orbit around Earth as one object
 ORBITAL_CODES = ("O", "D", "N")  # LaunchCode first letter: orbital, deep space, near-orbital
 MONTHS = {m: i for i, m in enumerate(
     ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], start=1)}
@@ -159,6 +162,7 @@ def objects(tables: dict[str, list[dict]]) -> list[dict]:
                 "norad": _num(r.get("Satcat", "")),
                 "launch_tag": r.get("Launch_Tag", ""),
                 "type": (r.get("Type") or "Z")[:1],
+                "sattype": r.get("Type", ""),  # the whole SatType string; byte 8 is the constellation status
                 "name": r.get("Name", ""),
                 "ldate": r.get("LDate", ""),
                 "parent": r.get("Parent", ""),
@@ -186,8 +190,14 @@ def _from_index(jcat: str, row: list) -> dict:
     return {"jcat": jcat, **dict(zip(INDEX_FIELDS, row))}
 
 
+def own_number(o: dict) -> str | None:
+    """The object's own catalog number, no leading zeros; None when it has none. auxcat repeats the number of the object
+    a piece is associated with (a satellite's spent motor, say), so only the US catalog tables' numbers are the row's own."""
+    return str(int(o["norad"])) if o["cat"] in US_CATALOGS and o.get("norad") else None
+
+
 def _brief(o: dict) -> dict:
-    return {"jcat": o["jcat"], "norad": o["norad"], "name": o["name"], "type": TYPE_NAMES.get(o["type"], o["type"]),
+    return {"jcat": o["jcat"], "norad": own_number(o), "name": o["name"], "type": TYPE_NAMES.get(o["type"], o["type"]),
             "launch_tag": o["launch_tag"], "launch_date": vague_date(o["ldate"])["date"], "parent": o["parent"],
             "state": o["state"], "country": iso_country(o["state"]), "owner": o["owner"], "status": o["status"],
             "op_orbit": o["op_orbit"]}
@@ -314,6 +324,12 @@ def launchers(agency: str, orgs: dict) -> list[dict]:
     return out
 
 
+def first_day(today: date, days: int) -> date:
+    """The first of "the last `days` days": that many UTC dates, `today` the last of them (method, "The last N days").
+    Every list and count of what GCAT dates uses it, so a list and the baseline's window hold the same dates."""
+    return today - timedelta(days=days - 1)
+
+
 def recent_launches(launch_rows: list[dict], objs: list[dict], sites: dict, today: date, days: int = 30,
                     orgs: dict | None = None) -> list[dict]:
     """Orbital, deep-space and near-orbital launches GCAT dates within the last `days` days, newest first."""
@@ -321,7 +337,7 @@ def recent_launches(launch_rows: list[dict], objs: list[dict], sites: dict, toda
     for o in objs:
         if o["type"] == "P":
             payloads[o["launch_tag"]].append(o)
-    since = today - timedelta(days=days)
+    since = first_day(today, days)
     out = []
     for r in launch_rows:
         code = r.get("LaunchCode", "")
@@ -352,7 +368,7 @@ def recent_launches(launch_rows: list[dict], objs: list[dict], sites: dict, toda
             "pad": r.get("Launch_Pad", "") if r.get("Launch_Pad", "") != "-" else "",
             "site": site,
             "payloads_cataloged": len(pls),
-            "payloads": [{"jcat": o["jcat"], "norad": o["norad"], "name": o["name"], "state": o["state"],
+            "payloads": [{"jcat": o["jcat"], "norad": own_number(o), "name": o["name"], "state": o["state"],
                           "country": iso_country(o["state"]), "owner": o["owner"], "op_orbit": o["op_orbit"],
                           "inc": o.get("inc"), "perigee": o.get("perigee"), "apogee": o.get("apogee"),
                           "orbit_date": o.get("orbit_date")}
@@ -368,13 +384,34 @@ def recent_reentries(objs: list[dict], today: date, days: int = 30) -> list[dict
     return _ended(objs, today, days, REENTERED, "reentry")
 
 
+# Came down in its own right, not attached to or inside something else that did (AR, AL).
+OWN_DESCENT = {"R", "D", "L", "LF", "R?", "D?", "L?"}
+REENTRY_MONTHS = 14
+
+
+def reentry_months(objs: list[dict], today: date, months: int = REENTRY_MONTHS) -> dict[str, dict]:
+    """Objects with a US catalog number that GCAT dates as down, by calendar month of DDate and by GCAT's type."""
+    first = today.year * 12 + today.month - months
+    keys = [f"{n // 12}-{n % 12 + 1:02d}" for n in range(first, first + months)]
+    out = {k: {"total": 0, "payloads": 0, "rocket_stages": 0, "other": 0} for k in keys}
+    for o in objs:
+        if o["status"] not in OWN_DESCENT or not o["norad"]:
+            continue
+        d = vague_date(o["ddate"])["date"]
+        row = out.get(d[:7]) if d and d <= today.isoformat() else None
+        if row:
+            row["total"] += 1
+            row[{"P": "payloads", "R": "rocket_stages"}.get(o["type"], "other")] += 1
+    return out
+
+
 def recent_breakups(objs: list[dict], today: date, days: int = 30) -> list[dict]:
     """Objects GCAT marks exploded (E) or collided (C) with a DDate in the last `days` days; `status` says which."""
     return _ended(objs, today, days, BROKEN_UP, "breakup")
 
 
 def _ended(objs: list[dict], today: date, days: int, statuses: set, key: str) -> list[dict]:
-    since = today - timedelta(days=days)
+    since = first_day(today, days)
     out = []
     for o in objs:
         if o["status"] not in statuses:
@@ -394,7 +431,7 @@ def hygiene(objs: list[dict]) -> dict:
     by_state_all = Counter(o["state"] for o in sat)
     by_state_orbit = Counter(o["state"] for o in in_orbit)
     payloads_orbit = Counter(o["state"] for o in in_orbit if o["type"] == "P")
-    unnumbered_in_orbit = [o for o in in_orbit if not o["norad"]]
+    unnumbered_in_orbit = [o for o in in_orbit if not own_number(o)]
     norad_claims = defaultdict(list)
     for o in sat:  # auxcat repeats the number of the object a piece is associated with, so it is left out
         if o["norad"]:
@@ -421,6 +458,11 @@ def hygiene(objs: list[dict]) -> dict:
 BASE_WINDOW_DAYS = 30   # the recent window
 BASE_PRIOR_WINDOWS = 24  # the 24 windows of 30 days before it: about two years
 BASE_TOP_OPERATORS = 25
+# Series whose newest window GCAT fills in late (orbit-2.61): payloads are added and reentries dated as GCAT learns
+# of them. Measured 18 Nov-6 Dec 2026, the newest reentry window was 10-15% short when first read and still filling
+# 18 days on, so a count under every prior window there reads "filling", never "below". Judged on the high side only,
+# as the feed already does (method "Anomalies", "Which side").
+BASE_LAGGED = ("payloads_by_owner", "reentries_all", "reentries_by_owner")
 
 
 def _windows(today: date, window: int = BASE_WINDOW_DAYS, prior: int = BASE_PRIOR_WINDOWS) -> list[tuple[date, date]]:
@@ -481,6 +523,14 @@ def _rows(series: dict[str, list[int]], label) -> list[dict]:
     return rows
 
 
+def _filling(rows: list[dict]) -> list[dict]:
+    """A lagged series (BASE_LAGGED): a recent count under every prior window reads 'filling', not 'below'."""
+    for r in rows:
+        if r["position"] == "below":
+            r["position"] = "filling"
+    return rows
+
+
 def baseline(launch_rows: list[dict], objs: list[dict], orgs: dict, today: date) -> dict:
     """Launch cadence per launching country and per launch agency, payloads launched per owner and reentries per
     owner: the last 30 days against each of the 24 windows of 30 days before them, from GCAT's own history.
@@ -530,9 +580,9 @@ def baseline(launch_rows: list[dict], objs: list[dict], orgs: dict, today: date)
         "launches_all": total(all_launches),
         "launches_by_country": _rows(_series(by_country, wins), country),
         "launches_by_agency": ag,
-        "payloads_by_owner": _rows(_series(payloads, wins), owner)[:30],
-        "reentries_all": total(reentries),
-        "reentries_by_owner": _rows(_series(reentries, wins), owner)[:20],
+        "payloads_by_owner": _filling(_rows(_series(payloads, wins), owner)[:30]),
+        "reentries_all": _filling(total(reentries)),
+        "reentries_by_owner": _filling(_rows(_series(reentries, wins), owner)[:20]),
         "breakups_all": total(breakups),  # GCAT E and C by date (orbit-2.49): the record a breakup item cites
     }
 

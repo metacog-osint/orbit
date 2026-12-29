@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from orbit import celestrak, counterspace, feed, fetch, gcat, maneuver, rpo, spacetrack  # noqa: E402
+from orbit import celestrak, counterspace, feed, fetch, gcat, maneuver, notable, rpo, spacetrack  # noqa: E402
 from tic_doctrine import contract, registers  # noqa: E402
 import importlib.util  # noqa: E402
 
@@ -177,7 +177,7 @@ class Catalog(unittest.TestCase):
 
     def test_breakup_and_collision_are_not_reentries(self):
         def obj(jcat, status):
-            return {"jcat": jcat, "norad": 99000 + int(jcat[1:]), "name": f"TEST {jcat}", "type": "R",
+            return {"jcat": jcat, "cat": "satcat", "norad": 99000 + int(jcat[1:]), "name": f"TEST {jcat}", "type": "R",
                     "launch_tag": "2020-001", "ldate": "2020 Jan  1", "parent": "", "state": "CN", "owner": "",
                     "status": status, "op_orbit": "LEO/I", "ddate": "2026 Nov 10"}
         objs = [obj("S1", "R"), obj("S2", "E"), obj("S3", "C")]
@@ -302,6 +302,21 @@ class EndToEnd(unittest.TestCase):
                 self.assertTrue(p["id"].startswith(("orbit:baseline:", "orbit:breakup:")), p["id"])
                 self.assertIn("baseline_ref", p)
             self.assertNotIn("probability", p)
+
+    def test_no_last_modified_date_fails_the_lane(self):
+        """GCAT's server giving no date for a file is not "unchanged": two runs of None would compare equal for good."""
+        good = self.run_collect()
+        full = self.header
+        for header in (lambda u: None, lambda u: None if u.endswith("launch.tsv") else full(u)):
+            for _ in range(2):
+                self.calls.clear()
+                snap = cli.collect(self.tmp, getter=self.getter, header=header)
+                self.assertEqual(snap["lanes"]["catalog"]["status"], "failed")
+                self.assertIn("no Last-Modified date for", snap["lanes"]["catalog"]["error"])
+                self.assertEqual(snap["launches"], good["launches"])
+                self.assertFalse([u for u in self.calls if "planet4589" in u])   # nothing downloaded either
+                self.assertEqual(feed.source_health(snap)["gcat-mcdowell"]["state"], "failing")
+        self.assertEqual(self.run_collect()["lanes"]["catalog"]["status"], "ok")
 
     def test_failed_lane_keeps_last_good_copy(self):
         good = self.run_collect()
@@ -524,8 +539,10 @@ class Registers(unittest.TestCase):
         # feed no page lane yet, so the page, which lists sources by lane, does not show them
         # orbit-2.32: Launch Library 2, the Spaceflight News API, NGA and Launch are no longer read (ideas#69)
         self.assertEqual(set(by_id), {"gcat-mcdowell", "swf-counterspace", "swf-rpo", "space-track", "celestrak-gp",
-                                      "celestrak-gp-active", "celestrak-satcat", "wikidata", "wmo-oscar-space",
-                                  "usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac"})
+                                      "celestrak-gp-active", "celestrak-intelsat", "celestrak-satcat", "wikidata", "wmo-oscar-space",
+                                  "usgs-landsat-calendar", "usgs-landsatlook-stac", "cdse-stac", "tic-noisefloor-swx",
+                                  "igs-brdc-gssc", "igs-satellite-metadata", "uk-nspoc-monthly", "code-aiub-crx",
+                                  "noaa-ospo-messages", "ids-doris-maneuvers"})   # IDS scores the detector and feeds no lane
         self.assertEqual(by_id["wikidata"]["lanes"], [])
         self.assertEqual(by_id["gcat-mcdowell"]["grade"], "A2")
         self.assertEqual(by_id["gcat-mcdowell"]["reliability"], "Completely reliable")
@@ -577,7 +594,8 @@ class Registers(unittest.TestCase):
         import re
         site = ROOT / "site_src"
         pages = {f: (site / f).read_text(encoding="utf-8") for f in
-                 ["index.html", "launches.html", "reentries.html", "catalog.html", "changes.html", "sources.html"]}
+                 ["index.html", "launches.html", "reentries.html", "catalog.html", "changes.html", "rpo-asat.html",
+                  "sources.html"]}
         for f, html in pages.items():
             self.assertNotIn("data-tic-tabs", html, f)
             self.assertIn('class="page-nav', html, f)
@@ -587,7 +605,7 @@ class Registers(unittest.TestCase):
             self.assertIn('id="method"', html, f)
             self.assertNotRegex(html, r"<script>|style=", f)
         js = (site / "app.js").read_text(encoding="utf-8")
-        table = dict(re.findall(r'"?([a-z-]+)"?: "(index|launches|reentries|catalog|changes|sources)"',
+        table = dict(re.findall(r'"?([a-z-]+)"?: "(index|launches|reentries|catalog|changes|rpo-asat|sources)"',
                                 js[js.index("var PAGE_OF"):js.index("function pageOf")]))
         for card, pg in table.items():
             if not card.endswith("-"):
@@ -609,6 +627,222 @@ class Registers(unittest.TestCase):
         lead_src = (ROOT / "orbit" / "lead.py").read_text(encoding="utf-8")
         for card in re.findall(r'"href": "#([a-z-]+)"', lead_src):
             self.assertIn(card, table, card)
+
+    def test_reading_order_markup(self):
+        """orbit-2.65: every page loads the page row's script; the map keeps two controls in sight and folds the
+        rest; the home page has the Next down card; closed predictions fold under the open ones."""
+        site = ROOT / "site_src"
+        for f in sorted(site.glob("*.html")):
+            html = f.read_text(encoding="utf-8")
+            if 'class="page-nav' in html:
+                self.assertIn('<script src="page-nav.js" defer></script>', html, f.name)
+        self.assertTrue((site / "page-nav.js").is_file())
+        html = (site / "index.html").read_text(encoding="utf-8")
+        ctl = html[html.index('<div class="sm-ctl">'):html.index('id="sm-count"')]
+        seen, fold = ctl.split('<details class="sm-more"')
+        self.assertIn('id="sm-view-3d"', seen)
+        self.assertIn('id="sm-con"', seen)
+        self.assertEqual(seen.count("<input"), 0)
+        for control in ('data-sm="own"', 'data-sm="obj"', 'data-sm="cls"', 'id="sm-cc"', 'id="sm-nostar"', 'id="sm-from"',
+                        'id="sm-marked"', 'id="sm-reset"', 'id="sm-lines"', 'id="sm-track"', 'id="sm-shift"'):
+            self.assertIn(control, fold, control)
+        self.assertIn('id="sm-more-n"', fold)
+        # orbit-2.67: the counts, then the day's lines and the next reentry in the rail, then the map beside them
+        order = [html.index(x) for x in ('id="obj-search"', 'id="tiles"', 'class="home-rail"', 'id="lead"',
+                                         'id="next-down"', 'id="sat-map"', 'How this map is drawn')]
+        self.assertEqual(order, sorted(order))
+        self.assertLess(html.index('class="home-grid"'), html.index('class="home-rail"'))
+        css = (site / "style.css").read_text(encoding="utf-8")
+        self.assertIn('grid-template-areas: "map rail"', css)
+        self.assertIn('grid-template-areas: "rail" "map"', css)
+        for f in ("launches.html", "reentries.html", "catalog.html", "changes.html", "imaging.html"):
+            page = (site / f).read_text(encoding="utf-8")
+            self.assertIn('<details class="how small">', page, f)
+            for head in page.split('<div class="card-head">')[1:]:
+                note = head.split("<details", 1)[0].split("</div>", 1)[0]
+                if "<p " in note and "<span id=" not in note:   # a note left in sight is a short one
+                    self.assertLess(len(note.split()), 60, f)
+        js = (site / "app.js").read_text(encoding="utf-8")
+        for piece in ("function nextDown()", "dc.attribution", "TRACK_NOTE", '"details", "closed-fold"', "LEAD_KIND[x.kind]",
+                      '"How to read this drawing"',
+                      "var open = ahead.slice().sort(byTime).map(row);"):
+            self.assertIn(piece, js, piece)
+        self.assertIn("showChanged(state);", (site / "satmap.js").read_text(encoding="utf-8"))
+
+    def test_method_stamp(self):
+        """orbit-2.68: the general stamp is the newest section of the method file, and the file's head says so."""
+        import re
+        text = (ROOT / "doctrine" / "method.md").read_text(encoding="utf-8")
+        sections = [int(n) for n in re.findall(r"^## .*\(`orbit-2\.(\d+)`", text, re.M)]
+        newest = f"orbit-2.{max(sections)}"
+        self.assertEqual(feed.METHOD, newest)
+        self.assertTrue(text.startswith(f"# Orbit method (`{newest}`,"), text.splitlines()[0])
+
+    def test_folds_by_topic(self):
+        """orbit-2.69: the GEO page's method topics fold, closed, each with an id; a link into a fold opens it;
+        Footprints' case notes and long table notes fold under "How to read this"; the case row scrolls on a phone."""
+        import re
+        site = ROOT / "site_src"
+        geo = (site / "geo.html").read_text(encoding="utf-8")
+        how = geo[geo.index('<section id="howto"'):geo.index("</section>", geo.index('<section id="howto"'))]
+        for anchor in ('id="howto"', 'id="method"'):
+            self.assertIn(anchor, geo)
+        self.assertNotIn("<li>", how)
+        topics = re.findall(r'<details class="how-topic" id="howto-([a-z]+)"><summary>', how)
+        self.assertEqual(topics, ["data", "region", "globe", "tools", "rpo", "belt", "movers", "gaps", "callouts",
+                                  "names", "owners"])
+        self.assertNotIn(" open", how.split("<details", 1)[1].split(">", 1)[0])
+        self.assertLess(how.index("Read this first"), how.index("<details"))       # the caveat stays in sight
+        self.assertIn("Orbital data: USSPACECOM", how.rsplit("</details>", 1)[1])   # and so does the credit
+        nav = (site / "page-nav.js").read_text(encoding="utf-8")
+        self.assertIn('closest("details:not([open])")', nav)
+        self.assertIn('addEventListener("hashchange", land)', nav)
+        fp = (site / "footprints.html").read_text(encoding="utf-8")
+        fold = fp[fp.index('id="fp-how"'):]
+        self.assertLess(fp.index('id="fp-summary"'), fp.index('id="fp-how"'))
+        self.assertLess(fold.index('id="fp-notes"'), fold.index("</details>"))
+        scores = fp[fp.index("How far off the estimates are"):]
+        self.assertLess(scores.index('<details class="how small">'), scores.index("Each estimate against"))
+        js = (site / "footprints.js").read_text(encoding="utf-8")
+        for piece in ('$("fp-how").hidden = !(c.notes || []).length;', "t.note.split(/\s+/).length > 30", "inView();"):
+            self.assertIn(piece, js, piece)
+        css = (site / "footprints.css").read_text(encoding="utf-8")
+        self.assertIn(".fp-cases { flex-wrap: nowrap; overflow-x: auto;", css)
+
+    def test_launch_items_are_object_items(self):
+        """orbit-2.74: a launch at its pad is Launch's. Orbit's launch item keeps its id, has no geometry, names the
+        payloads' owners only, says what GCAT cataloged (payloads and orbits) and links the launch on Launch; the
+        page keeps every old anchor and draws no launch sites."""
+        import re
+        pl = lambda name, inc, st="UK", cc="GB": {"jcat": "S" + name, "norad": None, "name": name, "state": st,
+                                                  "country": cc, "owner": "O", "op_orbit": "LEO", "inc": inc,
+                                                  "perigee": 1190.0, "apogee": 1210.0, "orbit_date": "2026-12-08"}
+        x = {"launch_tag": "2026-278", "date": "2026-12-08", "time": "2026-12-08T01:02:03Z", "time_uncertain": False,
+             "flight": "OneWeb L21", "mission": "", "vehicle": "Falcon 9", "kind": "orbital", "outcome": "success",
+             "agency": "SPX", "category": "C", "site_code": "V", "pad": "SLC4E",
+             "site": {"name": "Vandenberg", "lat": 34.7, "lon": -120.6, "country": "US"},
+             "launchers": [{"name": "SpaceX", "state": "US", "country": "US"}],
+             "payloads_cataloged": 3, "payloads": [pl("A", 87.9), pl("B", 87.9), pl("C", None)]}
+        f = feed._launch_item(x, "2026-12-10T00:00:00Z", "2026-12-09T20:00:00Z")
+        p = f["properties"]
+        self.assertIsNone(f["geometry"])
+        self.assertEqual((p["id"], p["subject_id"], p["precision_class"]), ("orbit:launch:2026-278",) * 2 + ("none",))
+        self.assertEqual((p["countries"], p["place_basis"]), (["GB"], "named"))  # not the site's US, not SpaceX's
+        self.assertEqual(p["measures"], {"payloads_cataloged": 3, "gcat_tag": "2026-278", "owner_states": ["UK"]})
+        self.assertTrue(p["title"].startswith("In orbit from launch 2026-278 (OneWeb L21): 3 payloads, owner UK"))
+        self.assertIn("1,190 x 1,210 km at 87.9 deg (2 payloads)", p["summary"])
+        self.assertIn("1 with no orbital elements in GCAT yet", p["summary"])
+        self.assertIn(feed.launch_record("2026-278"), p["summary"])
+        self.assertEqual(feed.launch_record("2026-278"), "https://launch.theintelligence.company/#history?st=launched"
+                                                         "&q=2026-278&sel=gcat%3A2026-278")
+        for word in ("Vandenberg", "SLC4E", "pad SLC"):
+            self.assertNotIn(word, p["summary"])
+        self.assertEqual(p["visual"]["url"], f"{feed.SITE}/launches#launch-2026-278")  # the row anchor, unchanged
+        self.assertEqual([e for e in contract.check(f, registers.ids(ROOT / "doctrine")) if e[1] == "error"], [])
+        # Nothing cataloged yet: no item.
+        self.assertIsNone(feed._launch_item({**x, "payloads": [], "payloads_cataloged": 0}, "2026-12-10T00:00:00Z",
+                                            "2026-12-09T20:00:00Z"))
+        site = ROOT / "site_src"
+        html = (site / "launches.html").read_text(encoding="utf-8")
+        js = (site / "app.js").read_text(encoding="utf-8")
+        ids = set(re.findall(r'id="([^"]+)"', html))
+        self.assertLessEqual({"map-card", "map-h", "globe", "globe-note", "view-globe", "map-info", "launches",
+                              "la-h", "launch-table"}, ids)
+        self.assertFalse({"map", "view-flat"} & ids)
+        self.assertLess(html.index('id="launches"'), html.index('id="map-card"'))  # the payloads first
+        self.assertIn('map: "map-card", "view-flat": "map-card"', js)
+        self.assertFalse((site / "map.js").exists())
+        self.assertNotIn("model.launches", (site / "globe.js").read_text(encoding="utf-8"))
+        self.assertIn('"Paths on the globe"', js)
+        self.assertIn('["New payloads, 7 days", payloads, "launches", ["Launches: on Launch", LAUNCH + "/#history?st=launched"]]', js)
+        self.assertNotIn("Orbital launches, 7 days", js)
+
+    def test_cross_links(self):
+        """orbit-2.70: imaging sites link to Launch's corridors for them, predicted reentries to Launch's live tab, and
+        a navigation constellation on the map to Noisefloor's map."""
+        import re
+        site = ROOT / "site_src"
+        js = (site / "imaging.js").read_text(encoding="utf-8")
+        listed = re.search(r"var LAUNCH_SITES = \[(.*?)\];", js, re.S).group(1)
+        ids = re.findall(r'"([a-z]+)"', listed)
+        places = json.loads((ROOT / "orbit" / "data" / "imaging-places.json").read_text(encoding="utf-8"))["places"]
+        self.assertEqual(len(ids), 15)
+        self.assertLessEqual(set(ids), {p["id"] for p in places})
+        self.assertIn('"https://launch.theintelligence.company/#patterns?site="', js)
+        self.assertIn("a.href = PATTERNS + encodeURIComponent(p.id);", js)
+        re_html = (site / "reentries.html").read_text(encoding="utf-8")
+        tail = re_html[re_html.index('id="decay-body"'):re_html.index('id="tipcheck-h"')]
+        self.assertIn('href="https://launch.theintelligence.company/#live"', tail)
+        home = (site / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<a id="sm-gnss" class="small" href="https://noisefloor.theintelligence.company/map" hidden>', home)
+        sm = (site / "satmap.js").read_text(encoding="utf-8")
+        self.assertIn('new Set(["gps", "glonass", "galileo", "beidou"])', sm)
+        self.assertEqual(sm.count("gnss();"), 3)
+
+    def test_elsewhere_today(self):
+        """orbit-2.71: the hub's "Elsewhere today" card sits in the home rail under Next down, with countries from the
+        day's lines (from orbit-2.74 the launch line marks its payloads' owners) and Next down; COP is allowed in
+        connect-src."""
+        site = ROOT / "site_src"
+        js = (site / "tic-related.js").read_text(encoding="utf-8")
+        self.assertTrue(js.startswith("/*! tic-related.js v1.0.1 "))
+        self.assertTrue((site / "tic-related.css").read_text(encoding="utf-8").startswith("/*! tic-related.css v1.0 "))
+        home = (site / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<link rel="stylesheet" href="tic-related.css">', home)
+        self.assertIn('<script src="tic-related.js"></script>', home)
+        rail = home[home.index('class="home-rail"'):home.index('id="sat-map"')]
+        self.assertLess(rail.index('id="next-down"'), rail.index('<section class="related" id="tic-related" hidden></section>'))
+        app = (site / "app.js").read_text(encoding="utf-8")
+        self.assertIn("nextDown(); related();", app)
+        self.assertNotIn("r.site && r.site.country", app)
+        for piece in ('add(p.cc)', "add(ndCC);", 'cc !== "SU"',
+                      'here: "orbit"'):
+            self.assertIn(piece, app, piece)
+        headers = (site / "_headers").read_text(encoding="utf-8")
+        self.assertIn("https://cop.theintelligence.company", headers.split("connect-src", 1)[1].split(";", 1)[0])
+
+    def test_six_tabs(self):
+        """orbit-2.72: six tabs on every page; a tab that holds two pages shows them in a row under it; Sources sits in
+        the top bar; every old page still exists; the SWF cards' old address is followed to their page."""
+        import re
+        site = ROOT / "site_src"
+        tabs = ["./|Map", "reentries.html|Reentries", "changes.html|Orbit changes", "geo.html|GEO belt",
+                "catalog.html|Catalog", "footprints.html|Coverage"]
+        cat = ["catalog", "launches", "constellations", "planes"]
+        under = ["changes", "brief", "rpo-asat"]
+        sub = {"changes": under, "brief": under, "rpo-asat": under, "catalog": cat, "launches": cat, "constellations": cat, "planes": cat,
+               "footprints": ["footprints", "imaging"], "imaging": ["footprints", "imaging"]}
+        tab_of = {"index": "./", "reentries": "reentries.html", "geo": "geo.html", "changes": "changes.html",
+                  "rpo-asat": "changes.html", "brief": "changes.html", "catalog": "catalog.html", "launches": "catalog.html", "planes": "catalog.html",
+                  "constellations": "catalog.html",
+                  "footprints": "footprints.html", "imaging": "footprints.html"}
+        for f in ["index", "reentries", "changes", "rpo-asat", "geo", "catalog", "launches", "footprints", "imaging",
+                  "sources", "object", "planes", "brief", "constellations"]:
+            html = (site / f"{f}.html").read_text(encoding="utf-8")
+            row = html[html.index('<nav class="page-nav'):]
+            row = row[:row.index("</nav>")]
+            links = re.findall(r'<a href="([^"]+)"( aria-current="(?:page|true)")?>([^<]+)</a>', row)
+            self.assertEqual(["%s|%s" % (h, n) for h, _, n in links], tabs, f)
+            self.assertEqual([h for h, c, _ in links if c], [tab_of[f]] if f in tab_of else [], f)
+            subs = re.findall(r'<nav class="sub-nav wrap" aria-label="Pages under [^"]+">(.*?)</nav>', html, re.S)
+            if f in sub:
+                self.assertEqual(re.findall(r'href="([a-z-]+)\.html"', subs[0]), sub[f], f)
+                self.assertIn('href="%s.html" aria-current="page"' % f, subs[0])
+            else:
+                self.assertEqual(subs, [], f)
+            top = html[html.index('<nav class="top-nav">'):]
+            self.assertTrue(top.split("</nav>")[0].strip().endswith('<span id="time-settings"></span>'), f)
+            self.assertIn('<a href="sources.html"%s>Sources</a>' % (' aria-current="page"' if f == "sources" else ""), top)
+        changes = (site / "changes.html").read_text(encoding="utf-8")
+        self.assertNotIn('id="rpo"', changes)
+        self.assertNotIn('id="asat"', changes)
+        ra = (site / "rpo-asat.html").read_text(encoding="utf-8")
+        for card in ('id="rpo"', 'id="asat"', 'data-page="rpo-asat"', '<script src="app.js"></script>'):
+            self.assertIn(card, ra)
+        js = (site / "app.js").read_text(encoding="utf-8")
+        self.assertIn('else if (pg && pg !== PAGE && !document.getElementById(id)) location.replace(', js)
+        self.assertIn('rpo: "rpo-asat.html#rpo"', (site / "satmap.js").read_text(encoding="utf-8"))
+        self.assertIn('querySelector("[aria-current]")', (site / "page-nav.js").read_text(encoding="utf-8"))
 
     # Every id on the single page before the split (site_src/index.html at the parent of 4764758, orbit-2.22).
     OLD_PAGE_IDS = (
@@ -668,6 +902,29 @@ class Registers(unittest.TestCase):
         regs = registers.ids(ROOT / "doctrine")
         self.assertEqual([m for _, sev, m in contract.check(f, regs) if sev == "error"], [])
         self.assertNotIn("Space-Track", feed.build_feed({**snap, "maneuvers": {}})["attribution"])
+
+    def test_two_changes_of_one_object_on_one_day_get_their_own_ids(self):
+        """orbit-2.64: the first change of an object on a UTC day keeps `orbit:maneuver:<norad>:<day>`; a later one
+        that day adds `:2`. Before, both carried the same id and COP's history join merged them."""
+        base = {"name": "USA 270", "object_id": "2016-052A", "country": "US", "regime": "GEO", "dv_ms": 0.9,
+                "dominant": "in-track", "da_km": -1.0, "di_deg": 0.0, "z": 30.0, "pairs": 1, "longest_gap_h": 12.0,
+                "gcat_name": "USA 270", "state": "US", "cc": "US"}
+        later = {**base, "norad": 41744, "from": "2026-10-12T18:06:12Z", "to": "2026-10-13T06:00:00Z",
+                 "dominant": "radial", "notable": {"kind": "kept", "role": "x"}}
+        first = {**base, "norad": 41744, "from": "2026-10-12T02:00:00Z", "to": "2026-10-12T14:00:00Z",
+                 "notable": {"kind": "kept", "role": "x"}}
+        other = {**base, "norad": 41745, "from": "2026-10-12T05:00:00Z", "to": "2026-10-12T17:00:00Z"}
+        snap = {"generated_at": "2026-10-14T00:56:02Z", "lanes": {},
+                "maneuvers": {"attribution": maneuver.ATTRIBUTION, "read_at": "2026-10-14T00:56:26Z",
+                              "events": [later, other, first]}}
+        ids = [f["properties"]["id"] for f in feed.build_feed(snap)["features"]]
+        self.assertEqual(ids, ["orbit:maneuver:41744:2026-10-12:2", "orbit:maneuver:41744:2026-10-12",
+                               "orbit:maneuver:41745:2026-10-12"])   # notable first from orbit-2.89, then as built
+        self.assertEqual([i["id"] for i in notable.public(snap)["items"]],
+                         ["orbit:maneuver:41744:2026-10-12:2", "orbit:maneuver:41744:2026-10-12"])
+        dup = {"features": [{"properties": {"id": "a"}}, {"properties": {"id": "a"}}, {"properties": {"id": "b"}}]}
+        self.assertEqual(cli.feed_id_errors(dup), ["a: id used by 2 feed items"])
+        self.assertEqual(cli.feed_id_errors(feed.build_feed(snap)), [])
 
 
 NOW_M = datetime(2026, 11, 14, 6, 0, tzinfo=timezone.utc)
@@ -816,6 +1073,98 @@ class Maneuver(unittest.TestCase):
         d = self.detect(synth(3, i0=1.0, burns=[(25.0, 0.0, 0.01)]))  # 0.01 deg: about 0.54 m/s
         self.assertEqual([e["dominant"] for e in d["events"]], ["cross-track"])
         self.assertAlmostEqual(d["events"][0]["dv_ms"], 0.54, delta=0.06)
+
+    def ns_burn(self, norad, jumps=(0.02, 0.02, 0.0, 0.0, 0.02, 0.02), di=0.03, day=30.0, **kw):
+        """A north-south burn of `di` degrees at `day`, then sets after it lying off the new plane by `jumps`
+        degrees in turn (SYNTHETIC: the back-and-forth seen in station-kept GEO sets after a burn)."""
+        recs = synth(norad, i0=1.0, burns=[(day, 0.0, di)], **kw)
+        k = next(j for j, r in enumerate(recs) if float(r["INCLINATION"]) > 1.0 + di / 2)
+        for j, off in enumerate(jumps, start=k + 1):
+            recs[j]["INCLINATION"] = f"{float(recs[j]['INCLINATION']) + off:.6f}"
+        return recs
+
+    def test_geo_north_south_episode_is_listed_once_at_its_net_size(self):
+        # orbit-2.60: the burn and the jumps after it were listed as several plane changes; one episode now
+        recs = self.ns_burn(30)
+        maneuver.EPISODE_REGIMES, keep = (), maneuver.EPISODE_REGIMES
+        try:
+            before = self.detect(recs)
+        finally:
+            maneuver.EPISODE_REGIMES = keep
+        self.assertGreaterEqual(len(before["events"]), 3, before["events"])
+        self.assertGreater(sum(e["dv_ms"] for e in before["events"]), 3.0)
+        d = self.detect(recs)
+        self.assertEqual(len(d["events"]), 1, d["events"])
+        ev = d["events"][0]
+        self.assertEqual(ev["dominant"], "cross-track")
+        self.assertAlmostEqual(ev["dv_ms"], 1.61, delta=0.15)            # 0.03 deg at 3,075 m/s
+        self.assertAlmostEqual(ev["di_deg"], 0.03, delta=0.003)
+        self.assertEqual(ev["episode"]["changes"], len(before["events"]))
+        self.assertEqual(d["episode_merged"], len(before["events"]) - 1)
+        self.assertEqual((d["episode_below_report"], d["awaiting_settle"]), (0, 0))
+        self.assertEqual(ev["from"], before["events"][0]["from"])
+        self.assertEqual(ev["to"], before["events"][-1]["to"])
+
+    def test_geo_episode_window_does_not_cross_another_listed_change(self):
+        # orbit-2.60: a plane change one set after an in-track burn has no 3 clean sets before it, so it keeps its
+        # listed size; a window across the burn would take in whatever the burn did to the plane
+        recs = synth(34, i0=1.0, burns=[(25.0, dn_for(0.5), 0.0), (25.3, 0.0, 0.01)])
+        maneuver.EPISODE_REGIMES, keep = (), maneuver.EPISODE_REGIMES
+        try:
+            before = self.detect(recs)
+        finally:
+            maneuver.EPISODE_REGIMES = keep
+        d = self.detect(recs)
+        self.assertEqual([e["dominant"] for e in before["events"]], ["in-track", "cross-track"], before["events"])
+        self.assertEqual(d["events"], before["events"])
+
+    def test_geo_episode_window_does_not_cross_a_tracking_gap(self):
+        # orbit-2.60: with a 3-day gap two sets before a plane change, the window before it can't hold 3 sets
+        recs = self.ns_burn(35, jumps=())
+        k = next(j for j, r in enumerate(recs) if float(r["INCLINATION"]) > 1.015)
+        recs = recs[:k - 14] + recs[k - 2:]
+        maneuver.EPISODE_REGIMES, keep = (), maneuver.EPISODE_REGIMES
+        try:
+            before = self.detect(recs)
+        finally:
+            maneuver.EPISODE_REGIMES = keep
+        d = self.detect(recs)
+        self.assertEqual([e["dominant"] for e in d["events"]], ["cross-track"], d["events"])
+        self.assertNotIn("episode", d["events"][0])
+        self.assertEqual(d["events"], before["events"])
+
+    def test_geo_episode_keeps_a_plane_change_full_size_when_inclined(self):
+        # orbit-2.60: the orbit normal, not the 2-D inclination vector, which shrinks an inclination change by
+        # cos i (0.57 at 55 deg, an inclined geosynchronous orbit)
+        d = self.detect(synth(36, i0=55.0, burns=[(25.0, 0.0, 0.05)]))
+        self.assertEqual(d["regime"], "GEO")
+        ev = [e for e in d["events"] if e["dominant"] == "cross-track"]
+        self.assertEqual(len(ev), 1, d["events"])
+        self.assertAlmostEqual(ev[0]["dv_ms"], 2.68, delta=0.2)             # 0.05 deg at 3,075 m/s
+
+    def test_geo_episodes_apart_and_in_track_changes_stay_separate(self):
+        recs = synth(31, i0=1.0, burns=[(20.0, 0.0, 0.02), (26.0, 0.0, 0.02), (21.0, dn_for(0.5), 0.0)])
+        d = self.detect(recs)
+        self.assertEqual([e["dominant"] for e in d["events"]], ["cross-track", "in-track", "cross-track"],
+                         d["events"])
+        self.assertEqual(d["episode_merged"], 0)
+        self.assertAlmostEqual(d["events"][1]["dv_ms"], 0.5, delta=0.05)   # in-track: as listed before
+
+    def test_geo_episode_that_went_nowhere_is_counted_not_listed(self):
+        # a plane change and its return two sets later: each is listed, the net is nothing
+        recs = synth(32, i0=1.0)
+        for j in (60, 61):
+            recs[j]["INCLINATION"] = f"{float(recs[j]['INCLINATION']) + 0.02:.6f}"
+        d = self.detect(recs)
+        self.assertEqual((d["events"], d["episode_below_report"]), ([], 1))
+
+    def test_geo_episode_waits_for_three_sets_after_it(self):
+        recs = self.ns_burn(33, jumps=(), day=38.9)                       # two sets after the burn so far
+        d = self.detect(recs)
+        self.assertEqual((d["events"], d["awaiting_settle"]), ([], 1))
+        self.assertEqual(maneuver.EPISODE_REGIMES, ("GEO",))
+        self.assertEqual(maneuver.report({"33": next(iter(maneuver.merge({}, recs, NOW_M).values()))},
+                                         NOW_M)["thresholds"]["episode_days"], 2.0)
 
     def test_leo_drag_decay_and_precession_are_not_changes(self):
         d = self.detect(synth(4, per_day=4, n0=15.2, i0=51.6, n_rate=0.002, node_rate="j2", noise_n=2e-5,
@@ -1081,6 +1430,7 @@ class ManeuverLane(unittest.TestCase):
         lane = snap["lanes"]["maneuver"]
         self.assertEqual(lane["status"], "ok")
         self.assertTrue(all("withheld" in f["url"] and "49330" not in f["url"] for f in lane["fetches"]))
+        self.assertTrue(all("sha256" not in f and "bytes" not in f for f in lane["fetches"]))  # no digest of the list
         self.assertEqual(snap["maneuvers"]["watched"], 2)
         self.assertIn("USSPACECOM", snap["maneuvers"]["attribution"])
         self.assertEqual(len(snap["maneuvers"]["events"]), 1)

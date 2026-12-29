@@ -10,8 +10,11 @@ anything, and an upload that fails raises (the workflow step fails loudly, after
 
   catalog-changes-YYYY-MM   catalog-changes-<fetch stamp>.jsonl.gz, the whole per-object diff of one GCAT reading
   archive-YYYY-MM           archive-YYYY-MM-DD.json.gz, Orbit's daily archive as published on that day (first run of the day)
-  catalog-archive-YYYY-MM   catalog-YYYY-MM-DD.json.gz, the TIC catalog copied weekly (the ISO week's Monday names it)
+  catalog-archive-YYYY-MM   catalog-YYYY-MM-DD.json.gz, the TIC catalog copied weekly (the ISO week's Monday names it);
+                            made for 16-30 Nov 2026 only, since the private archive (lane catalog-release) keeps
+                            every day's catalog. upload_catalog_week is kept for those releases' format.
   sats-rd-archive-YYYY-MM   sats-rd-YYYY-MM-DD.json.gz, the map's rocket bodies and debris as read that day (orbit-2.51)
+  sats-archive-YYYY-MM      sats-YYYY-MM-DD.json.gz, the map's active satellites as read that day (orbit-2.99)
 """
 from __future__ import annotations
 
@@ -35,7 +38,12 @@ NOTES = {
     "sats-rd-archive": "Daily dated copies of the satellite map's rocket bodies and debris (sats-rd.json.gz on release "
                        "`catalog`, schema orbit-sats/1), one per Space-Track read. Element sets: Space-Track.org, "
                        "United States Space Command (USSPACECOM), 18th Space Defense Squadron, redistributed under "
-                       "USSPACECOM's blanket approval for basic SSA data. Not for operational use.",
+                       "USSPACECOM's blanket approval for basic SSA data. Not reviewed or endorsed by USSPACECOM. Not for "
+                       "operational use.",
+    "sats-archive": "Daily dated copies of the satellite map's active satellites (/data/sats.json at "
+                    "orbit.theintelligence.company, schema orbit-sats/1), one per CelesTrak read, named by the UTC day of the "
+                    "read. Element sets: CelesTrak (celestrak.org), GP group 'active', from the 18th Space Defense Squadron's GP "
+                    "data. Owners, types and launch dates: " + GCAT_CREDIT + ". Not for operational use.",
 }
 
 
@@ -139,3 +147,17 @@ def upload_sats_rd(path: Path, day: date, repo: str, gh=_gh) -> list[str]:
     """A dated copy of the day's rocket-body and debris file (no clobber)."""
     return put_new(f"sats-rd-archive-{day.strftime('%Y-%m')}", "sats-rd-archive", {f"sats-rd-{day.isoformat()}.json.gz": path},
                    repo, gh)
+
+
+def upload_sats(path: Path, tmp_dir: Path, repo: str, gh=_gh) -> list[str]:
+    """A dated copy of the active satellites' file (gzipped), once per reading. The file's own read time names it, so a run
+    that kept an older file adds nothing, and a day with no reading has no copy."""
+    if not path.exists():
+        return []
+    body = path.read_bytes()
+    day = date.fromisoformat(str(json.loads(body)["read_at"])[:10])
+    name = f"sats-{day.isoformat()}.json.gz"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    q = tmp_dir / name
+    q.write_bytes(gzip.compress(body, 9))
+    return put_new(f"sats-archive-{day.strftime('%Y-%m')}", "sats-archive", {name: q}, repo, gh)

@@ -209,8 +209,8 @@ class FindCli(unittest.TestCase):
         spec.loader.exec_module(self.cli)
         self.search = {"schema": "tic-catalog-search/1", "read": "2026-11-26", "columns": ["key", "name", "other_names", "cospar", "type", "gone"],
                        "objects": [["99001", "TEST SAT", [], "2009-001A", "p", False]]}
-        self.globe = {"built_utc": "2026-11-27T04:46Z", "cols": ["norad", "name", "region", "active", "n", "lon"],
-                      "objects": [[99001, "TEST SAT", "zone", 1, 1.0027, -12.48]], "names": {}}
+        self.globe = {"built_utc": "2026-11-27T04:46Z", "cols": ["norad", "name", "region", "active", "n", "e", "i", "lon"],
+                      "objects": [[99001, "TEST SAT", "zone", 1, 1.0027, 0.0002, 0.05, -12.48]], "names": {}}
 
     def run_find(self, q, poster=None, getter=None, **kw):
         urls = {self.cli.SEARCH_URL: json.dumps(self.search).encode(), self.cli.GEO_URL: json.dumps(self.globe).encode()}
@@ -262,6 +262,21 @@ class Page(unittest.TestCase):
         self.assertIn('getJson("data/itu-links.json")', js)
         self.assertIn("ITU filings linked by review", js)
         self.assertIn("itu.link_note", js)
+
+
+class BlackoutLink(unittest.TestCase):
+    def test_object_page_links_operator_traffic_from_blackouts_own_list(self):
+        js = (ROOT / "site_src" / "object.js").read_text(encoding="utf-8")
+        self.assertIn('getJson(BLACKOUT + "/data/satcom-geo-fleet.json")', js)
+        self.assertIn('fleet.format === "blackout-satcom-geo-fleet/1"', js)
+        self.assertIn('String(s.norad) === n', js)              # matched by NORAD number, never by name
+        self.assertIn("Operator's traffic on Blackout", js)
+        self.assertIn('"/#satcom/geo-" + encodeURIComponent(f.id)', js)
+        self.assertIn("NUMBERED ? getJson(BLACKOUT", js)         # no read for an object with no NORAD number
+
+    def test_csp_allows_blackout(self):
+        headers = (ROOT / "site_src" / "_headers").read_text(encoding="utf-8")
+        self.assertIn("https://blackout.theintelligence.company", headers.split("connect-src", 1)[1].split(";", 1)[0])
 
 
 if __name__ == "__main__":

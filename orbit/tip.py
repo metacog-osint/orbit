@@ -63,6 +63,8 @@ def parse(rows: list[dict], now: datetime, objects: dict | None = None) -> dict:
     whole window (predicted time plus WINDOW minutes) is behind `now`."""
     if not isinstance(rows, list):
         raise ValueError("Space-Track TIP: reply is not a list")
+    if not rows:  # objects reenter every day: 5 days without one message is a failed read, not "nothing predicted"
+        raise ValueError(f"Space-Track TIP: no message in {DAYS} days; refusing an empty reading")
     newest: dict[int, dict] = {}
     count: dict[int, int] = {}
     for r in rows:
@@ -135,16 +137,8 @@ def _after(m: list) -> bool:
     return m[1] > m[2] and (m[3] if m[3] is not None else 99) <= AFTER_MAX_WINDOW
 
 
-def check(messages: list[list], reentries: list[dict], now: datetime, objects: dict | None = None) -> dict:
-    """Each object's last TIP prediction against the time TIP gives after the reentry, and GCAT's time beside both.
-
-    `messages`: compact rows (see `compact`), from the archive and this run, duplicates allowed. TIP's message after
-    the reentry is the newest one issued after the time it gives with a 1-minute window (`_after`). The last
-    prediction is the newest message issued before that time. `offset_min` is TIP's time after the reentry minus
-    the last prediction (positive: it came down later than predicted); `inside` is whether that time falls within
-    the prediction's window. GCAT's time is set against TIP's time after the reentry, or, without one, against the
-    last prediction; GCAT often takes its time from that same TIP message, so a match is not an independent check.
-    Objects whose reentry (or last predicted time) is more than CHECK_DAYS old are left out."""
+def _by_object(messages: list[list] | None) -> dict[int, list]:
+    """Compact messages grouped by NORAD number, each once (the archive and a run can hold the same one)."""
     seen, by = set(), {}
     for m in messages or []:
         if not isinstance(m, (list, tuple)) or len(m) < 5:
@@ -154,6 +148,30 @@ def check(messages: list[list], reentries: list[dict], now: datetime, objects: d
             continue
         seen.add(key)
         by.setdefault(int(m[0]), []).append(m)
+    return by
+
+
+def _split(ms: list[list]) -> tuple[list | None, list[list]]:
+    """One object's messages (sorted here, oldest first) as TIP's message after the reentry, or None, and the
+    predictions issued before the time that message gives (every prediction when there is none)."""
+    ms.sort(key=lambda m: (m[1], m[4] or 0))
+    after = [m for m in ms if _after(m)]
+    assessed = after[-1] if after else None
+    ref = _dt(assessed[2]) if assessed else None
+    return assessed, [m for m in ms if not _after(m) and (ref is None or _dt(m[1]) < ref)]
+
+
+def check(messages: list[list], reentries: list[dict], now: datetime, objects: dict | None = None) -> dict:
+    """Each object's last TIP prediction against the time TIP gives after the reentry, and GCAT's time beside both.
+
+    `messages`: compact rows (see `compact`), from the archive and this run, duplicates allowed. TIP's message after
+    the reentry is the newest one issued after the time it gives with a 1-minute window (`_after`). The last
+    prediction is the newest message issued before that time. `offset_min` is TIP's time after the reentry minus
+    the last prediction (positive: it came down later than predicted); `inside` is whether that time falls within
+    the prediction's window. GCAT's time is set against TIP's time after the reentry, or, without one, against the
+    last prediction; GCAT often takes its time from that same TIP message, so a match is not an independent check.
+    Objects whose reentry (or last predicted time) is before the last CHECK_DAYS UTC dates are left out."""
+    by = _by_object(messages)
     gcat_by = {}
     for r in reentries or []:
         try:
@@ -163,15 +181,11 @@ def check(messages: list[list], reentries: list[dict], now: datetime, objects: d
     objs = objects or {}
     rows = []
     for norad, ms in by.items():
-        ms.sort(key=lambda m: (m[1], m[4] or 0))
-        after = [m for m in ms if _after(m)]
-        assessed = after[-1] if after else None
+        assessed, before = _split(ms)
         ref = _dt(assessed[2]) if assessed else None
-        before = [m for m in ms if ref is None or _dt(m[1]) < ref]
-        before = [m for m in before if not _after(m)]
         last = before[-1] if before else None
         when = ref or (_dt(last[2]) if last else None)
-        if when is None or when < now - timedelta(days=CHECK_DAYS) or when > now:
+        if when is None or when.date() < gcat.first_day(now.date(), CHECK_DAYS) or when > now:
             continue  # too old, or a prediction still ahead (the table above lists it)
         if ref is None and last is not None:
             win = last[3] or 0
@@ -212,3 +226,62 @@ def check(messages: list[list], reentries: list[dict], now: datetime, objects: d
                                                            and "after" in r),
             "gcat_day_or_more": [r["norad"] for r in gc if abs(r["gcat"]["minus_tip_min"]) >= 1440],
             "gcat_not_yet": sum(1 for r in rows if "gcat" not in r)}
+
+
+# Hours before the reentry a prediction was issued: the rows of the error table (orbit-2.66)
+ERROR_BINS = ((0, 2), (2, 6), (6, 12), (12, 24), (24, 72), (72, None))
+P90_MIN = 10  # fewer predictions than this in a row and "9 in 10 within" is left out
+ERROR_ATTRIBUTION = ("Reentry predictions and times: Space-Track.org TIP messages, United States Space Command "
+                     "(USSPACECOM), 18th Space Defense Squadron. Comparison: The Intelligence Company, not reviewed or "
+                     "endorsed by USSPACECOM. Not for operational use.")
+
+
+def _stats(rows: list[tuple]) -> dict:
+    """rows: (norad, hours before the reentry, minutes the reentry came after the predicted time, window in minutes)."""
+    n = len(rows)
+    miss = sorted(abs(r[2]) for r in rows)
+    share = sorted(abs(r[2]) / (r[1] * 60) * 100 for r in rows)
+    mid = lambda v: (v[(n - 1) // 2] + v[n // 2]) / 2  # noqa: E731
+    return {"predictions": n, "objects": len({r[0] for r in rows}),
+            "median_miss_min": round(mid(miss)),
+            "p90_miss_min": miss[-(-9 * n // 10) - 1] if n >= P90_MIN else None,  # nearest rank
+            "median_share_pct": round(mid(share), 1),
+            "inside": sum(1 for r in rows if abs(r[2]) <= (r[3] or 0)),
+            "earlier": sum(1 for r in rows if r[2] < 0), "later": sum(1 for r in rows if r[2] > 0)}
+
+
+def errors(messages: list[list]) -> dict:
+    """How far TIP's predictions were from the time TIP itself gives after the reentry, by how long before the
+    reentry each was issued (orbit-2.66).
+
+    Every kept message of every object that has TIP's message after the reentry (`_after`) is one row of the count:
+    its miss is that message's time minus the predicted time (negative: the object came down earlier than
+    predicted), set against the hours from the prediction's issue to the reentry. A row of the table holds the
+    predictions issued in one span of hours before the reentry: how many, of how many objects, the median miss, the
+    miss 9 in 10 stayed within (nearest rank; left out under P90_MIN predictions), the median miss as a share of the
+    time then left, how many reentries fell inside the prediction's window, and how many came earlier or later than
+    predicted. `last` is the same count over each object's last prediction only. Objects with no message after the
+    reentry are counted in `no_after` and left out: there is no time to measure against. GCAT's time is not the
+    measure here, because GCAT often takes it from that same TIP message (`check`)."""
+    rows, no_after, refs = [], 0, []
+    last = []
+    for norad, ms in _by_object(messages).items():
+        assessed, before = _split(ms)
+        if not assessed:
+            no_after += 1
+            continue
+        ref = _dt(assessed[2])
+        refs.append(assessed[2])
+        mine = [(norad, (ref - _dt(m[1])).total_seconds() / 3600, _min(ref, _dt(m[2])), m[3]) for m in before]
+        rows.extend(mine)
+        if mine:
+            last.append(mine[-1])
+    bins = []
+    for lo, hi in ERROR_BINS:
+        got = [r for r in rows if r[1] >= lo and (hi is None or r[1] < hi)]
+        bins.append({"from_h": lo, "to_h": hi, **(_stats(got) if got else {"predictions": 0, "objects": 0})})
+    kept = [m[1] for m in messages or [] if isinstance(m, (list, tuple)) and len(m) >= 5]
+    return {"attribution": ERROR_ATTRIBUTION, "kept_since": min(kept, default=None),
+            "objects": len(refs), "predictions": len(rows), "no_after": no_after,
+            "first_reentry": min(refs, default=None), "last_reentry": max(refs, default=None),
+            "bins": bins, "last": _stats(last) if last else None}

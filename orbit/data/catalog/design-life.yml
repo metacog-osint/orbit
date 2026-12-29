@@ -1,0 +1,31 @@
+# Design life by NORAD number (ideas#1016): shown on object pages only from a reviewed entry naming its source.
+# Every entry needs norad, name, years, source, url, read (the date the page was read) and says (a short quote of
+# the source's own words). An entry missing any of them stops the build. Values are the source's, never estimated.
+- norad: 49260
+  name: LANDSAT 9
+  years: 5
+  source: USGS, Landsat 9 mission page
+  url: https://www.usgs.gov/landsat-missions/landsat-9
+  read: 2026-12-10
+  says: Design Life: 5 years Consumables: 10 years
+- norad: 40697
+  name: SENTINEL-2A
+  years: 7.25
+  source: ESA SentiWiki, Sentinel-2 mission
+  url: https://sentiwiki.copernicus.eu/web/s2-mission
+  read: 2026-12-10
+  says: The satellite lifespan is 7.25 years
+- norad: 42063
+  name: SENTINEL-2B
+  years: 7.25
+  source: ESA SentiWiki, Sentinel-2 mission
+  url: https://sentiwiki.copernicus.eu/web/s2-mission
+  read: 2026-12-10
+  says: The satellite lifespan is 7.25 years
+- norad: 60989
+  name: SENTINEL-2C
+  years: 7.25
+  source: ESA SentiWiki, Sentinel-2 mission
+  url: https://sentiwiki.copernicus.eu/web/s2-mission
+  read: 2026-12-10
+  says: The satellite lifespan is 7.25 years

@@ -87,3 +87,69 @@ braking from it, which folded the 2025 move's 10-day coast into "speeding up" (1
 6. **The start of the 2026 move:** at 1.62° a day on 21 Nov, 1.71° west of 62°E, uniform speeding up from rest puts
    the start about 2 days earlier (about 19 Nov). Past moves took 0.7-6.8 days to reach full speed, so this
    estimate rests on the assumption of uniform speeding up and should be shown with that caveat.
+
+## The 2026 move, as of 8 Dec 2026
+Orbit's own public GEO release (`geo-2026`, element files July-December 2026) and the stored history above. No new
+Space-Track request.
+
+**Sets.** After 15 Oct 15:56Z (61.99°E, held) the public sets are: 21 Nov 15:41Z, 60.29°E, 1.62°/day west, +127 km;
+22 Nov 15:37Z, 58.19°E, 2.47°/day, +193 km; 30 Nov 13:18Z, 23.46°E, 4.73°/day, +372 km; 1 Dec 16:39Z, 18.81°E,
+3.68°/day, +289 km. Nothing newer by the 15:15Z GEO run of 8 Dec. Each set's height agrees with its drift (about
+0.013°/day per km, item 4 above), so the fall on 1 Dec reads as a real slowdown, not a fitting artefact.
+
+**Cadence.** March 2023 to July 2025: 26-82 sets a month (most months over 55), a median of 0.4-0.6 days apart; during moves no gap over
+3.5 days. From August 2025: 23-31 sets a month, a median of about a day apart, with a 17.5-day gap in September 2025
+(at a stop). The 37-day gap from 15 Oct to 21 Nov 2026 is the longest in the history, and since then there are 4 sets
+in 17 days. The same gap, 15 Oct to 21 Nov, shows for four other objects in Orbit's release (SHIYAN 12 01 and 02,
+SJ-25, TJS-16), whose newest sets are also from 1 Dec, so it is a pattern in what is published for several objects,
+not something only this object shows.
+
+**Publication delay.** Space-Track's creation time less the epoch: median 6.5 h in 2023, 2.4 h in 2026 (90th
+percentile 9 h). Orbit first held the 21 and 22 Nov sets about 5 h after their epochs, the 30 Nov set 17 h after, and
+the 1 Dec set 49 h after (the GEO run published nothing from 1 Dec 05:52Z to 3 Dec).
+
+**What the tracker showed.** Coast case only (never 3 moving sets with rising rates); "braking seen" on the 1 Dec
+set (one fall, 0.92°/day per day against the set 1.1 days earlier, a stop at constant braking near 11.4°E about
+5 Dec); never a steady projection; stale from 4 Dec 16:39Z, after which the card showed no position.
+
+**Brake projection at sparse cadence.** The three long moves replayed with their sets thinned to one every N days
+(eight offsets each). One a day: a steady projection on every offset, 4.0-8.1 days before arrival, off 0.8-4.3°. One
+every 2 days: every offset, 0.9-4.8 days before arrival, off under 0.8°. One every 4 days: on 9 of 24 offsets, 1.4-2.7
+days before arrival. One every 6 days: on 1 of 24. At the 2026 cadence a steady projection gives a few days' notice
+at best, and often none.
+
+**First falls.** The first set showing a fall gave stops 21.9° short (2023), 1.3° long (2023) and 59.4° long
+(2025), with braking rates of 0.07-0.65°/day per day. The 1 Dec 2026 fall, 0.92, is near the fastest seen between
+any two sets on the long moves (0.52-1.08).
+
+**Distance left against speed.** On the long moves, from sets at 63-93% of the peak drift (the 1 Dec 2026 set was at 78%), the distance still to go
+was 0.85 to 1.62 times the square of the drift (degrees, degrees a day), and the stop came 7.7 to 10.8 days later.
+Used on each move with the other two as the reference, that range held the real stop at 22 of 44 braking sets
+(10 of 10, 9 of 21, 3 of 13). Three moves are too few for a range drawn from them to be relied on.
+
+## The stop, as of 10 Dec 2026
+**Set.** 9 Dec 2026 16:10Z: 9.97°E, 0.007°/day west, +0.5 km, in Orbit's GEO run of 10 Dec. It is the first set
+since 1 Dec 16:39Z (8.0 days), so the stop began somewhere in those 8 days and the arrival date cannot be narrowed.
+The nearest station-kept object in Orbit's day file of 10 Dec is Eutelsat 10B at 9.99°E (0.02° away); Eutelsat 9B
+and KA-SAT sit at 9.04°E. Its 2023 stop was at 8.93°E. One set under 0.1°/day is not yet a stop by the rules above
+(2 days); from `orbit-2.78` the tracker and the feed carry it as a stop not yet confirmed.
+
+**Scored against it.**
+- One-fall arithmetic on the 1 Dec set (constant braking at 0.92°/day per day): 11.4°E, 1.4° short. Its date
+  (about 5 Dec) cannot be checked, as no set falls between 1 and 9 Dec.
+- Distance left against speed: the real distance from the 1 Dec set was 8.8°, 0.65 times the square of its drift,
+  under the 0.85-1.62 range of the long moves. The range (7.3°E to 3.1°W) missed the stop by 2.7°; it is not shown on
+  the page.
+- The tracker never had a steady projection, so it gave no notice of the stop, and never claimed one. It was stale
+  from 4 Dec.
+- The move: 52.0° west from 61.99°E, at most about 21 days from the estimated start (about 19 Nov) to the first set
+  at the stop (9 Dec 16:10Z).
+
+## The stop, confirmed (23 Dec 2026)
+**Sets.** Nine sets from 17 Dec 21:13Z to 22 Dec 05:10Z, all under 0.02°/day (0.002 to 0.013°/day west), in
+`geo-elements-2026-12.json.gz`. With the 9 and 10 Dec sets (0.007 and 0.011°/day), the object has held under
+0.1°/day for 13 days, past the 2-day rule, so the stop is confirmed. The live `movers.json` (23 Dec 14:20Z) no
+longer lists it as a mover.
+
+**Gap.** No public set between 10 Dec 16:07Z and 17 Dec 21:13Z (7.2 days). The longitude was not re-measured in
+that gap.

@@ -23,6 +23,13 @@ class CesiumPatch(unittest.TestCase):
         note = (CESIUM / "PATCHED.md").read_text(encoding="utf-8")
         self.assertIn(hashlib.sha256(body).hexdigest(), note)  # the note names the patched file it describes
 
+    def test_no_blocked_inline_styles(self):
+        body = (CESIUM / "Cesium.js").read_bytes()
+        self.assertNotIn(b'setAttribute("style","image-rendering', body)
+        self.assertNotIn(b'style="vertical-align: -7px"', body)
+        self.assertEqual(body.count(b'alt="Cesium ion" title="Cesium ion"'), 1)
+        self.assertIn('img[title="Cesium ion"]', (ROOT / "site_src" / "style.css").read_text(encoding="utf-8"))
+
     def test_licences_present(self):
         self.assertTrue((CESIUM / "LICENSE.md").exists())
         self.assertTrue((ROOT / "site_src" / "vendor" / "satellite.js" / "LICENSE.md").exists())
@@ -40,6 +47,13 @@ class Csp(unittest.TestCase):
         self.assertNotIn("'unsafe-inline'", script)
         self.assertNotIn("blob:", script)  # globe.js unsets CESIUM_WORKERS so workers load from Workers/ instead
         self.assertIn("'wasm-unsafe-eval'", script)
+
+    def test_no_base_or_form_targets(self):
+        """No <base> element and no form posts anywhere: the search forms are handled in script."""
+        c = self.csp()
+        self.assertEqual(c.get("base-uri"), "base-uri 'none'")
+        self.assertEqual(c.get("form-action"), "form-action 'none'")
+        self.assertEqual(c.get("frame-ancestors"), "frame-ancestors 'none'")
 
     def test_globe_hosts(self):
         c = self.csp()

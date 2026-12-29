@@ -13,6 +13,10 @@
 .howto { margin-top: 3rem; padding-top: 1.75rem; border-top: 1px solid var(--line); scroll-margin-top: 1rem; }
 .howto > h2 { margin-top: 0; }
 .howto > p, .howto > ul { max-width: 50rem; }
+.howto > details { max-width: 50rem; border-top: 1px solid var(--line); }
+.howto > details:last-of-type { border-bottom: 1px solid var(--line); }
+.howto > details > summary { cursor: pointer; padding: .55rem 0; color: var(--acc); }
+.howto > details > p { margin: 0 0 .9rem; }
 button.linkish { font: inherit; font-size: var(--fs-sm); color: var(--acc); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .geo-strip { width: 100%; height: auto; display: block; margin: .3rem 0; }
 .geo-strip line { stroke-width: 1.2; }
@@ -98,6 +102,14 @@ button.linkish { font: inherit; font-size: var(--fs-sm); color: var(--acc); back
 .geo-page .tw { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: .3rem 0; }
 /* listed satellites on the move (ideas#321): the chart is drawn at the box's own width, so 12px text stays 12px */
 .mv-h { scroll-margin-top: 1rem; }
+.mv-fold { border-top: 1px solid var(--line); }
+/* orbit-2.75: Belt board parts and the sets that came back fold under their own headings */
+.bb-fold { border-top: 1px solid var(--line); }
+.bb-fold > summary { cursor: pointer; list-style-position: outside; margin-left: 1rem; }
+.bb-fold > summary > h3 { display: inline; }
+.bb-n { font-weight: 400; color: var(--muted, inherit); }
+.mv-fold > summary { cursor: pointer; list-style-position: outside; margin-left: 1rem; }
+.mv-fold > summary > .mv-h { display: inline; }
 .mv-caveat { max-width: 50rem; border-left: 3px solid var(--line-2); padding-left: .6rem; }
 .mv-chartbox { margin: .5rem 0 .2rem; min-height: 1rem; }
 .mv-chart { display: block; max-width: 100%; height: auto; background: var(--surface-chart); border: 1px solid var(--line-2); border-radius: var(--r); }
@@ -139,4 +151,10 @@ button.mv-tt { font: inherit; color: inherit; background: none; border: 0; paddi
   .mv-pass-t th:nth-child(3), .mv-pass-t td:nth-child(3) { display: none; }   /* degrees ahead: the longitude says it */
   .mv-pass-t th:nth-child(5), .mv-pass-t td:nth-child(5) { display: none; }   /* from now: shown under the date instead */
   .mv-fn { display: block; }
+}
+/* Narrow screens: the Filters and Callouts panels span the control bar, so neither opens past the screen's edge. */
+@media (max-width: 48rem) {
+  .globe-bar { position: relative; }
+  .globe-filters { position: static; }
+  .globe-filters > div { top: auto; left: 0; right: 0; min-width: 0; margin-top: .3rem; max-height: 70vh; overflow: auto; }
 }

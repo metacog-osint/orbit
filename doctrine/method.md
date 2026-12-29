@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.11`, 16 Nov 2026)
+# Orbit method (`orbit-2.110`, 29 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -15,11 +15,27 @@ Every item is an **observation** (measured or reported, no judgment). Most are t
 two kinds can be tier **anomaly**, each against a baseline from GCAT's own history (see "Anomalies against GCAT's
 history" below). Orbit makes no warnings.
 
+## By topic
+The sections below stand in the order they were written. This list groups them; a later section can change an earlier one's rule.
+
+- **Rules and scope:** [Purpose](#purpose), [Lanes](#lanes), [Rules](#rules), [Not built](#not-built), [The last N days, and what counts as reentered](#the-last-n-days-and-what-counts-as-reentered-orbit-293-24-dec-2026), [The method stamp is the newest section](#the-method-stamp-is-the-newest-section-orbit-268-9-dec-2026), [The globe's inline styles and credit](#the-globes-inline-styles-and-credit-orbit-2103-28-dec-2026).
+- **Launches and new payloads:** [Launch hazard warnings](#launch-hazard-warnings-orbit-22), [Headlines for scheduled launches](#headlines-for-scheduled-launches-orbit-25), [Launch ledger](#launch-ledger-orbit-29-16-nov-2026), [Payload orbits](#payload-orbits-orbit-210-16-nov-2026), [Launch's place check](#launchs-place-check-orbit-210-16-nov-2026), [Paths of new payloads](#paths-of-new-payloads-orbit-212-16-nov-2026), [Launch lanes retired](#launch-lanes-retired-orbit-232-25-nov-2026-ideas69), [Launch items become object items](#launch-items-become-object-items-orbit-274-10-dec-2026), [Neighbours of a new object](#neighbours-of-a-new-object-orbit-279-10-dec-2026), [Links between Orbit and Launch](#links-between-orbit-and-launch-orbit-257-29-nov-2026).
+- **Reentries:** [Predicted reentries](#predicted-reentries-orbit-213-17-nov-2026), [How far off TIP's predictions were](#how-far-off-tips-predictions-were-orbit-266-9-dec-2026), [UK monthly counts](#uk-monthly-counts-orbit-2102-28-dec-2026), [Reentry predictions in the feed](#reentry-predictions-in-the-feed-orbit-285-17-dec-2026).
+- **Orbit changes in watched objects:** [Orbit changes in watched objects](#orbit-changes-in-watched-objects-orbit-24), [GEO changes wait for a confirming set](#geo-changes-wait-for-a-confirming-set-orbit-247-27-nov-2026), [GEO north-south episodes at their net size](#geo-north-south-episodes-at-their-net-size-orbit-260-4-dec-2026), [Listed changes on objects that cannot manoeuvre](#listed-changes-on-objects-that-cannot-manoeuvre-orbit-2106-28-dec-2026), [Intelsat's post-manoeuvre sets, kept for scoring](#intelsats-post-manoeuvre-sets-kept-for-scoring-orbit-276-10-dec-2026), [A stop not yet confirmed](#a-stop-not-yet-confirmed-orbit-278-10-dec-2026), [Old changes and old sets](#old-changes-and-old-sets-orbit-286-23-dec-2026), [Listed changes that were withdrawn or re-dated](#listed-changes-that-were-withdrawn-or-re-dated-orbit-288-23-dec-2026), [Low-orbit manoeuvres against the missions' own records](#low-orbit-manoeuvres-against-the-missions-own-records-orbit-2105-28-dec-2026).
+- **The GEO belt:** [The GEO region](#the-geo-region-16-nov-2026-step-2-of-geo-move-planmd), [GEO drift counts the turn of perigee and node](#geo-drift-counts-the-turn-of-perigee-and-node-orbit-298-28-dec-2026), [Element-set history near GEO](#element-set-history-near-geo-orbit-2100-28-dec-2026), [Moves across the whole belt](#moves-across-the-whole-belt-orbit-2108-28-dec-2026), [One list of moves on both pages](#one-list-of-moves-on-both-pages-orbit-2109-28-dec-2026), [GEO callouts](#geo-callouts-17-nov-2026-step-3-of-geo-move-planmd), [The GEO page](#the-geo-page-18-nov-2026-step-4-of-geo-move-planmd), [What a GEO change did, notable changes and other names](#what-a-geo-change-did-notable-changes-and-other-names-orbit-226-23-nov-2026-ideas249-250-251), [GEO relocation tracker](#geo-relocation-tracker-orbit-227-25-nov-2026-ideas248-calibrated-by-ideas256), [GEO movers: chart, summary and phone tables](#geo-movers-chart-summary-and-phone-tables-orbit-228-24-nov-2026-ideas321), [GEO movers: terms in place, open stop history, last 24 hours](#geo-movers-terms-in-place-open-stop-history-last-24-hours-orbit-229-24-nov-2026-ideas322), [GEO movers: what a stale card keeps, set cadence, C7 beside a mover](#geo-movers-what-a-stale-card-keeps-set-cadence-c7-beside-a-mover-orbit-263-8-dec-2026-ideas248), [GEO relocation feed items](#geo-relocation-feed-items-orbit-230-24-nov-2026-ideas323), [GEO slot search and who held a slot](#geo-slot-search-and-who-held-a-slot-orbit-231-25-nov-2026-ideas366), [GEO uploads never lose what the releases hold](#geo-uploads-never-lose-what-the-releases-hold-orbit-236-26-nov-2026), [GEO two-set rule](#geo-two-set-rule-orbit-238-26-nov-2026-ideas252), [Gaps in public element sets](#gaps-in-public-element-sets-orbit-240-27-nov-2026), [The GEO role list: claim and status](#the-geo-role-list-claim-and-status-orbit-245-27-nov-2026), [The GEO role list: sources that were opened](#the-geo-role-list-sources-that-were-opened-orbit-248-27-nov-2026), [The GEO page's notes and the Footprints cases fold](#the-geo-pages-notes-and-the-footprints-cases-fold-orbit-269-9-dec-2026), [The GEO page's tables open in a window](#the-geo-pages-tables-open-in-a-window-orbit-273-10-dec-2026), [The Belt board and the no-recent-set list fold by part](#the-belt-board-and-the-no-recent-set-list-fold-by-part-orbit-275-10-dec-2026).
+- **Satellites, names and constellations:** [Object pages](#object-pages-orbit-220-18-nov-2026), [The satellite map's data](#the-satellite-maps-data-orbit-223-20-nov-2026-ideas71-map-design-approved), [Rocket bodies and debris on the map](#rocket-bodies-and-debris-on-the-map-orbit-251-27-nov-2026), [The satellite map](#the-satellite-map-orbit-224-20-nov-2026-ideas71), [The satellite map's added options](#the-satellite-maps-added-options-orbit-237-26-nov-2026-ideas138), [Current and former names](#current-and-former-names-orbit-233-26-nov-2026-ideas376), [The current declared name beside the catalogue name](#the-current-declared-name-beside-the-catalogue-name-orbit-234-26-nov-2026-ideas379), [Name swaps from the alias file, Prowler, and "PAYLOAD x" placeholders](#name-swaps-from-the-alias-file-prowler-and-payload-x-placeholders-orbit-235-26-nov-2026), [Names registered with the United Nations](#names-registered-with-the-united-nations-orbit-250-27-nov-2026), [Sun-synchronous orbits](#sun-synchronous-orbits-orbit-279-10-dec-2026), [Sun-synchronous upkeep status](#sun-synchronous-upkeep-status-orbit-281-11-dec-2026), [Constellation counts](#constellation-counts-orbit-292-24-dec-2026), [Constellations in the brief files](#constellations-in-the-brief-files-orbit-297-24-dec-2026), [Navigation satellite health](#navigation-satellite-health-orbit-296-24-dec-2026), [Navigation satellite manoeuvres](#navigation-satellite-manoeuvres-orbit-2101-28-dec-2026), [Orbit's detector against CODE's list](#orbits-detector-against-codes-list-orbit-2104-28-dec-2026), [Navigation health when files are late](#navigation-health-when-files-are-late-orbit-2107-28-dec-2026), [Imaging: last acquired and Landsat next due](#imaging-last-acquired-and-landsat-next-due-orbit-252-27-nov-2026), [Whose catalog number it is, and empty replies](#whose-catalog-number-it-is-and-empty-replies-orbit-294-24-dec-2026), [Manoeuvres NOAA announces](#manoeuvres-noaa-announces-orbit-2105-28-dec-2026), [Dates without a year in NOAA's notices](#dates-without-a-year-in-noaas-notices-orbit-2110-29-dec-2026).
+- **Counts against normal:** [Baselines from GCAT's history](#baselines-from-gcats-history-orbit-28), [Anomalies against GCAT's history](#anomalies-against-gcats-history-orbit-249-27-nov-2026).
+- **ASAT tests and close approaches:** [Anti-satellite test history](#anti-satellite-test-history-orbit-23), [Rendezvous and proximity operations](#rendezvous-and-proximity-operations-orbit-27).
+- **Space weather:** [The space environment beside the records](#the-space-environment-beside-the-records-orbit-282-11-dec-2026), [Whose reading it is: satellites, Ap and the older Kp](#whose-reading-it-is-satellites-ap-and-the-older-kp-orbit-283-16-dec-2026), [The storm mark and the launch's Kp in the feed](#the-storm-mark-and-the-launchs-kp-in-the-feed-orbit-284-16-dec-2026).
+- **The feed, the lead and the briefs:** [Daily lead](#daily-lead-orbit-218-18-nov-2026), [Feed contract revision 2.1](#feed-contract-revision-21-orbit-225-23-nov-2026), [One id per feed item; no digest of the watch-list reply; unread GEO day files named](#one-id-per-feed-item-no-digest-of-the-watch-list-reply-unread-geo-day-files-named-orbit-264-9-dec-2026), [Feeds a reader can subscribe to](#feeds-a-reader-can-subscribe-to-orbit-277-10-dec-2026), [Links, tags and countries on every item](#links-tags-and-countries-on-every-item-orbit-287-23-dec-2026), [Which items come first in the feed](#which-items-come-first-in-the-feed-orbit-289-23-dec-2026), [What changed in 1, 7 and 30 days](#what-changed-in-1-7-and-30-days-orbit-290-24-dec-2026).
+- **Data files, archives and sources' health:** [Orbit's own daily archive](#orbits-own-daily-archive-orbit-211-16-nov-2026), [Per-source health in the feed](#per-source-health-in-the-feed-orbit-219-18-nov-2026), [Retention](#retention-18-nov-2026-no-program-loses-data-views-may-filter-storage-keeps-all), [Which run asks Space-Track, and what is late](#which-run-asks-space-track-and-what-is-late-orbit-291-24-dec-2026), [Data index and field contracts](#data-index-and-field-contracts-orbit-295-24-dec-2026), [Dated copies of the active satellites](#dated-copies-of-the-active-satellites-orbit-299-28-dec-2026).
+- **Pages:** [The globe](#the-globe-orbit-211-16-nov-2026), [Pages](#pages-orbit-222-20-nov-2026-ideas71-and-ideas83), [Reading order and plain words on the pages](#reading-order-and-plain-words-on-the-pages-orbit-265-9-dec-2026), [The home page opens on the map; long notes fold](#the-home-page-opens-on-the-map-long-notes-fold-orbit-267-9-dec-2026), [Links to Launch and Noisefloor](#links-to-launch-and-noisefloor-orbit-270-9-dec-2026), ["Elsewhere today" on the home page](#elsewhere-today-on-the-home-page-orbit-271-9-dec-2026), [Six tabs](#six-tabs-orbit-272-9-dec-2026), [Worked examples on the Sources page](#worked-examples-on-the-sources-page-orbit-280-11-dec-2026).
+
 ## Lanes
 
 | Lane | Source | What Orbit takes |
 |---|---|---|
-| `catalog` | GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0: `satcat`, `satcat100k`, `auxcat`, `tmpcat`, `launch`, `sites`, `orgs` | Orbital launches in the last 30 days (feed: 7), reentries dated in the last 30 days (feed: 7), catalog changes between two readings, owner-code counts |
+| `catalog` | GCAT (J. McDowell, planet4589.org/space/gcat), CC BY 4.0: `satcat`, `satcat100k`, `auxcat`, `tmpcat`, `launch`, `sites`, `orgs` | Orbital launches in the last 30 days (feed: what GCAT has cataloged from those of the last 7, `orbit-2.74`), reentries dated in the last 30 days (feed: 7), catalog changes between two readings, owner-code counts |
 | `upcoming` (retired `orbit-2.32`) | Launch Library 2 (The Space Devs), detailed mode | Launches scheduled in the next 14 days, with the provider's country |
 | `ledger` (`orbit-2.9`) (retired `orbit-2.32`) | Orbit's launch ledger from Launch Library 2, on Orbit's public release | Every launch since 1 Jan 2024, checked hourly; the launches GCAT hasn't listed yet |
 | `pairs` (`orbit-2.10`) (retired `orbit-2.32`) | The suite's Launch program (launch.theintelligence.company), its published snapshot | Launch's place check on Orbit's own hazard areas and scheduled launches: time and place, grouped, or time only, with azimuth, distance and implied inclination |
@@ -27,6 +43,10 @@ history" below). Orbit makes no warnings.
 | `counterspace` (`orbit-2.3`) | Secure World Foundation, "History of ASAT Testing in Space" sheet (Global Counterspace Capabilities 2026, CC BY-NC 4.0), CSV export | Every anti-satellite test in space SWF lists since 1959, with debris created, re-entered and still on orbit; tests new since Orbit's last reading |
 | `decay` (`orbit-2.13`) | Space-Track.org TIP messages (USSPACECOM, 18th Space Defense Squadron), class `tip` | The newest reentry prediction for each object messaged in the last 5 days: predicted time, window, the object's place at that time, next report |
 | `rpo` (`orbit-2.7`, matching `orbit-2.16`) | Secure World Foundation, "History of Robotic Rendezvous and Proximity Operations in Space" sheet (same report, CC BY-NC 4.0), CSV export of three data tabs and the About tab | Every rendezvous and proximity operation SWF lists (Commercial/Civil, Military/Intelligence, Planned), in SWF's words, with Orbit's reading of each date and GCAT matches |
+| `swx` (`orbit-2.82`) | Noisefloor, the suite's spectrum program: its published space weather file, contract `nf-swx/1` (the values are NOAA Space Weather Prediction Center's) | Kp, Ap and F10.7 into a stored history, the reading as it stands, GOES particle flux; storm windows and the storm mark on low-orbit changes (on the pages; in the feed's items from `orbit-2.84`) |
+| `navhealth` (`orbit-2.96`) | International GNSS Service (IGS): the merged broadcast file of all systems, one a day, from its data centre at ESA's GSSC; and IGS's satellite metadata file | Each navigation satellite's messages and health flags for the day, with its catalog number, and what changed from the day before |
+| `navburns` (`orbit-2.101`) | Center for Orbit Determination in Europe (CODE), University of Bern: its yearly satellite problem file | The satellite and time of each manoeuvre CODE lists, with the satellite IGS had on that number then. No copy of the file |
+| `planned` (`orbit-2.105`) | NOAA, Office of Satellite and Product Operations: its satellite alert messages | What each notice of an orbit manoeuvre says: satellite, days, data window, burn time and size where stated |
 
 GCAT republishes about once a day, at no fixed time (file headers seen 13 Nov 2026 00:21 UTC and 15 Nov 10:18
 UTC), so a run reads it within six hours of an update. A run asks each file's Last-Modified date first and downloads
@@ -54,7 +74,8 @@ nothing (about 37 MB) unless one has changed.
    owner is its own GCAT state. A scheduled launch's provider country is Launch Library 2's, and its site country
    is the pad's. The two sources can differ: GCAT files Rocket Lab's launches under its New Zealand company
    (RLABN, NZ), Launch Library 2 under the US. Each is shown as its source gives it. Launch items in the feed
-   now list the launching country with the site and payload owners.
+   now list the launching country with the site and payload owners; from `orbit-2.74` they are object items and
+   name the payload owners only.
 8. **A scheduled launch is the provider's or press's schedule**, as Launch Library 2 lists it. It moves, and
    some military launches are listed late or not at all.
 
@@ -162,8 +183,9 @@ launches. No licence or terms stated (read 15 Nov 2026); asked of The Space Devs
 Source: Space-Track.org (USSPACECOM, 18th Space Defense Squadron) GP and GP_HISTORY element sets for a private
 watch list. Space-Track's documentation gives USSPACECOM's blanket approval to redistribute basic SSA data
 "conditioned on appropriate citation". The citation and disclaimer are in `spacetrack-disclaimer.md`, approved by
-on 14 Nov 2026, and appear on the card, in `snapshot.json` (`maneuvers.attribution`) and in the footer. Raw
-element sets are not republished. In the feed from 15 Nov 2026 (approved): one item per listed change (kind
+on 14 Nov 2026, and appear on the card, in `snapshot.json` (`maneuvers.attribution`) and in the footer. The watched
+objects' element sets are not republished (the GEO region's and the rocket-body and debris sets are:
+`spacetrack-disclaimer.md` section 5). In the feed from 15 Nov 2026 (approved): one item per listed change (kind
 `maneuver`, off the map), carrying the citation; COP's gate holds the kind from joins as military context.
 1. **Space-Track's limits kept:** at most four requests a run, 2.5 s apart; GP at most once an hour, never at
    :57-:03 or :27-:33; each object's history (60 days) read once and stored, never asked for again. **The account
@@ -292,6 +314,78 @@ of the larger.
    The belt board's orbit changes and the GEO callouts' listed-role changes use the same detector, so they follow
    this rule too; the GEO two-set rule (`orbit-2.38`) is unchanged.
 
+## GEO north-south episodes at their net size (`orbit-2.60`, 4 Dec 2026)
+After a north-south station-keeping burn on a GEO satellite held near zero inclination, the published element sets
+often jump back and forth in plane for several days, by 0.02-0.03 deg between sets 3-6 hours apart, before they
+settle. Each jump was listed, so one burn could be listed as several plane changes whose total ran two to four times
+what the burn needed (`docs/validation/maneuver-calibration.md`, "Station-kept GEO satellites held near zero
+inclination"). `orbit-2.47` removes few of these: the off sets come several in a row, so each confirms the one before.
+1. **The rule (`orbit/maneuver.py`, step 9; GEO only, `EPISODE_REGIMES`):** after `orbit-2.47`, listed changes
+   that are mainly cross-track and less than `EPISODE_DAYS` (2 days) apart, from the end of one to the start of the
+   next, are one episode. The episode is listed once, from its first change's start to its last change's end. Its
+   size is the net plane change: the median orbit normal (sin i sin node, -sin i cos node, cos i) of the
+   `EPISODE_SETS` (3) sets before the first change against the 3 sets after the last, less the object's own steady
+   drift of that vector (lunar and solar pull, the median rate across its set pairs) over the time between the two
+   medians. The orbit normal is used because near zero inclination a 0.02 deg jump also swings the node through
+   tens of degrees, and because the angle it turns through is the whole plane change at any inclination (an
+   inclined geosynchronous orbit keeps its full inclination change). **Neither window crosses another listed
+   change** (any main term) **or a pair of sets 48 hours or more apart**: a window that did would take that
+   change's plane change into the episode. A lone change is an episode of one, so it too is re-sized, and it waits
+   for 3 sets after it. `di_deg` is the change in median inclination; `da_km` and `dv_sma_ms` are the sums over
+   the episode's changes, as before. Each episode carries `episode`: how many changes it holds and what they listed.
+2. **Counted, not listed:** an episode whose net plane change is under the 0.25 m/s GEO floor
+   (`episode_below_report`): the plane went back where it was. An episode with fewer than 3 sets after it waits
+   (`awaiting_settle`) and is listed when they come. The card's "Counted, not listed" line gives these counts and
+   the number of plane changes folded into an episode (`episode_merged`).
+3. **Left as listed:** in-track and eccentricity changes (relocations, east-west station keeping, SJ-21's tow), a
+   cross-track change measured across a tracking gap (the `gap` label, 48 hours or more: sparse sets give no
+   settled orbit either side, and gap changes end where the next begins, so chaining them would make one episode
+   of weeks), and an episode whose window before or after can't hold 3 sets without crossing another listed
+   change or a gap (the start of the record, a relocation just before, BeiDou-2 G2's plane change just after its
+   graveyard raise). An episode short of 3 sets only because the record ends there waits.
+4. **Measured** (Orbit's public `geo-elements-2026-07..11` sets, 1 Jul to 27 Nov 2026, whole series, `orbit-2.53`
+   against `orbit-2.60`; listed cross-track changes and their total; re-measured 4 Dec 2026 with the bounded
+   windows: the seven station-kept satellites changed by at most 2 listings, Luch 2, SJ-21 and the all-GEO row as
+   shown):
+
+   | Record | Cross-track listed before | After | Total before (m/s) | After (m/s) | Folded / under floor / waiting |
+   |---|---|---|---|---|---|
+   | Eutelsat 70B | 11 | 11 | 23.6 | 22.8 | 0 / 0 / 0 |
+   | Astra 2G | 21 | 14 | 43.6 | 29.7 | 7 / 0 / 0 |
+   | SES-11 | 31 | 11 | 74.8 | 25.6 | 20 / 0 / 0 |
+   | Turksat 4B | 35 | 19 | 69.4 | 35.2 | 13 / 3 / 0 |
+   | IS-15 | 27 | 19 | 34.4 | 18.2 | 6 / 1 / 0 |
+   | IS-22 | 34 | 17 | 59.5 | 26.3 | 16 / 0 / 1 |
+   | Galaxy 35 | 32 | 21 | 45.3 | 23.2 | 9 / 1 / 0 |
+   | Luch (Olymp) 2 case, 1,349 days | 71 | 55 | 78.8 | 65.1 | 8 / 6 / 0 |
+   | SJ-21 (49330), Dec 2021 to Feb 2022 | 3 | 3 | 3.4 | 3.4 | 0 / 0 / 0 |
+   | Every GEO object in release `geo-2026` (1,755) | 6,138 | 4,069 | 16,019 | 12,016 | - / 208 / 21 |
+
+   The seven station-kept satellites' totals now come to 1.1-1.6 times their north-south need (the calibration
+   table). In-track and eccentricity listings are unchanged on every object, so Luch 2's relocations (40 in-track
+   listings) and SJ-21's tow and return (69.6 and 70.7 m/s in-track) are listed as before; BeiDou-2 G2's graveyard
+   raise and the plane change after it are unchanged. On Luch 2 no episode nets more than 1.05 times what
+   it listed. The ISS case is not GEO and is unchanged (5 of 5, 10 listed). Across every GEO object the largest
+   cross-track totals that remain are changes across tracking gaps, left as listed.
+   Across every GEO object (2,957 episodes) two more things were checked on 4 Dec 2026:
+   - **40 episodes net more than 1.5 times what they listed.** 39 are lone changes and all listed under 0.5 m/s
+     (0.25-0.49), near the floor; 38 net under 1 m/s. The medians of 3 sets either side take in the scatter of the
+     sets themselves (in 12 of the 40 the sets within one window differ by more than the change listed) and part of
+     a burn spread over pairs too small to mark. It is not the drift removal: 28 of the 40 net more than 1.5 times
+     their listing with no drift removed, and only 5 start within 10 days of the record's start. Together they add
+     13.8 m/s to the 4,663 m/s that all episodes net, so they are left as measured.
+   - **The longest episode runs 17.9 days** (38867 from 4 Jul, 9 changes); 30 run more than 10 days. Their windows
+     are settled (the sets within a window differ by at most 0.91 m/s), and they net 0.03-0.99 times what they
+     listed (346 m/s listed, 90 m/s net). North-south burns on a satellite held near zero inclination all push its
+     plane the same way, against the lunar and solar drift, so with that drift removed the net over a chain is the
+     sum of its burns: their median 0.21 m/s per day is above the drift a burn has to undo (0.11-0.14 m/s per day
+     at 0.75-0.95 deg a year) and below the 0.29 m/s per day of shorter episodes. A cap on length would end an
+     episode inside the days the sets still jump, and list the jumps again, so there is none.
+5. **Not measured:** which of the folded or dropped plane changes were real burns. No operator publishes these
+   burns. A real burn undone by a second burn within the episode nets to nothing and is counted, not listed; the
+   element sets cannot tell that from sets that jumped and settled. The belt board's orbit changes and the GEO
+   callouts' listed-role changes use the same detector, so they follow this rule too.
+
 ## Baselines from GCAT's history (`orbit-2.8`)
 15 Nov 2026 (decision 8, "GCAT history now, rest later"). Computed in the catalog lane at each new GCAT reading
 (`gcat.baseline`), shown in the card `#baseline`; not in the feed.
@@ -310,6 +404,17 @@ of the larger.
    13 and 15 Nov copies GCAT added no reentry dated 17 Oct-12 Nov (80 then, 76 now); the 82 recent ones are spread
    at 2-3 a day across the window rather than thinning toward today; and the four windows before it (139, 123, 119,
    137) are not low. A lag of weeks or more is not ruled out.
+   **Measured, `orbit-2.61` (6 Dec 2026).** The daily archive's 19 published reentry counts (18 Nov-6 Dec 2026)
+   against one GCAT copy of 6 Dec, which gives today's live count exactly: the newest window was short by a median of
+   11 (about 10-15% of 96-117) when first read, the window ending 18 Nov by 21 (87 then, 108 eighteen days later),
+   and no window reached 95% of its 6 Dec count within the 18 days measured. Today's copy has 0-3 reentries a day
+   for 1-6 Dec against a two-year mean of 5.6. Ending the window earlier doesn't help: on the 6 Dec copy the windows
+   ending 14 and 21 days back still sat under every prior window, and those may still be filling. So from
+   `orbit-2.61` payloads and reentries are judged on the high side only, in the card and the lead as in the feed
+   (`gcat.BASE_LAGGED`): a count under every prior window reads `filling` ("under all 24 so far; GCAT is still
+   listing this window"), never `below`, and the lead prints no line for it. Launches keep both sides. The lead
+   names the window's last day ("The 30 days to <date>"); the card names both ends. The rule's own flag rate
+   (`_flag_rates`) is unchanged; the low side of a lagged series is no longer used anywhere.
 4. **Not from GCAT:** catalog additions by date of cataloging (GCAT keeps no such date) and Orbit's own counts
    (listed orbit changes per object, warnings per area). Those come from Orbit's own daily archive (below, from
    `orbit-2.11`), with baselines after 90 days of it.
@@ -427,6 +532,14 @@ signals, not objects). Module `orbit/geo_region.py`, command `python tools/orbit
    after any other gp query on the shared account, checked from GitHub's record of Orbit's update runs (and of
    Noisefloor's daily runs until `orbit-2.21`, 18 Nov 2026); a run inside the hour skips and says so. Plus one CelesTrak request for its GEO group, the
    list of active payloads that the "quiet" event uses (yesterday's list when CelesTrak is not read).
+   **When a GEO pull can be late (`orbit-2.62`, 3 Dec 2026):** the slots are 03:15 and 15:15 UTC (the hub's
+   dispatch; the cron at :17 is the fallback). A slot skips when an update run queried within the hour, which a push
+   to `main` shortly before a slot causes, or when the run fails. Retry slots at 09:17 and 21:17 UTC
+   (`geo --upload --retry`) then pull only if the newest GEO pull is 11 hours old or more, so a missed slot is made
+   up about six hours later. The fallback cron at 03:17 and 15:17 UTC runs with `--retry` as well, so a fallback that
+   GitHub starts hours late, after the dispatch has pulled, asks Space-Track nothing and leaves the account free for the
+   update run. Retry runs are cron only, and GitHub starts this account's schedules hours late, so a made-up
+   pull can come later still. A retry slot that also finds the account held skips, and the next slot pulls.
 2. **Rules unchanged from Noisefloor:** the zone (IADC protected region, GEO +-200 km, inclination 15 deg or less),
    graveyard, below, crossing and inclined regions; 25 km and 0.25 deg edges against flicker; events new,
    returned, arrived, left up, left down, left, quiet and gone between each day's inventory and the day before.
@@ -569,8 +682,8 @@ blanket approval, conditioned on citation (`spacetrack-disclaimer.md`); the card
    object circles the Earth several times inside it. Not on the flat map or in COP (decision 7: reentries stay
    off the map). From `orbit-2.15`, on the globe only and only when picked: the ground track over the window
    (item 6).
-4. USSPACECOM's predictions, quoted as issued: Orbit adds no probability, warning or judgment. Not in the feed;
-   whether to add it, and under which requirement, is a separate decision.
+4. USSPACECOM's predictions, quoted as issued: Orbit adds no probability, warning or judgment. In the feed from
+   `orbit-2.85` ("Reentry predictions in the feed").
 5. Checked on the reply of 17 Nov 2026 03:3x UTC: 191 messages over 14 days, 7 objects with an open window
    (fixture `tests/fixtures/spacetrack_tip_20261117.json`). Early messages give the next report in 72 h, hence
    5 days and not 3.
@@ -617,8 +730,8 @@ snapshot and the daily archive, no request, at the end of each run (`_archive_ru
 1. **Lines, in this order, each only when it has something:** objects TIP predicts to reenter in the next 24 hours
    (USSPACECOM's high-interest flags first); objects TIP's messages after the reentry, issued in the last 24 hours,
    put down, with the offset from the last prediction (item 7 of "Predicted reentries"); orbit changes first listed
-   in the last 24 hours (first day in the archive's `maneuver.listed`; without an archive, every listed change is
-   new); GCAT breakups dated in the last 7 days (GCAT dates them late, so the line says 7 days); GCAT's new copy when
+   in the last 24 hours (by the archive's `maneuver.listed`; without an archive, every listed change is
+   new; the rule since `orbit-2.86` is in "Old changes and old sets"); GCAT breakups dated in the last 7 days (GCAT dates them late, so the line says 7 days); GCAT's new copy when
    its satcat stamp is under 24 hours old (new entries, late ones, changed, owner changes, the largest late group);
    orbital launches of the last 24 hours (until launches move to Launch); and the last 30 days against the two
    years before, only where a count falls outside every earlier 30-day window (`gcat._position`'s above or below).
@@ -700,8 +813,9 @@ note, Orbit draws the page.
 one header, one row of page links (the current page marked) and one script, `app.js`, which draws only the cards on
 the page it runs on:
 - `/` Map: the daily lead, tiles, object search and the satellite map (`orbit-2.24`).
-- `/launches`: the launch map, globe and table of GCAT's launches of the last 7 days, and a card pointing to
-  Launch for scheduled launches, closures and the ledger (`orbit-2.32`).
+- `/launches` ("New in orbit" from `orbit-2.33`): the map, globe and table of what GCAT's launches of the last 7
+  days put in orbit, by launch, and a card pointing to Launch for scheduled launches, closures and the ledger
+  (`orbit-2.32`).
 - `/reentries`: reentries of the last 7 days, predicted reentries (TIP) and TIP against the reentry. "Track on the
   globe" opens the launch page's globe with `launches.html?track=re-<NORAD>`.
 - `/catalog`: catalog changes and owner codes, breakups and collisions, the 30-day baseline and archive note.
@@ -747,15 +861,17 @@ requests (log in, the query, log out). It is the account's third GP query, so th
 the update run's watch-list query and `geo.yml`'s GEO region query each also wait for this step, and this step waits
 for both (`spacetrack.FOR_MANEUVER`, `FOR_GEO`, `FOR_DEBRIS`; the check runs after the clear-minute wait, just before
 the query). A run that finds the day already read, or another GP query under an hour old, asks nothing; `catalog.yml`
-starts three times a day, so a skipped start is read at the next. A reply with no usable row keeps the last file.
+starts three times a day, so a skipped start is read at the next. A step before the query makes the same two checks
+and skips the query step when it would ask nothing, so the other two queries wait only for a run that may have asked.
+A reply with no usable row keeps the last file.
 
 Rows take the map's own format (`orbit-sats/1`, the fields of `/data/sats.json`): type `R` or `D` in `type`;
 Space-Track's COUNTRY_CODE read through the catalog's code table (`stcat.COUNTRY_TO_STATE`) to GCAT's state and ISO
 code, so the owner groups and the owner search treat these rows as they treat payloads (CIS is the Russia/USSR group,
 shown as SU); a code the table lacks is kept as written, group `other`. Space-Track's own LAUNCH_DATE. No
 constellation. Published as `sats-rd.json.gz` on the public release `catalog`, with a dated copy a day on release
-`sats-rd-archive-YYYY-MM`; the update run copies it to `/data/sats-rd.json`. Credit: the disclaimer's citation
-(`doctrine/spacetrack-disclaimer.md` section 3), carried in the file and shown on the page when the rows are loaded.
+`sats-rd-archive-YYYY-MM`; the update run copies it to `/data/sats-rd.json`. Credit: the citation in
+`doctrine/spacetrack-disclaimer.md` section 5, carried in the file and shown on the page when the rows are loaded.
 
 On the map, an **Object type** filter: Payloads (on), Rocket bodies and Debris (**off by default**). The second file is
 read only when Rocket bodies or Debris is on (link parameter `obj`, e.g. `?obj=p,r,d`); switching those on or off, or
@@ -764,16 +880,21 @@ not state reads "Not stated". Near-GEO rocket bodies and debris were already pub
 
 ## Retention (18 Nov 2026: no program loses data; views may filter, storage keeps all)
 Public releases, one per month and kind, unique asset names, never clobbered (`orbit/retention.py`, `tests/test_retention.py`);
-only what is already public or open-licensed goes there. Nothing from Space-Track element sets or case reads.
+only what is already public or open-licensed goes there. Space-Track basic SSA data goes there only with its
+citation; nothing from the watch list's element sets or case reads.
 - Launch ledger: the change log in `launch-ledger.json` is no longer cut at 200 entries.
 - Daily archive: no 800-day cap. `update.yml` uploads a dated copy a day as `archive-YYYY-MM-DD.json.gz` to release
   `archive-YYYY-MM` (after the deploy; a failed upload keeps the files as a workflow artifact).
 - GCAT catalog changes (CC BY 4.0): every reading's whole diff (added, removed, changed with field before and after,
   owner changes, late groups; no 50-item cut) as `catalog-changes-<read time>.jsonl.gz` on release `catalog-changes-YYYY-MM`.
   The published lists keep their cut of 50.
-- TIC catalog: `catalog.yml` keeps `catalog-<Monday>.json.gz` once a week on release `catalog-archive-YYYY-MM`.
+- TIC catalog: every day's catalog goes to the private archive (lane `catalog-release`). The public weekly copies
+  `catalog-<Monday>.json.gz` on release `catalog-archive-2026-11` (16, 23 and 30 Nov 2026) stay; no new weekly copy
+  is made from December 2026.
 - Map rocket bodies and debris (`orbit-2.51`): `catalog.yml` keeps `sats-rd-<day>.json.gz` for each day read on
   release `sats-rd-archive-YYYY-MM` (Space-Track basic SSA data, published with the citation).
+- Map active satellites (`orbit-2.99`): `update.yml` keeps `sats-<day>.json.gz` for each day read on release
+  `sats-archive-YYYY-MM` (see "Dated copies of the active satellites").
 - Ended NAVAREA warnings: Cordon is the record (it commits `data/navarea.json` hourly and logs changes in its history
   log); Orbit's `navwarn` lane keeps only the areas in force and the daily archive's area keys. No second store.
 - Needs a private store, not built (Space-Track data and the watch list may not go in a public repo): the element-set
@@ -1005,7 +1126,9 @@ One feed item per move of a listed-role GEO object, updated in place.
    move at every half day from its first moving set to its stop.
 2. **Steps** (`steps`, each with the sets it rests on): `move_began` (the last held set and the first moving set;
    `last_change` `new` at the first moving set); `braking` (`braking seen`, or `steady` once the stop projection
-   holds, which sets `last_change` `changed` at that set); `stopped` (drift under 0.1 deg a day for 2 days, the
+   holds, which sets `last_change` `changed` at that set); `stopping` (from `orbit-2.78`: drift under 0.1 deg a day
+   in the newest sets, held for under 2 days so far; `last_change` `changed` at the first of them, no end);
+   `stopped` (drift under 0.1 deg a day for 2 days, the
    tracker's stop rule; `last_change` `ended` at the stop's first set, `event_end` that day). A stopped move stays
    in the feed for 7 days after its stop began (`geo_tracker.ARRIVED_DAYS`).
 3. **Form.** `observation`, `routine`, `geometry` null (off COP's maps, like orbit changes), `event_start` the
@@ -1114,7 +1237,11 @@ uploaded, when:
    took the month as new and rebuilt it from its one reply (reproduced offline: November's 180 sets to 55, exit 0,
    nothing archived because nothing was replaced). The run's message points to the private archive's copies (lanes
    `geo-release` and `geo-reply`), from which a person restores the file before the next run. A month's first run,
-   with no day file of the month on the release yet, still starts its file.
+   with no day file of the month on the release yet, still starts its file. From 3 Dec 2026 the day file counts
+   only if it carries sets of that month: the run reads the newest day file of the month and takes the month as
+   new when none of its objects' newest sets is dated in it. The first run of December 2026 (05:52Z, 1 Dec) wrote
+   day file 2026-12-01 with every newest set from November, so it started no December file, and each later run
+   took December as lost and stopped (1-3 Dec). A day file that carries no objects still counts as started.
 3. **An upload would drop an element set.** Before uploading, the release's copy is downloaded again, and a month
    file that would lose any (NORAD number, epoch) the release holds is refused.
 4. **The private archive copy fails.** Each gp reply goes to the private repository `metacog-osint/tic-archive`
@@ -1137,6 +1264,16 @@ At each failure point the release keeps its file:
   `check_new_months` reads it) finishes the rename and logs it, so the month is not taken as lost.
 
 A `.part` that GitHub does not list as wholly uploaded is never renamed in. Tests: class `UploadSwap`.
+
+**The catalog release swaps in too (`orbit-2.59`, 3 Dec 2026).** Release `catalog` had the same gap: an upload
+that failed after `--clobber` removed the old copy left the release without that file. For the decay store
+(`spacetrack-decay.json.gz`) that stops every later catalog run (the release exists but the store does not
+download), so the next run does not rebuild it; a lost `catalog-sources.json` loses the CelesTrak and Wikidata
+read dates and any hold; the catalog, names and shard files are missing from the site until the next due read.
+`stcat.release_put` now swaps each file in the same way (`geo_region._swap_in`), the debris map file included.
+`stcat.release_get` lists the release first (`geo_region.release_assets`), which finishes a whole `.part` left
+by a failed rename, so the run reads on; a listing that fails stops the run, nothing read. The archive copy
+before a due read (`release_copy`) skips `.part` files. Tests: `tests/test_stcat.py`, class `UploadSwap`.
 
 ## GEO two-set rule (`orbit-2.38`, 26 Nov 2026; ideas#252)
 Orbit's rule ("Orbit changes in watched objects") judges an object against its own noise and needs 10 pairs of
@@ -1253,6 +1390,12 @@ Index, so Orbit publishes no register table and imports nothing in bulk.
    Register, with the document symbol, a link to the document and the date read. It is the name at registration, never
    shown as the current name, and it changes no catalog name or number.
 
+**Operator's traffic on Blackout.** An object page for a NORAD number that Blackout's published GEO operator map lists
+(`https://blackout.theintelligence.company/data/satcom-geo-fleet.json`, format `blackout-satcom-geo-fleet/1`, read in
+the visitor's browser) shows "Operator's traffic on Blackout" with a link to `#satcom/geo-<fleet id>` on Blackout's
+Satellite tab for each fleet that lists it. Operators are matched by NORAD number from that file only, never by name;
+a number it does not list shows nothing, and so does a failed read. Blackout's origin is in `connect-src`.
+
 ## Imaging: last acquired and Landsat next due (`orbit-2.52`, 27 Nov 2026)
 The newest Landsat 8/9, Sentinel-2 and Sentinel-1 scene that a public catalogue lists over each place in
 `orbit/data/imaging-places.json`, and the days Landsat is next due over it (`orbit/imaging.py`, lane `imaging`, page
@@ -1284,3 +1427,1045 @@ The newest Landsat 8/9, Sentinel-2 and Sentinel-1 scene that a public catalogue 
 7. **Never claims** that a place was or was not imaged outside these catalogues, that a due day will be kept or will be
    clear, who asked for a scene or why, or anything fit for planning around imaging. Other imaging satellites,
    commercial and government, are not covered; their "could image" passes are not built.
+8. **Feed** (`orbit-2.58`, 3 Dec 2026). One item per place, `orbit:imaging:<place id>`, observation, tier routine,
+   off-map (the launch items already sit at the site points), requirement OR-PIR-4. It states the newest scene of
+   each catalogue with its time and the scene's own cloud estimate or radar mode, Landsat's next due days from the
+   build day on (or "unknown" with the reason), and item 7's limits. `event_start` is the newest scene's time,
+   `data_as_of` the lane's read. A lane file read more than 72 hours before the build gives no items, so stale due
+   days never reach the feed; the feed's health block carries the lane's state for both catalogues.
+9. **Watchfloor's zones are not places** (checked 3 Dec 2026). Their map points (the suite's `zones.json`, from
+   Watchfloor's catalog) are display points: capitals or cities (Kyiv, Kaliningrad, Havana, Goma, Srinagar), country
+   centres (Sudan, Myanmar, Iran, Venezuela) and open sea (South China Sea, 12N
+   114E). A scene over one says nothing about any site, so none is added. A place still needs item 1.
+
+## Links between Orbit and Launch (`orbit-2.57`, 29 Nov 2026)
+A launch's own record (its time, site, vehicle, closures, schedule and history) is Launch's; what it put in orbit
+is Orbit's. Both name a launch by GCAT's tag (the COSPAR launch id, such as `2026-266`).
+1. **To Launch:** on the launches page, each row's GCAT tag and the map card's "Find it in Launch's history" open
+   that launch's record in Launch's history (`#history?st=launched&q=<tag>&sel=gcat:<tag>`).
+2. **From Launch:** `/?q=<text>` opens the home page with that object search run (at most 80 characters, decoded
+   once). Launch links `/?q=<tag>`, which lists every piece of the launch, and, for the last 7 days, the launch's row
+   on the launches page (`launches.html#launch-<tag>`).
+3. **Nothing read:** the links add no request to either program.
+4. **Page name:** the launches page is "New in orbit" in the page links, with its address unchanged, so older links
+   and `launches.html?track=` from the reentries page still land.
+
+## GEO movers: what a stale card keeps, set cadence, C7 beside a mover (`orbit-2.63`, 8 Dec 2026; ideas#248)
+
+Luch (Olymp) 2's newest public set on 8 Dec 2026 was 1 Dec 16:39Z, over 3 days old. Its card said how old the set was
+and nothing more, so it dropped facts the sets had measured: that it left 62 E after a 37-day gap, that its drift
+fell from 4.73 to 3.68 deg a day between its last two sets, and its stops. Callout C7 ("Retired to the graveyard")
+also fired for it on 1 Dec, at +372 km during the move. Page and tracker fields only; the 3-day rule, the cases, the
+brake rule and the feed are unchanged.
+1. **A stale card keeps what the sets measured.** Still no position now, no pass-by dates and no stop projection. It
+   adds the set before the newest (`previous`: time, longitude, drift, height), the brake state those sets showed
+   (`brake.in_sets`, with the set it rests on; never a projected longitude), the departure with its gap and start
+   estimates, the cadence line (item 2) and the stops table. The summary row reads "No public set for over 3 days;
+   braking seen in its last sets" when they showed braking.
+2. **Set cadence.** Every mover's card says how often public sets came for it over the 90 days to its last set at its
+   stop (to its newest set when Orbit holds no stop): how many, the median gap and the longest, beside the newest
+   set's age (`cadence`). Luch 2: 78 sets from 17 Jul to 15 Oct 2026, a median of 25 hours apart, the longest gap
+   3.8 days; its newest set was then 7 days old. It is a measurement of publication, not a statement of why sets are
+   missing.
+3. **C7 beside a mover.** C7's rule and scores are unchanged (the v1 record). Where the object is also on the movers
+   list, its callout line adds that a relocation drift can take a satellite above the zone for days and that the
+   sets alone do not tell that from a retirement.
+4. **"Speeding up" not shown** now says why in both cases: fewer than 3 moving sets, or the rates of the last 3 do
+   not rise in turn.
+Tests: `tests/test_geo_tracker.py` (`Luch2December2026Stale`, fixture `geo_tracker_20261208.json` from Orbit's
+public GEO release).
+
+## One id per feed item; no digest of the watch-list reply; unread GEO day files named (`orbit-2.64`, 9 Dec 2026)
+1. **Orbit-change ids.** An object's first listed change starting on a UTC day keeps `orbit:maneuver:<norad>:<day>`
+   (the day of `from`); a later change of the same object starting that same day adds `:2`, `:3`, in order of
+   `from` (`maneuver.event_ids`). Two changes under a day apart that disagree stay separate (the dominant term or
+   the sign of the semi-major-axis change differs), and before 2.64 they shared one id. Every id published before
+   2.64 is unchanged, since none was shared. `/data/notable.json` uses the same ids. An id still moves when a
+   method change moves a change's first day; such a change says so in its section.
+2. **Duplicate check.** `python tools/orbit.py check` fails when two feed items share an id: COP joins an item's
+   history on it.
+3. **The watch-list reply.** The snapshot's record of a watch-list query keeps only its redacted URL; its sha256 and
+   byte count are left out, because they would let a Space-Track user confirm a guessed list. Other lanes' fetch
+   records keep both.
+4. **GEO day files.** A GEO region day file that cannot be read is named in the region events block (`unread`) and in
+   the build log; the page's event list says how many day files are missing and which days. The element-set gaps
+   block records the same (`unread`).
+Tests: `tests/test_orbit.py` (`test_two_changes_of_one_object_on_one_day_get_their_own_ids`,
+`test_published_snapshot_never_names_the_watch_list_in_urls`), `tests/test_geo_page.py` (`test_events_and_elements`).
+
+## Reading order and plain words on the pages (`orbit-2.65`, 9 Dec 2026)
+No lane, threshold or feed item changes; these are changes to what the pages show first and how they say it.
+1. **Predicted reentries.** The table lists predictions with a window still open first, the soonest predicted time
+   at the top. Predictions whose whole window has closed (kept for a day, as before) sit in a fold below, newest
+   first. A link to a closed row opens the fold.
+2. **Shared and provisional names.** GCAT often lists a launch's new payloads under one shared name, or a name with
+   question marks, until each is identified. In the payloads-by-launch table a name several payloads share shows once
+   with its count ("one name in GCAT so far"), and a name with a question mark is marked "GCAT's provisional name".
+   The names are GCAT's as they stand; Orbit changes none. A shared name carries no object link, since it does not
+   say which object is meant; each payload is still on its own object page.
+3. **The lead's line on GEO element sets.** It opens "No public orbit update for a week (7 days without a new public
+   element set)" and gives each satellite's owner from CelesTrak's owner code in the GEO files: `US` as United
+   States, `PRC` as China, `CIS` as "CIS (Russia and the former Soviet states)", any other code as it stands. The
+   rule for the line is unchanged ("Gaps in public element sets", `orbit-2.40`).
+4. **The satellite map's controls.** The view and the constellation stay in sight; owner, object type, orbit, launch
+   dates, findings, drawing and time controls sit under "Filters", which says how many of them differ from their
+   defaults. Links that carry filters in the query still apply them.
+5. **The page row on a phone.** Under 600 px the row of Orbit's pages is one line that scrolls sideways and brings
+   the current page into view (`page-nav.js`).
+6. **Next down.** The home page shows one TIP prediction: of those whose window is still open on the viewer's clock,
+   the one with the soonest predicted time still ahead; when every predicted time has passed, the one whose window
+   closes first. It gives the object, its owner and kind, the predicted time and window as USSPACECOM issued them,
+   and the time left, counted on the viewer's clock. The drawing is the ground track through the whole window, the
+   same one the globe draws for a reentry row (`orbit-2.15`: SGP4 from the newest Space-Track element set, drag
+   kept), on a flat outline of the land rounded to half a degree, with TIP's place at the predicted time as a dot.
+   The object comes down somewhere along the line, not at the dot. The card carries the snapshot's TIP attribution
+   and is left out when TIP has not been read. It is a view of the predicted-reentries card, not a new lane, and it
+   is not for operational use.
+Tests: `tests/test_geo_gaps.py` (`test_lead_line`), `tests/test_orbit.py` (`test_reading_order_markup`).
+
+## How far off TIP's predictions were (`orbit-2.66`, 9 Dec 2026)
+The reentries page carries a second table under "TIP against the reentry": every TIP message Orbit's archive keeps
+for an object that has since come down, set against the time TIP itself gives after the reentry (`tip.errors`,
+snapshot block `tip_error`). The check above it (`orbit-2.17`) shows each object's last prediction for 30 days; this
+table counts every prediction, over the whole archive.
+1. **The measure.** TIP's message after the reentry, as item 7 of "Predicted reentries" defines it (issued after the
+   time it gives, with a 1-minute window). A prediction's miss is that time minus the predicted time: negative when
+   the object came down earlier than predicted. An object with no such message is counted (`no_after`) and left
+   out. GCAT's time is not the measure, because GCAT often takes it from the same message; where GCAT differs, the
+   check above shows both.
+2. **The rows.** Predictions are grouped by the hours from their issue to the reentry: under 2, 2 to 6, 6 to 12, 12
+   to 24, 24 to 72, and over 72. Each row gives the predictions and the objects they belong to; the median miss; the
+   miss nine predictions in ten stayed within (nearest rank, left out under 10 predictions); the median miss as a
+   share of the time then left; how many reentries fell inside the prediction's window (plus or minus `WINDOW`
+   minutes, Orbit's reading); and how many came earlier or later than predicted. A last row counts each object's
+   last prediction only, the one the check shows.
+3. **What it is not.** A count of USSPACECOM's messages as issued, not a rating of them and not a forecast of the
+   next one. One object can have several predictions in a row, so the rows are not independent samples, and with a
+   few dozen objects one unusual reentry moves a row a long way. Orbit's archive holds TIP messages from 13 Nov 2026.
+4. Checked on the live archive of 9 Dec 2026 19:19 UTC: 208 predictions for 38 objects that came down between
+   13 Nov and 9 Dec 2026, 36 more objects without a message after the reentry. Median miss 26 minutes for the 20
+   predictions issued under 2 hours ahead (19 inside the window), 29 minutes at 2 to 6 hours (34 of 39 inside), 49
+   minutes at 6 to 12 hours (24 of 31), 3.1 hours at 12 to 24 hours (20 of 37), 7.6 hours at 1 to 3 days (38 of
+   54) and 10.7 hours beyond 3 days (21 of 27). The median miss ran at 11 to 25 percent of the time left, and in
+   every row more reentries came earlier than predicted than later (143 of 208). The last-prediction row agrees
+   with the check: 36 objects, 30 inside the window.
+Tests: `tests/test_tip_check.py` (`Errors`, on Space-Track's reply of 17 Nov 2026 and by hand).
+
+## The home page opens on the map; long notes fold (`orbit-2.67`, 9 Dec 2026)
+No lane, threshold or feed item changes; these are changes to where things sit on the pages.
+1. **Home page order.** The title, the object search and the four counts take one band at the top. Under it the
+   satellite map is the main column. The lead ("The last 24 hours") and "Next down" sit in a rail beside the map on a
+   wide screen and above it under 900 px, so a phone still reads the day's lines before it loads the globe.
+2. **The lead's lines** each carry a short label saying what the line is about (orbit change, reentries, catalog,
+   source late and so on), taken from the line's `kind`. The words of each line are unchanged.
+3. **Notes under a card's heading.** A note longer than about thirty words is folded under "How to read this",
+   directly under the heading it explains, on the new-in-orbit, reentries, catalog, orbit-changes and imaging pages.
+   The words are unchanged. A note that carries a reading time or a source's state stays in sight, and so does the
+   Space-Track source notice on the orbit-changes card. The map's own note is under "How this map is drawn", and the
+   ground-track drawing's under "How to read this drawing"; the TIP attribution beside it stays in sight.
+Tests: `tests/test_orbit.py` (`test_reading_order_markup`).
+
+## The method stamp is the newest section (`orbit-2.68`, 9 Dec 2026)
+The method version on the feed, on each feed item that takes the general stamp, in the snapshot and in the page
+footer is the newest section of this file, and the head of this file names the same version. Items whose rule has its
+own section keep that section's version (`orbit-2.49` anomalies, `orbit-2.55` relocations, `orbit-2.58` imaging).
+Before this section the general stamp had stayed at `orbit-2.32`. No lane, threshold or item changes.
+Tests: `tests/test_orbit.py` (`test_method_stamp`).
+
+## The GEO page's notes and the Footprints cases fold (`orbit-2.69`, 9 Dec 2026)
+No lane, threshold or feed item changes; these are changes to where things sit on the pages. The words are unchanged.
+1. **GEO page, "How to read this page".** "Read this first" stays in sight. Under "Method", each topic (data,
+   region, globe, globe tools, RPO pairs and arrivals, belt board, listed satellites on the move, listed satellites
+   with no recent public set, callouts, names, owners) is its own fold, closed, named by the topic's label, with an id
+   (`howto-data` and so on). The credit line stays in sight. `#howto` and `#method` land where they did.
+2. **Any page.** A link to an id inside a closed fold, or to the fold itself, opens it and lands on it, on load and
+   when the address changes (`page-nav.js`).
+3. **Footprints, "Cases".** A case's notes fold under "How to read this", directly under the case's summary; the fold
+   is left out for a case with no notes. The note on how far off the estimates are, and any table note over thirty
+   words, fold under "How to read this" directly under their heading. Under 600 px the row of cases is one line that
+   scrolls sideways and keeps the chosen case in view, and the tables are at least 48 rem wide,
+   scrolling sideways in their box.
+Tests: `tests/test_orbit.py` (`test_folds_by_topic`).
+
+## Links to Launch and Noisefloor (`orbit-2.70`, 9 Dec 2026)
+No lane, threshold or feed item changes. Each link goes to an address the other site serves today.
+1. **Imaging.** Each launch site in the imaging tables links to Launch's closure corridors for the pads near it
+   (`launch.theintelligence.company/#patterns?site=<id>`, Orbit's place id). The link shows only for the fifteen
+   place ids Launch's Patterns tab answers for; a place added later gets it once Launch knows its id.
+2. **Predicted reentries.** Under the table, a link to Launch's live tab (`#live`), whose closure areas include those
+   whose text names a reentry. Launch has no view of reentry areas alone; the link goes to the whole tab.
+3. **The satellite map.** When the constellation picker is set to GPS, GLONASS, Galileo or BeiDou, a link to
+   Noisefloor's map of where aircraft lost GPS (`noisefloor.theintelligence.company/map`) shows beside it.
+Tests: `tests/test_orbit.py` (`test_cross_links`).
+
+## "Elsewhere today" on the home page (`orbit-2.71`, 9 Dec 2026)
+No lane, threshold or feed item changes. The home page's rail carries the suite's "Elsewhere today" card under Next
+down: the other programs' items in COP's picture from the last 48 hours in the countries the page names that day,
+three at most, with a link to COP (`tic-related.js` v1.0.1 and `tic-related.css` v1.0, copied unchanged from the
+hub's `site/shared/`; the rules of what it shows are in the script's header). The countries, in this order: the
+owners marked in the day's lines ("The last 24 hours"), in the lines' order; the countries of the launch sites of
+the orbital launches the launch line counts; the owner of the object in Next down. A Soviet object (`SU`) names no
+country. With no country the card is left out; it reads COP's index only when it comes near the screen, and a failed
+read leaves it out. COP was already allowed in `connect-src` for the house bar.
+Tests: `tests/test_orbit.py` (`test_elsewhere_today`).
+
+## Six tabs (`orbit-2.72`, 9 Dec 2026)
+No lane, threshold or feed item changes; the pages and their cards are the same, and every page keeps its address.
+1. **The tab row** has six tabs: Map, Reentries, Orbit changes, GEO belt, Catalog, Coverage. A tab that holds two
+   pages shows them in a row under it: Orbit changes (orbit changes in watched satellites; RPO and ASAT history),
+   Catalog (the catalog; new in orbit, `launches.html`), Coverage (Footprints; Imaging). Sources is a link in the top
+   bar beside the time settings.
+2. **RPO and ASAT history** (`rpo-asat.html`) holds Secure World Foundation's two reference tables, rendezvous and
+   proximity operations (`#rpo`) and anti-satellite tests (`#asat`), which were on `changes.html`. A link to
+   `changes.html#rpo` or `#asat`, or to any card that has moved to another page, is followed to the page that holds
+   it (`app.js`, `PAGE_OF`); the map's RPO mark links to the new page.
+3. Feed, lead and COP links are unchanged: none named the two reference cards.
+Tests: `tests/test_orbit.py` (`test_six_tabs`, `test_each_tab_is_its_own_page_and_every_feed_link_lands_on_its_card`).
+
+## The GEO page's tables open in a window (`orbit-2.73`, 10 Dec 2026)
+No lane, threshold or feed item changes; the words are unchanged.
+1. **Every table on the GEO page** (belt board, listed satellites on the move and their stops, no recent public set,
+   RPO pairs, arrivals and departures, listed roles) opens in the house window (`tic-fold.js`): about ten rows tall,
+   scrolling with the header in view, with "Show all N" beside it. A link to a row still reaches it inside the window.
+2. **Listed satellites on the move.** The summary table and the note stay in sight; each satellite's account (its sets,
+   dates, chart and stops) folds, closed, under its name. A link to `#movers-<NORAD>`, from the summary table or from
+   another page, opens that satellite's fold; its chart is drawn when the fold opens.
+3. The globe's Filters and Callouts stay closed until opened, as before.
+Measured on a build with the live data of 10 Dec 2026: the page went from 19,918 to 10,966 px tall at 1440 px wide
+and from 48,935 to 17,479 px at 390 px.
+Tests: `tests/test_geo_page.py` (`test_tables_open_in_a_window`).
+
+## Launch items become object items (`orbit-2.74`, 10 Dec 2026)
+A launch, from its pad to orbit insertion, is the suite's Launch program's; what is in orbit is Orbit's. Launch's feed
+carries each launch of the last 7 days at its pad (`launch:flown:*`, provisional until GCAT lists it, with
+`measures.gcat_tag`), so Orbit stops marking launches at their sites.
+1. **Feed.** `orbit:launch:<tag>` keeps its id and subject and now says what GCAT has cataloged from that launch:
+   its payloads (names and owner states, the first 8), their orbits from GCAT's elements (perigee x apogee and
+   inclination, one line per shared orbit to 10 km and 0.1 degree, the first 4) and how many have no elements yet,
+   with a link to the launch's record on Launch (`#history?st=launched&q=<tag>&sel=gcat:<tag>`). No geometry
+   (`precision_class` none); `countries` are the payloads' owners (`place_basis` named), no longer the launch site or
+   the launching agency. An item appears once GCAT lists at least one payload from the launch: a launch with none
+   yet, or a failure that put nothing in orbit, has no Orbit item. `event_start` stays the launch time,
+   `data_as_of` is GCAT's reading. Measures: `payloads_cataloged`, `gcat_tag`, `owner_states`. COP keeps an
+   off-map `orbit:launch:*` item beside Launch's item for the same launch.
+2. **Home page.** The tile "Orbital launches, 7 days" becomes "New payloads, 7 days" (the payloads GCAT has cataloged
+   from the week's launches, to the payloads table), with a line to Launch's list of launches.
+3. **New in orbit.** The flat map of launch sites is gone. The payloads table comes first, with an Orbits column
+   (GCAT's, as above) and, where CelesTrak has sets for the launch's payloads, "Paths on the globe"; its last
+   column links the launch's record on Launch. The globe card (`#map-card`) stays, loaded on request: it draws a
+   launch's payload paths from that button, a predicted reentry's track from the reentries table
+   (`launches.html?track=re-<NORAD>`, and now `?track=launch-<tag>`) and the satellites with listed orbit
+   changes. It draws no launch sites. Links to the old map's ids (`#map`, `#view-flat`) land on the globe card;
+   every row anchor (`#launch-<tag>`) is unchanged.
+4. **The lead.** The launch line ("New in orbit") names each orbital launch of the last 24 hours by flight and GCAT
+   tag with what GCAT has cataloged from it so far and the payloads' owners; "Elsewhere today" takes its countries
+   from those owners instead of the launch sites.
+Tests: `tests/test_rev21.py` (launch items), `tests/test_lead.py` (`test_launch_last_24_hours`), `tests/test_orbit.py`
+(`test_launch_items_are_object_items`).
+
+## The Belt board and the no-recent-set list fold by part (`orbit-2.75`, 10 Dec 2026)
+No lane, threshold or feed item changes; the words are unchanged.
+1. **Belt board.** Its four parts (within 100 km of another owner's satellite, orbit changes in the last 7 days,
+   drifting, names that state another position) each fold under their own heading, which carries the part's count.
+   The first opens on a wide screen and starts closed on a phone, where its rows wrap; the other three start closed.
+   The status line (active satellites, station-kept, inclined, drifting) stays in sight.
+2. **Listed satellites with no recent public set.** The caveat's first sentence ("No public set is not the same as
+   no movement.") stays in sight with the rest folded under it. The table of satellites whose newest public set is
+   7 days old or more folds under a heading with its count, open on a wide screen and closed on a phone; the sets
+   that came back fold, closed, under their heading with their count.
+3. A link to a heading (`#belt-close`, `#belt-changes`, `#belt-drift`, `#belt-names`) or into a fold opens it
+   (`page-nav.js`); a link to a row opens its fold and scrolls the window to it (`tic-fold.js`).
+Measured on a build with the live data of 10 Dec 2026: the Belt board went from 3,449 to 1,027 px tall at 1440 px wide
+and from 6,988 to 413 px at 390 px; the no-recent-set list from 1,736 to 877 px and from 2,741 to 570 px.
+Tests: `tests/test_geo_page.py` (`test_belt_board_and_set_gaps_fold`).
+
+## Intelsat's post-manoeuvre sets, kept for scoring (`orbit-2.76`, 10 Dec 2026)
+A new lane, `pmsets`, collects ground truth for the GEO manoeuvre detector. Nothing on the pages changes yet.
+1. **The source.** CelesTrak publishes the element sets Intelsat makes for its own fleet (Intelsat, Galaxy, Horizons
+   and others) as supplemental GP data (`sup-gp.php?FILE=intelsat&FORMAT=json`). CelesTrak says Intelsat's
+   post-manoeuvre sets are marked "[PM]"; in the JSON the mark ends the object's name. A [PM] set is the operator's
+   own set for the orbit after a manoeuvre, often with an epoch days ahead, so it is a planned manoeuvre announced by
+   the operator, from a source independent of the 18th Space Defense Squadron's sets. Read on 10 Dec 2026 at 03:31Z:
+   121 sets for 44 satellites, 33 of them [PM] (one per satellite), 7 with an epoch still ahead.
+2. **What is kept.** The file shows only each satellite's current sets, so each [PM] set is kept as it is seen:
+   catalog number, name, epoch (to the second), mean motion, eccentricity, inclination, first and last sighting.
+   A set that leaves the file stays kept. They live in Orbit's private state (`data/state/intelsat_pm.json`,
+   restored from the private archive each run) and are not published; the snapshot carries counts only
+   (`intelsat_pm`).
+3. **Requests.** One request a run, inside the update run. CelesTrak's usage policy asks for one download per update;
+   a 403 for a repeat download keeps what was kept, and any other failure fails the lane until the next run, never
+   retried within one. The lane stands down while a CelesTrak stop stands (the satellite map's stop file).
+4. **What comes next.** After about 30 days of sets, the GEO page's orbit changes for these satellites are scored
+   against them: a [PM] epoch with a listed change near it is a hit, one without is a miss, and a listed change with
+   no [PM] set near it is unconfirmed (not a false alarm: Intelsat may not publish every manoeuvre). The window and
+   the scoring rule are set then, from the kept sets, before any score is published.
+Source: `celestrak-intelsat` (A2: the operator's own sets for its own satellites; a planned manoeuvre may slip or be
+revised, hence credibility 2). Tests: `tests/test_intelsat.py`.
+
+## Feeds a reader can subscribe to (`orbit-2.77`, 10 Dec 2026)
+Each build writes Atom 1.0 and JSON Feed 1.1 files under `/feeds/`, from the same items as `data/feed.geojson`,
+with the doctrine kit's feed builder (kit 0.6.36, `tic.py feeds`).
+1. **Files.** `feeds/feed.xml` and `feeds/feed.json`: every item. `feeds/changes.xml` and `.json`: relocations in the
+   GEO belt, notable orbit changes and breakups. `feeds/kind/<kind>.xml` and `.json`: one pair per kind of item
+   (launch, late-object, reentries, breakup, relocation, maneuver, owner-change, baseline, imaging,
+   reentry-forecast, constellations, navhealth), written even when no item of that kind is in the feed, so a subscription keeps
+   working. `feeds/index.json` lists them all. The relocation items join the feed after the build, so the step that
+   adds them writes every subscription file again.
+2. **Entries.** One entry per item and tier: a new item is a new entry, and so is a move of its tier; an edit to an
+   item (a new count, a longer summary) updates its entry. The entry's time is the item's `last_change_at`. Titles,
+   summaries and sources are the item's own.
+3. **On the page.** The home page names the feeds in its head (`<link rel="alternate">`) and links them in its
+   footer. Nothing is stored between builds and no new request is made.
+Tests: `tests/test_feeds.py`.
+
+## A stop not yet confirmed (`orbit-2.78`, 10 Dec 2026)
+A move ended in the tracker only once the stop rule was met (drift under 0.1 deg a day for 2 days). Between the
+first set under that line and a set 2 days later, the object was no longer drifting, so it had no mover card, and
+not yet stopped, so it was no arrival either: its relocation item dropped out of the feed. Public sets for these
+objects can be a week or more apart, so the gap could last that long. Luch (Olymp) 2's set of 9 Dec 2026 16:10Z
+(9.97 E, 0.007 deg a day west, 0.5 km above GEO, 8 days after its last moving set) was the case.
+1. **Tracker.** When the newest sets after a move are under the line and held for under 2 days so far,
+   `geo_tracker.arrival` returns the arrival with `stop.confirmed` false: the median longitude of those sets, the
+   first of them as `arrival`, and how many there are. A stop that meets the rule has `confirmed` true. Both leave
+   the list 7 days after the stop's first set (`ARRIVED_DAYS`). A set back over the line makes it a mover again.
+2. **Feed.** The move keeps its item and id. An unconfirmed stop adds the `stopping` step, sets `last_change`
+   `changed` at its first set, gives no `event_end`, and says in the title and summary that the stop is not yet
+   confirmed, with the newest set's time, age and drift. Once confirmed, the item reads as before (`stopped`,
+   `ended`, `event_end`).
+Tests: `tests/test_geo_tracker.py` (`Luch2ArrivalDecember2026`), `tests/test_relocation_items.py`.
+
+## Neighbours of a new object (`orbit-2.79`, 10 Dec 2026)
+For each payload the `paths` lane holds a set for (launches of the last 30 days), `orbit/neighbours.py` lists the
+active satellites that share its plane and its height, from files Orbit already holds: the payload's newest
+CelesTrak last-30-days set and the day's CelesTrak active set (`sats` lane). No request is made. Both are the 18th
+Space Defense Squadron's GP data, credited as the two lanes credit them. Published at `/data/neighbours.json`
+(`orbit-neighbours/1`), on the object page ("Plane and neighbours") and on the launch card under the globe.
+1. **Carrying sets to one time.** Every active set is carried to the new object's epoch with SGP4's own secular
+   rates (its "un-Kozai" initialisation, WGS-72; checked against sgp4 2.27 to six figures), drag left out.
+2. **In the plane:** inclination within 0.1° and node within 2.0° at that epoch; for a sun-synchronous new object,
+   node local time within 8 minutes instead (the same test held still against the Sun). **Neighbour:** in the
+   plane and mean height within 25 km. Objects of the new object's own launch are left out.
+3. **Tolerances from data** (active set of 10 Dec 2026, objects of one launch and one name family in one plane,
+   their spread from the plane's median, 95th percentile): inclination 0.003° (Yaogan triplets, 37 planes),
+   0.004° (Starlink, 564), 0.007° (Jilin-1); node 0.99° (Yaogan), 3.5° (Starlink, drifting apart after
+   deployment), 2.0° (Jilin-1); node local time 6.7 min (Jilin-1); height 2.1 km (Yaogan), 2.5 km (Starlink),
+   27.5 km (Jilin-1); Qianfan 88 km while still raising. The inclination tolerance is wider than any family's spread
+   because a first set after launch is rougher than a settled one.
+4. **The list:** by owner (GCAT's owner joined in the `sats` lane) and name family (`neighbours.family`: brackets and
+   "OBJECT A" dropped, then the last numbered token, so "YAOGAN-43 03A" is YAOGAN-43; an unnamed object is grouped
+   as "unnamed, launch 2026-168"), with the count in the plane by owner, the count at the new object's height, and
+   the phase angle to each neighbour: the difference in argument of latitude at the new object's epoch, ahead (+)
+   or behind (−). Forty neighbours listed by name; the counts cover all.
+5. **Back-test** (10 Dec 2026, current sets, each launch left out, dedicated launches of 2023-2026 with at most three
+   payloads, 292 payloads with a name family): the nearest family at the same height was the payload's own in 30
+   (10%) and listed in 12 more (4%); another family in 66 (23%); nothing within tolerance in 184 (63%). Hits are
+   replenishments of a standing plane (Sentinel-2C, Yaogan-43 03, SuperView Neo-2 03 and 04, Yunhai-3 02). Most new
+   series fly in a plane of their own, so a plane match names an unnamed object only sometimes, and the page says
+   so. The archive's first sets (27 Nov to 10 Dec 2026, one snapshot per half day) held no payload that was unnamed
+   at first and named later, so no first-set case could be scored yet; the next such launch is scored by hand.
+6. **Wording:** "shares a plane with", never a purpose or an intent. A crowded plane (the 10:30 descending-node plane
+   holds several hundred satellites) says little, so the count in the plane is always beside the list.
+Tests: `tests/test_neighbours.py`.
+
+## Sun-synchronous orbits (`orbit-2.79`, 10 Dec 2026)
+`orbit/sso.py`, from the same active set: for each sun-synchronous satellite (period under 128 min, eccentricity
+under 0.05, node rate within 0.12° a day of the mean Sun's 0.9856°), published at `/data/sso.json`
+(`orbit-sso/1`), on the object page and on `planes.html`. Numbers only, each with its basis; no status word.
+1. **Node local time:** LTDN = (RAAN − mean Sun's right ascension) ÷ 15 hours, the mean Sun from its mean longitude
+   (Astronomical Almanac low-precision formula); LTAN = LTDN + 12 h. Checked on Sentinel-2C (10:30 descending),
+   NOAA-20 (13:30 ascending) and Landsat 9 (10:00 ± 15 min descending).
+2. **Drift:** the node's secular rate at the set's height and inclination (J2 and J4, as SGP4) less the mean Sun's,
+   in minutes of local time a year. One set's rate: operators often let the node time move through a planned arc,
+   so drift alone says nothing of whether an orbit is kept.
+3. **Height trend:** the least-squares slope of mean height over the daily sets the `sats` lane keeps
+   (`data/state/sso_history.json`: epoch, mean motion and node of one set per new epoch, newest 30 per object), once an object has 7 spanning 6
+   days or more; before that, from the set's own decay term (MEAN_MOTION_DOT is half the rate of change of mean
+   motion; da/dt = −(2/3) a ṅ / n), labelled as noisy.
+4. **Against its name family:** mean height less the median of the sun-synchronous satellites of the same name
+   family, shown from three members.
+5. **Design life:** only from a reviewed entry in `orbit/data/catalog/design-life.yml` with source, URL, date read
+   and the source's own words; an entry missing one stops the build. First entries: Landsat 9 (USGS), Sentinel-2A,
+   2B, 2C (ESA SentiWiki).
+6. **The clock dial** (`planes.html`): every sun-synchronous satellite, one owner (`?cc=CN`) or one name family
+   (`?f=GAOFEN-1`), placed at its descending node time (noon at the top) and its height; a plane is a run of node
+   times each within 8 minutes of the next, counted on the dial and listed with heights, owners, families and drift.
+7. **Status word:** none in `orbit-2.79`; from `orbit-2.81` the object page carries one about the orbit only
+   ("Sun-synchronous upkeep status" below).
+Tests: `tests/test_neighbours.py`.
+
+## Worked examples on the Sources page (`orbit-2.80`, 11 Dec 2026)
+The Sources page shows "How the numbers are worked out": three rules, each with a current object's numbers filled
+in, so a reader can follow the arithmetic. `orbit/examples.py` picks the objects on every build and writes every step
+to `data/examples.json` (`orbit-examples/1`); the page shows times in the viewer's zone.
+1. **Node local time from an element set:** longitude of the ascending node at the set's epoch, RAAN less Greenwich
+   mean sidereal time (`maneuver._gmst_deg`), and local mean solar time there, UTC hour plus longitude / 15.
+   Landsat 9 when the satellite map's file holds it (a published 10:00 descending node to check against), else the
+   newest near-polar, retrograde, near-circular low orbit. Spherical earth, mean sun.
+2. **A manoeuvre's size from two sets:** the newest listed orbit change's semi-major axis change da, with a and v
+   taken midway between the sets, gives v |da| / 2a, beside the size Orbit lists (worked on each pair's own a and
+   v, so it can differ in the second decimal).
+3. **A geostationary drift rate:** (n - 1.0027379) x 360 degrees a day from the mean motion, plus the turn of perigee and
+   node (from `orbit-2.98`, "GEO drift counts the turn of perigee and node"), and the height above or
+   below the geostationary radius from a = (mu / n^2)^(1/3). The listed change's object when it is geostationary
+   and drifting 0.1 deg a day or more, else the object within 1,000 km of the geostationary radius drifting fastest
+   with a set under 3 days old.
+Each part says so when the run has no such object. Display only: no lane, item or rule changes.
+Tests: `tests/test_examples.py`.
+
+## Sun-synchronous upkeep status (`orbit-2.81`, 11 Dec 2026)
+`orbit/sso.py` `status()`: a few words about a sun-synchronous satellite's orbit, from the daily sets the `sats` lane
+keeps, once there are 7 spanning 6 days or more (the height trend's rule); before that, none. Shown on the object page
+as "Orbit upkeep, as measured", beside the CelesTrak and 18th Space Defense Squadron credit, and published in
+`/data/sso.json` (`status`).
+1. **Node time:** the least-squares slope of the descending node's local time over the daily sets, in minutes a year.
+   Under 10 min a year: "node time held within N min over N days", N min being the spread of the daily node times
+   (at least 1). Otherwise: "node time drifting N min a year later" (or "earlier"), with the days measured.
+2. **Height:** the height trend from the same sets (section above): under 5 m a day "height held", else "losing" or
+   "gaining" N m a day.
+3. **Wording:** about the orbit only. Never "operational", "dead", "abandoned" or any word about whether the satellite
+   works: a planned drift through a node-time arc and a satellite left to drift read alike, and a held orbit says
+   nothing of the payload.
+Tests: `tests/test_neighbours.py`.
+
+## The space environment beside the records (`orbit-2.82`, 11 Dec 2026)
+Orbit owns objects in orbit. The space environment is Noisefloor's, the suite's spectrum program, which collects it
+from NOAA and publishes it under contract `nf-swx/1` at `https://noisefloor.theintelligence.company/data/swx/`.
+Orbit reads that file and asks NOAA, or any other space weather source, nothing. Register row `tic-noisefloor-swx`
+(B2: Noisefloor's method is published and tested; the values are NOAA's, some estimated until the observed value
+replaces them). Code: `orbit/swx.py`, lane `swx` in `tools/orbit.py`, `site_src/swx.js`.
+
+1. **Lane `swx`.** One read of `current.json` a run. Its Kp (the planetary K index, 3-hour values), Ap (the daily A
+   index) and F10.7 (the Sun's radio flux at 10.7 cm) join Orbit's stored history, `data/state/swx_history.json`;
+   nothing is dropped, and an observed Kp is never replaced by an estimated one. Days of the last 35 the history
+   lacks are asked of Noisefloor's `index.json` at most once a UTC day, and at most three day files are read a run.
+   A file that is not the contract fails the lane and the last block stays. The snapshot's `swx` block (also
+   published alone as `/data/swx.json`) carries the reading, 35 days of Kp with the storm windows in them, and the
+   Ap and F10.7 of those days.
+2. **No current reading.** A file older than its own validity (`valid_for_s`, three hours), or one whose NOAA source
+   Noisefloor marks stale, is "no current reading". The page says so and shows what the file held with its time;
+   it never shows a stale value as the present, a blank, or a zero, and never reads silence as "quiet". Past Kp
+   values stay facts however old the file is. NOAA's forecast is always labelled as a forecast, drawn apart from
+   the measurements, and never makes a storm window.
+3. **The pages read the file too.** Orbit runs every six hours and the file is valid for three, so `swx.js` reads
+   `current.json` from the reader's browser as well (Noisefloor sends `Access-Control-Allow-Origin: *`; the site's
+   CSP names that one host) and shows the newer of the two. If that read fails the page shows Orbit's copy and says
+   so.
+4. **Reentries.** Kp, Ap and F10.7 for the last 7 days, and NOAA's Kp forecast, on the time axis of the TIP
+   predictions whose windows are still open (the predicted time as a dot, the window as a line). Three small charts
+   share the one time axis; each has its own scale. The reason they sit there, in one line: a geomagnetic storm
+   heats and swells the upper atmosphere and a high F10.7 does the same more slowly, so drag on low orbits rises
+   with both. The chart is not a forecast for any object. The same values are given as a table.
+5. **Storm windows and the storm mark.** NOAA's G scale from Kp: G1 at Kp 5, G2 at 6, G3 at 7, G4 at 8 (a 9-
+   included), G5 at 9; Kp comes in thirds and a 5- (4.67) reads as Kp 5. A storm window is a run of 3-hour
+   intervals at G1 or above; runs less than 9 hours apart are one window, at the highest level reached. A listed
+   orbit change in low orbit (regime LEO) whose span meets a window that reached **G3 or above**, or the 24 hours
+   after it, carries `storm` (the window's level, peak Kp and times) and the page says "During a G4 storm". Changes
+   in other regimes are never marked. `storm_checked` is false where the history does not hold every Kp interval of
+   the change's span, and the page then says the span was not checked, never "no storm".
+6. **What the mark means, and what the test found** (`docs/validation/storm-mark.md`; ten low-orbit objects, 7,704
+   element sets, April to November 2024, 36 storm windows). The mark says when, not why: it is never the reason
+   given for a change, and a manoeuvre can fall inside a storm too (one of the four marked changes on flown objects
+   in the test is a station reboost the day after a G4 storm). The detector does list storm drag as an orbit
+   change: five of the eight changes it listed for objects that cannot manoeuvre fall inside a G3 or stronger
+   storm. The strongest storm drew the fewest listings: in the G5 storm of May 2024 every object lost height 1.9
+   to 3.3 times faster than in the week before, yet only one was listed, because the loss was spread over several
+   element sets, each under the 0.05 m/s listing floor. A storm's length mattered more than its G level (median
+   drop against the week before: G1 1.05, G2 1.21, G3 1.22, G4 1.30, G5 2.45; a 15-hour G4 moved the objects less
+   than a quiet week). So no listed change during a storm is not evidence of an undisturbed orbit, and the page
+   says that. G3 and 24 hours were chosen on that test: from G1 the mark would cover a fifth of all hours.
+7. **GEO belt.** GOES electron flux at 2 MeV and above and proton flux at 10 MeV and above, as NOAA's measurements
+   at geostationary orbit, each against NOAA's own level (the electron alert at 1,000 pfu, carried in the file; S1
+   at 10 pfu). Noisefloor's own line on satellite operations is quoted as written; Orbit writes none. Environment
+   only: no effect is attributed to a named satellite, and nothing in the page's tables is explained by the
+   numbers. One GOES satellite's reading stands for the belt; the page says the flux differs around it.
+8. **Launches.** Each launch of the last 7 days that GCAT gives a time for shows the Kp, and NOAA's G level, of the
+   3-hour interval that holds that time, from the stored history; a launch dated to the day only, or one whose
+   interval the history lacks, says there is no reading.
+9. **Where they show.** The mark and the launch reading are in the snapshot and on the pages, and from `orbit-2.84`
+   in the feed's items (below). `/data/notable.json` carries neither.
+
+Tests: `tests/test_swx.py`, `tests/test_swx_lane.py`, `tools/storm_test.py`.
+
+## Whose reading it is: satellites, Ap and the older Kp (`orbit-2.83`, 16 Dec 2026)
+Corrections to how Orbit reads Noisefloor's file (the section above), and one addition.
+
+1. **The satellite, per particle.** NOAA's primary GOES satellite is set per instrument and can differ between protons
+   and electrons. Each tile names its own, from `particles.electrons_satellite` and `particles.protons_satellite`.
+   Until this version both tiles named the proton satellite, so the electron flux was credited to GOES-18 while it was
+   GOES-19's measurement. The values were right.
+2. **The hourly flux.** `particles.series` is one list of hours with the highest value of each particle. Orbit looked
+   for a list per particle, found none, and said the file had no past hours; it now draws the seven days. An hour
+   with no value breaks the line.
+3. **Daily Ap is NOAA's estimate.** The file's daily rows carry no kind and its note calls them estimated. They now
+   read "estimated"; only the one day NOAA lists as observed reads "observed". A day that was not over when the file
+   was written reads "part of the day". Rows already in Orbit's stored history were relabelled, their values unchanged.
+4. **Kp before Noisefloor's own files: GFZ's.** The orbit-change list looks back 30 days and Noisefloor's NOAA Kp
+   starts on 4 December 2026. For the days of the last 35 that NOAA's Kp is not held, Orbit takes the Kp of GFZ
+   Helmholtz Centre for Geosciences from Noisefloor's `history.json` (CC BY 4.0; Matzka et al., 2021), at most once a
+   UTC day. The two series are stored apart. NOAA's value is always the one shown where it is held; a GFZ value is
+   labelled as GFZ's, "definitive" or "nowcast", on the launch line and in the chart. A storm window that rests on any
+   GFZ value says so (`gfz`). Over the 51 intervals that both held on 15 December 2026 the two differed by at most
+   0.67, and none of the 51 fell on a different G level; an interval near a level could.
+
+Tests: `tests/test_swx.py` (a cut of the live files of 16 Dec 2026), `tests/test_swx_lane.py`.
+
+## The storm mark and the launch's Kp in the feed (`orbit-2.84`, 16 Dec 2026)
+1. **Orbit changes** (`orbit:maneuver:*`, low orbit only). `measures.storm_checked` says whether Orbit's Kp history
+   covers the change's whole span. When the change falls during a G3 or stronger storm or the 24 hours after one,
+   `measures.storm` gives `g_level`, `kp_max`, `from`, `to`, `estimated` and `kp_source`, and the summary says so in
+   one sentence: when, and not the cause. A span that was not checked says that, never "no storm". Changes in other
+   regimes carry neither field.
+2. **What was cataloged from a launch** (`orbit:launch:*`). `measures.kp_at_launch`, `g_level_at_launch` and
+   `kp_source` give the Kp of the 3 hours that hold the launch's time, with one sentence. A launch dated to the day
+   only, one with no Kp held, and one whose value is still NOAA's first estimate carry none of the three.
+3. **`kp_source`** is `noaa-swpc` or `gfz-kp`. The credit is in the sentence and the feed's `attribution`. An item's
+   `sources` stay the sources of the orbit record: a Kp value does not corroborate an orbit change or a launch.
+4. **Nothing else moves.** Tier, title, id, dates and requirements are the same with and without the reading.
+
+Tests: `tests/test_swx_lane.py` (`InTheFeed`).
+
+## Reentry predictions in the feed (`orbit-2.85`, 17 Dec 2026)
+One feed item per object that USSPACECOM's newest TIP message predicts to reenter and whose window has not closed, from
+the same reading as the reentries card ("Predicted reentries"). No new request.
+1. **The item.** `orbit:reentry-forecast:<norad>`, the id and subject the same for every message about the object, so a
+   newer message updates the item in place. Off-map, tier routine, requirement OR-EEI-6. `event_start` and
+   `event_end` are the predicted window; the predicted time is `measures.predicted_at`, with `window_min`,
+   `message_at`, `object_type` (`payload` true, false, or null when GCAT does not list the object yet), `owner_state`,
+   `launch_tag`, `next_report_h` and `high_interest`. `data_as_of` is the message's own time.
+2. **A prediction, not an observed reentry.** The title opens "Predicted reentry", the summary says it was not
+   observed, and `measures` carry `record_type` "prediction" and `observed` false. `kind` is `observation` because the
+   item quotes a prediction another body issued; the contract's `forecast` is a program's own judgment with its own
+   probability and confidence, and Orbit makes none here.
+3. **How such predictions have done.** `measures.tip_record` and one sentence give the row of "How far off TIP's
+   predictions were" for the time between the message and its predicted time: how many earlier predictions, how many had the reentry inside
+   the window, and the median miss. Left out when the row holds fewer than 10. A count of the past, not a
+   probability for this object.
+4. **When an item leaves.** When its window closes; when TIP's message after the reentry arrives, or GCAT dates the
+   reentry; or when the prediction was last read 24 hours ago or more. `valid_until` is the earlier of the window's end
+   and 24 hours after the reading. The reentries GCAT has dated stay in `orbit:reentries:*`.
+5. **Health.** The feed's `health` block has an entry `space-track-tip` for this lane, apart from `space-track`
+   (element sets), and the items' source names it in `lane`: a failed TIP reading never ends or renews an item on
+   the strength of the element sets' reading.
+6. **Not every reentry has one.** Of 114 objects GCAT dated as reentered from 18 November to 17 December 2026, 65 had a
+   TIP message in Orbit's archive: 57 of 72 payloads, 8 of 25 rocket stages, none of 17 components and pieces of
+   debris. An object missing from these items is not a sign that it stays up.
+
+Tests: `tests/test_reentry_forecast.py`.
+
+## Old changes and old sets (`orbit-2.86`, 23 Dec 2026)
+On 23 December 2026 the lead opened "The last 24 hours" with Luch (Olymp) 2 at 23.46 E, a change measured to 30 November,
+although the archive had held its stop at 9.97 E since 9 December. The feed said USA 271 was "moving west at 8.86 deg/day"
+from a set of 26 November. The causes, and the rules now:
+1. **The window lists whole changes.** The 30-day window dropped the older sets' pairs of a change before grouping them.
+   A change of several pairs therefore lost its first pairs one by one: the change of 15 October to 30 November
+   (16.1 m/s) became one of 21 to 30 November on 21 December, then one of 22 to 30 November (8.0 m/s), each with a new id. A change
+   is now listed whole while its last set is inside the window. Marks, thresholds and the grouping rule are unchanged. Replayed every
+   second day over the stored Luch (Olymp) 2 record, January to May 2024 and January to May 2025: before, 6 of 38 changes
+   changed their start day and 4 ids first appeared 20 days or more after the change ended; after, none of either.
+2. **New in the lead means first listed in the last 24 hours.** The archive keeps the time of a day's first listing
+   (`listed_at`); until now only the day was kept, so a change could stay in the lead for up to 47 hours. A change that overlaps one the
+   archive already lists for the same object, in the same main direction, is not new. A notable change whose last set is under 24 hours
+   old is also shown, as before.
+3. **A late listing says so.** A change first listed more than 72 hours after its last set opens "first listed in the last
+   24 hours, measured to" its date, and when the object has a newer listed change the line names that one too.
+4. **Past tense.** The sentence about a change says what the sets either side of it show ("was drifting", "then held"),
+   because a change stays listed for 30 days.
+5. **A relocation on old sets.** When the newest set is over 3 days old, the item's title gives the rate as "last
+   measured", with the set's date, and "no newer public set". `measures` gain `newest_set_at` and `stale`.
+
+Tests: `tests/test_change_truth.py`.
+
+## Links, tags and countries on every item (`orbit-2.87`, 23 Dec 2026)
+1. **Link.** Every feed item has `link`. An item about one object links to that object's page (`/object?n=` its catalog
+   number, or `?j=` GCAT's id when it has no number): orbit changes, relocations, predicted reentries, breakups, and a launch, a late
+   entry or an owner change that names a single object. Any other item links to its card. `visual` is unchanged.
+2. **Tags by kind.** Until now every item carried the same framework tags, reentries included. `feed.TAGS` gives each kind
+   its own operational variables (PMESII-PT), civil considerations (ASCOPE) and aspects of the information environment.
+   Only orbit changes and GEO relocations carry `military`. The National Critical Function (`provide_satellite_access`) is on
+   items about satellites in service or hazards to them; a reentry and a scene listing say nothing about satellite service
+   and carry none. `ncf_map.json` holds the same functions by kind.
+3. **Countries.** A relocation names its owner's country from GCAT, where the satellite map's file has the object, else from the owner code
+   when that code stands for one state. A place in French Guiana reads France (FR): the kit's country list has no entry for GF.
+4. **When `countries` is empty.** The owner is intergovernmental or unknown (GCAT state `I-` codes), a joint owner, or
+   `CIS`, which covers the Soviet Union and Russia, with no GCAT entry to tell them apart. The item's text still gives the owner code.
+
+Tests: `tests/test_feed_links_tags.py`.
+
+## Listed changes that were withdrawn or re-dated (`orbit-2.88`, 23 Dec 2026)
+A listed orbit change can leave the list before its 30 days are up. The log says which did.
+1. **The case.** On 22 December Orbit listed 1.94 m/s cross-track for Luch (Olymp) 2, and on 23 December the change was gone. Orbit's GEO
+   files show why. Four sets from 20 December 21:12 UTC to 22 December 05:10 UTC, after some at 0.047 deg inclination and 9.97 E, gave
+   0.011 deg and 10.05 E; the set of 23 December 08:34 UTC gave 0.049 deg and 9.98 E again. The orbit had not stayed changed, so those sets lay off it.
+   The rule of `orbit-2.47` drops one set off the orbit, and the episode rule of `orbit-2.60` waits for three sets after a
+   change; a run this long passed both. The return on 23 December fell within two days, joined the episode, and the
+   episode went back to waiting. No threshold changes here.
+2. **The log.** `archive.corrections` compares the archive's listed changes with the current list. Withdrawn: gone before the window would
+   drop it. Re-dated: the same object's change is listed under another start date with an overlapping span and the same main
+   direction. A change last listed on its last day or the day before aged out and is no correction. A change listed again leaves the log.
+3. **Where.** `/data/corrections.json` (`orbit-corrections/1`), the snapshot's `corrections`, and the changes page. From
+   this version the archive keeps the time a change was last listed on each day; before it, only the day is known.
+4. **What it holds at the start.** Of 7 changes listed since 16 November 2026, 2 were withdrawn: the one above, and
+   USA 270's 0.89 m/s of 12 October to 2 November, last listed on 28 November, four days early. The cause of the second is not on record;
+   the confirming-set rule (`orbit-2.47`) had come in the day before. The re-dated ones are the window's cut that `orbit-2.86` ended.
+5. **What it can't see.** A listing that was wrong and never withdrawn, and a change that was never listed.
+
+Tests: `tests/test_change_truth.py` (`Corrections`).
+
+## Which items come first in the feed (`orbit-2.89`, 23 Dec 2026)
+On 23 December 31 of the feed's 44 items were scene listings or predicted reentries of Starlink satellites, mixed in with the rest. Every item now
+carries `prominence`, and the feed is ordered by it. No item is left out.
+1. **`lead`.** An item whose tier is not `routine`; a breakup or collision; an orbit change of a satellite with a listed role on the GEO page
+   that is not station-keeping (`measures.notable`); a GEO relocation whose newest element set is at most 3 days old; a predicted reentry
+   USSPACECOM flags as high interest.
+2. **`background`.** The scene listings of the imaging lane, and a predicted reentry of a payload of Starlink, OneWeb, Kuiper, Guowang,
+   Qianfan or Iridium. `measures.constellation` names it, from the object's GCAT name; GCAT calls Guowang's satellites `WHDW nn-nn` or
+   `Xingwang Digui nn-nn`.
+3. **`standard`.** Everything else: launches, the reentry summary, catalog changes, other orbit changes, relocations with an old newest set,
+   and predictions for rocket stages and other satellites.
+4. **Order and counts.** Lead, then standard, then background; inside a label, the order the items were built in. The header's
+   `prominence` counts each. The relocations join after the build, so the order is set again then.
+5. **What it is not.** It is an order for reading. It is no tier, no likelihood and no warning, and it changes no item's text.
+
+Tests: `tests/test_feed_prominence.py`.
+
+## What changed in 1, 7 and 30 days (`orbit-2.90`, 24 Dec 2026)
+`orbit/brief.py` writes `/data/brief/1d.json`, `7d.json` and `30d.json` (`orbit-brief/1`), and `brief.html` shows them. No request is
+made: they are built from the snapshot, the daily archive, the neighbours file and the GEO page's tracker.
+1. **A row** is one thing: a launch and what it put in orbit, an orbit change, a move along the belt, a withdrawn listing, new neighbours,
+   a reentry, a prediction, a breakup, a count. It has a sentence with UTC dates that stands on its own, the numbers in it, countries, a link, the
+   source's credit and the time of the data. Its id is the feed's where the feed has the item.
+2. **New or standing.** New: it happened in the period, or Orbit first saw it then (`late`). Standing: it began before the
+   period and is still listed, as is a count over 30 days.
+3. **First seen.** GCAT lists most launches and reentries a day or more late and keeps no date of listing. The daily archive
+   now keeps the run that first saw each launch with a payload, reentry and breakup (`seen`). The first day it was kept dates nothing.
+4. **Grouped.** Payloads of Starlink, OneWeb, Kuiper, Guowang, Qianfan and Iridium are one row per constellation, and rocket stages, components and debris
+   one row, for reentries seen. For predictions only the constellations are grouped, and one flagged high interest keeps its own row.
+5. **Regions.** Europe and Russia (with Turkey, the Caucasus and Central Asia), Middle East (with Egypt), Indo-Pacific (with Pakistan and Afghanistan), Africa, the
+   Americas. A row is filed by the owner's country, the launch site's country, or the measured longitude of a geostationary satellite, and
+   `by` says which. Longitude bands: Americas 170 W to 30 W, Africa 20 W to 55 E, Europe and Russia 30 W to 60 E, Middle East 25 E to
+   65 E, Indo-Pacific 60 E to 170 W. They overlap, and say what is below the satellite, not what it covers or is for. An old
+   element set gives no longitude region.
+6. **New neighbours** (`orbit-2.79`'s lists): one row a launch, for the payload with the most active satellites of other owners in its plane and
+   at its height.
+7. **What is missing** is said in `gaps`: a source not read, GCAT's file over 36 hours old, launches with no payload cataloged yet, satellites with no
+   recent element set. An empty list is never written as "nothing happened".
+8. **Back-test.** Built for the 7 days to 11 December 13:00 UTC and 18 December 13:20 UTC: 16 and 14 rows. The first has 5 launches (OneWeb's 32, Yaogan 56's
+   6, four Russian military satellites among them), 9 reentry rows and Luch (Olymp) 2's stop as new; the second has 6 launches,
+   6 reentry rows and the same two orbit changes as standing. The catalog used is today's, so a launch from a week's last hours may not have been
+   listed then. GEO moves, predictions and counts are not rebuilt for a past date.
+
+Tests: `tests/test_brief.py`.
+
+## Which run asks Space-Track, and what is late (`orbit-2.91`, 24 Dec 2026)
+Three workflows share one account that may read GP once an hour: the update run (watch list), the GEO pull (03:15 and 15:15 UTC) and the
+catalog run (map debris, once a day). From 23 November to 23 December 2026 the GEO pull ran 62 times at its two slots: 40 pulled, 6 found a
+pull under an hour old, 3 failed on a release file, and 13 were blocked, 11 by an update run and 2 by the catalog run. A blocked slot was
+made up by a later retry, up to six hours late. An update run counted as a query even when it had made none.
+1. **The GEO slots are kept clear.** From 02:00 to 03:45 and 14:00 to 15:45 UTC the watch-list query and the debris query stand aside. The run
+   itself goes on, with the last reading kept.
+2. **A push or the fallback cron asks only when a reading was missed**: when the last watch-list reading is over 6.5 hours old. The dispatched
+   runs, every six hours, ask as before.
+3. **A run says whether it asks.** The update run decides before it collects, and a step named for it (`Space-Track GP: this run asks`) is
+   skipped when it does not; the GEO run has the same after its pull. The checks between workflows read those steps, so a run that made no
+   query holds nobody for an hour. An update run that has not decided yet counts as clear only inside a GEO slot, where it stands aside.
+4. **Reentry messages (TIP)** are read at most once an hour.
+5. **The log.** Each GEO run adds one row to `<year>.geo-pulls.json` on release `geo-<year>`: landed, skipped, not needed or failed, and why.
+   The GEO page says when the newest pull is late or a run since it made none.
+6. **Health.** The feed's `health` names every source Orbit reads, in place of the five its items name. `read_at` is the last real reading and
+   `data_as_of` the source's own date where it has one (GCAT's file date, a sheet's update day, the space weather file's time), else the
+   time of the reading. `late` means it answers but its newest reading is over 13 hours old (36 for sources read once a day, 72 for
+   GCAT, eight days for Wikidata and OSCAR). `last_ok` still equals `checked_at` when a run read the source or had no need to.
+   `space-track-geo` and the catalog run's sources are added after the GEO page is built.
+7. **Requests.** `/data/spacetrack-requests.json` counts the account's requests by UTC day and job, logins and logouts included, and why
+   a query was not made. Counts only, from the first run of this version.
+8. **What it can't see.** Requests made outside these workflows, and a run that broke off before it wrote its count.
+
+Tests: `tests/test_stbudget.py`.
+
+## Constellation counts (`orbit-2.92`, 24 Dec 2026)
+How many satellites of a communications constellation are in their operational orbit, on the way there, or on the way out, from the GCAT tables
+the catalog lane already downloads. No new request.
+1. **The letter.** GCAT's `Type` is a 12-byte string; Orbit kept its first byte and now keeps all of it (`sattype`). Byte 8 is GCAT's
+   "Failure flag/Constellation status flag". GCAT's definitions (`web/intro/type.html`, read 23 December 2026) are in
+   `constellations.LETTERS`: O operational orbit, A ascending, D plane drift, T slightly off, S special tests, U held for
+   debugging, L removed far from the constellation, R lowering to reentry, F failed early, M failed in the operational orbit, G graveyard.
+   Blank or `-` is no letter, counted as `unstated`.
+2. **Which satellites.** Starlink, OneWeb, Kuiper, Guowang, Qianfan, Rassvet, Iridium and Globalstar, by GCAT's `Name`, payloads only
+   (byte 1 P, byte 2 blank), without dummy satellites. Counted when GCAT's Status is in orbit (O, OX, AO).
+3. **Groups.** operational O; raising A; drifting D; off_station T, S, U and L; retiring R; failed F and M; graveyard G. They and
+   `unstated` add up to `in_orbit`. `working` is GCAT's own sum: in orbit less failed and graveyard.
+4. **Days.** The archive keeps the counts on a day a run read a new GCAT copy, the day's last copy standing. GCAT republishes about
+   daily, and 10 of the 38 days to 23 December had no new copy: such a day has no count, never a zero. If over half the satellites
+   have no letter the column has changed, and nothing is counted.
+5. **Changes.** The newest count less the newest kept count at least 1, 7 or 30 days older, and no more than 1, 2 or 3 days older
+   than that; `since` names its day. With no such count the change is null. The first 7-day change is due about 31 December 2026.
+   `dated` gives satellites launched and reentered in the last 7 and 30 days by GCAT's own dates, which can come late.
+6. **What it is not.** One analyst's reading of orbits, not an operator's statement of service. GCAT's author says satellites outside the
+   operational orbit may be providing service, and that Starlink's short moves (T) are seldom marked.
+7. **Check.** On 23 December 2026 the counts match GCAT's own constellation pages for five of the eight, and the other three differ by
+   12 satellites, each named: `docs/validation/constellation-counts.md`.
+8. **Where.** `/data/constellations.json` (`orbit-constellations/1`), the snapshot's `constellations`, each archive day's `constellations`,
+   the Constellations page, and one off-map feed item, `orbit:constellations:communications` (standard, OR-EEI-7).
+
+Tests: `tests/test_constellations.py`.
+
+## The last N days, and what counts as reentered (`orbit-2.93`, 24 Dec 2026)
+1. **The last N days** of anything GCAT dates are N UTC dates, the run's own date the last of them and so far incomplete
+   (`gcat.first_day`). It holds for the lists of launches, reentries and breakups, the baselines' windows, the feed's 7 days, the
+   pages' 7 and 30 days, the constellations' launched and reentered counts, TIP against the reentry, and the brief files of 7 and
+   30 days. Until `orbit-2.92` the lists and the 7-day filters went back N days from the date, so they held 31 and 8 dates while the
+   baseline held 30: on GCAT's copy of 23 Dec 2026, 31 launches and 115 reentries in the lists against 28 and 109.
+2. **By the hour instead:** the lead and the brief file of 1 day cover the 24 hours before the run. Orbit changes are listed for
+   30 times 24 hours from the later set. "More than 30 days old", for a new entry's launch, still means what it says.
+3. **When GCAT has no new copy** the lists and baselines stand as at the last reading; the card names the window's dates.
+4. **Reentered** is a GCAT status of R or D (reentered, deorbited), L or LF (landed, destroyed on landing), AR or AR IN (attached
+   to or inside a parent that reentered), AL or AL IN (the same, landed), and R?, D? and L?. S and AS are left out: they fell back
+   on the launch trajectory. E and C are breakups. DK, GRP, TFR and ATT are still in space, and DSO, DSA and N left Earth's
+   catalog. LF, AR IN, AL, AL IN and D? were not counted until `orbit-2.92`. Effect on GCAT's copy of 23 Dec 2026: 5 objects in
+   the 25 windows (four Starship test flights and a CZ-5 stage), one each in 5 of the 24 earlier windows; none in the last 30 days, and no
+   count changes sides of its range.
+5. **No date from GCAT's server.** Orbit asks each file's Last-Modified date first. If any file has none, the lane fails, keeps
+   its last good copy and says so in the source health; nothing is downloaded. Before, two runs without a date read as "unchanged".
+
+Tests: `tests/test_windows.py`, `tests/test_orbit.py`.
+
+## Whose catalog number it is, and empty replies (`orbit-2.94`, 24 Dec 2026)
+1. **An object's own number** is the one in GCAT's `satcat` or `satcat100k`, without leading zeros (`gcat.own_number`). `auxcat` repeats
+   the number of the object a piece belongs to. On GCAT's copy of 23 Dec 2026 that is 3,774 rows, 1,166 of them in orbit.
+2. **The satellite map** joined GCAT by number without that rule. Of 16,977 satellites, 45 showed the type of an attached motor or
+   another piece, and the 13 with numbers under 10000 had no owner, type or launch date, because GCAT writes 00900 and CelesTrak 900.
+3. **Lists** of reentries, breakups, new entries and payloads give a number only when it is the object's own, so a piece that comes
+   down is never matched to a satellite still in orbit. The piece keeps its GCAT id.
+4. **In orbit with no catalog number** now counts the pieces that only repeat another object's number: 1,928 on that copy, not 762.
+5. **An empty reply is a failed read.** Space-Track answers `[]` when no row matches; a reply with nothing in it now fails. So do 5 days of
+   TIP with no message, and an empty last-30-days group from CelesTrak. Each lane keeps its last good copy and says so.
+
+Tests: `tests/test_windows.py`, `tests/test_satmap.py`.
+
+## Data index and field contracts (`orbit-2.95`, 24 Dec 2026)
+`/data/index.json` (`orbit-index/1`, its schema at `/data/index.schema.json`) lists every file Orbit publishes on the site and on GitHub releases.
+1. **Written by hand**, in `doctrine/datasets.json`: address, meaning, fields with units, licence, credit, how often the file is written, and
+   what it cannot see.
+2. **Measured at every site update** by `orbit/dataindex.py`: number of files, the newest with its size and time, first and last day, days
+   missing. `newest.data_time` is the time the file itself gives for its data. The entry format is that of Noisefloor's data catalog.
+3. **Nothing left out.** A file the build writes with no entry fails `tools/orbit.py check`. A file from a later step or on a release is named
+   in `uncatalogued`, and the run warns.
+4. **Fields other programs read** (`stable_fields` in the index, `held` in the register) keep their names and types.
+   `tests/test_contracts.py` writes each file from the fixtures with the code that publishes it and checks every one. The update run
+   checks the real files too, and warns.
+5. **What it can't see.** When GitHub's release list cannot be read, release counts are null and `releases.state` says so. A field deeper than an
+   entry describes can change with no failure unless it is held.
+6. **One file per topic.** `/data/topics/` holds `launches`, `reentries`, `orbit-changes`, `catalog-counts` and `asat-rpo`: the
+   snapshot's own blocks, word for word, with the statuses of their lanes, for a reader that needs one part of a 600 KB file.
+7. **Sitemap.** `/sitemap.xml` names every page but the object page, which shows nothing without a catalog number.
+
+Tests: `tests/test_dataindex.py`, `tests/test_contracts.py`, `tests/test_topics.py`.
+
+## Navigation satellite health (`orbit-2.96`, 24 Dec 2026)
+Which GPS, GLONASS, Galileo, BeiDou, QZSS and NavIC satellites were broadcasting each day, and which their operators flagged unhealthy.
+A navigation satellite sends a health field in its own message. **The flag is the operator's statement. It gives no reason, and it does not
+measure interference:** a satellite can read healthy while its signals are jammed on the ground.
+1. **Sources.** IGS's merged file of a UTC day's broadcast messages (`BRDC00IGS`, RINEX 3.04, about 1.3 MB), read once, by FTP, from its data
+   centre at ESA's GSSC; and IGS's satellite metadata, asked for at most once a UTC day and downloaded only when changed. The daily file was
+   on the server at about 20:00 UTC the next day, so a day is asked for from 18:00 UTC the day after it ends. A day not held is asked for
+   again for 14 days, two files a run at most (which two: `orbit-2.107`). A file with fewer than 90 satellites, or with no message in the day's last two
+   hours, is not whole yet and is left for a later run.
+2. **Messages.** Those whose reference time falls inside the day; the file also holds the edges of the days beside it. One reference time
+   is one message, so Galileo's two message types of one time count once.
+3. **Health bits.** Places from RINEX 3.04, meanings from the interface documents.
+   - GPS (IS-GPS-200N, 20.3.3.3.1.4): six bits. The first says "some or all LNAV data are bad", the other five are a code whose 0 is "All
+     Signals OK". Flagged: any value but 0.
+   - GLONASS: one bit, 1 is unhealthy.
+   - Galileo (OS SIS ICD 2.2, tables 81 and 84): per signal, 0 "Signal OK", 1 "Signal out of service", 2 "Signal in Extended Operations Mode",
+     3 "Signal Component currently in Test". E5a is read from F/NAV messages, E1 and E5b from I/NAV. Flagged: 1 or 3 on any signal.
+     Value 2 and the validity bit ("Working without guarantee") stay in the raw value and do not flag.
+   - BeiDou: `SatH1`, 1 is unhealthy. BeiDou-3's newer messages have further health fields that this file does not carry.
+   - NavIC: 1 is S, 2 is L5, 3 both. Flagged: any value but 0.
+   - QZSS: raw values only. The field has a bit per signal, and satellites their operator lists as in service send 1 or 16. The document
+     that defines the bits has not been read, so nothing is called healthy or unhealthy.
+   - SBAS is left out: its field is a mask of several statements.
+4. **Judging a day.** `share` is flagged messages over messages, not time. Under 4 messages a satellite is listed and not judged (BeiDou's C56
+   and C58 sent one each on two of the 14 test days). A satellite missing from the file is listed as such: IGS's stations did not
+   log it, which does not show it was off.
+5. **Which satellite.** IGS's metadata gives the holder of each broadcast number (PRN) at the end of the day, with its catalog number.
+   IGS dates changes after the event, so a day keeps the holder IGS listed when the day was read.
+6. **Changes**, against the newest of the three days before on which the satellite had enough messages: `flagged` (some message flagged, none before), `returned` (none
+   flagged, some before) and `reassigned` (the number went to another satellite). GLONASS satellites often switch many times in a day or
+   on days running; they count as flagged throughout. `run` is the number of days in a row with a flag, `at_least` when it
+   reaches a day that is not held.
+7. **Feed.** One off-map item per change of the newest two days, `orbit:navhealth:<prn>:<change>:<day>`, OR-PIR-5, linked to the object's page:
+   `flagged` is standard, the others background. More than six of a kind in one system on one day make one item. In the 14 test
+   days there were 20 changes, none in GPS or Galileo.
+8. **Check.** One day against the operators' own tables: `docs/validation/navigation-health.md`.
+9. **Where.** `/data/navhealth.json` (`orbit-navhealth/1`), a file per day kept for good at `/data/navhealth/YYYY-MM-DD.json`
+   (`orbit-navhealth-day/1`), the snapshot's `navhealth`, and the Constellations page.
+
+Tests: `tests/test_navhealth.py`.
+
+## Constellations in the brief files (`orbit-2.97`, 24 Dec 2026)
+Each brief file (`/data/brief/{1d,7d,30d}.json`) has one row of kind `constellation` per communications
+constellation, from the counts of "Constellation counts". No new request.
+1. **Numbers.** `working`, `operational`, `raising`, `retiring` and the other groups, and `change`: this reading less
+   the kept count 1, 7 or 30 days older, as on the constellations page.
+2. **Status.** `new` when any of those counts changed over the period, else `standing`. A row with no count from far
+   enough back is `standing` and gives no change; the file's `gaps` names it and the date from which the change is
+   complete (the counts start 24 Dec 2026: 7 days from 31 Dec, 30 days from 23 Jan 2027).
+Tests: `tests/test_brief.py`.
+
+## GEO drift counts the turn of perigee and node (`orbit-2.98`, 28 Dec 2026)
+Until `orbit-2.97` drift along the belt was the mean motion against Earth's rotation, (n - 1.0027379) x 360 degrees a day. Mean
+longitude is node + argument of perigee + mean anomaly, and the mean motion covers the last of these only. Perigee and node turn
+slowly as well, so the published drift read too far west, by a median 0.0077 deg a day under 1 degree of inclination.
+1. **Rule.** `maneuver.geo_drift(n, e, i)` = (n - 1.0027379093) x 360 + `geo_turn(n, e, i)`, in degrees a day, east positive. `geo_turn` is
+   Earth's oblateness, 1.5 n J2 (Re / p)^2 (2 - 2.5 sin^2 i - cos i) with p = a (1 - e^2), less the Sun's and Moon's part,
+   L (1 - 1.5 sin^2 i + 0.75 sin i cos i tan(i / 2)), with L = 0.00638. It is +0.0070 at zero inclination, +0.0064 at 10 degrees
+   and -0.0045 at 55 degrees.
+2. **Test, written down before it was run.** Pairs of consecutive sets 0.8 to 4 days apart, eccentricity up to 0.02, drift differing by no
+   more than 0.01 deg a day. The observed drift is the change of mean longitude over the interval. L was fitted on November 2026 alone.
+   To pass, the median of observed less published drift had to be under 0.002 deg a day in December, and in each of August, September
+   and October, for both groups up to 15 degrees, and no further from zero than before over 15 degrees. One flat constant (0.0066)
+   was tried first. It failed because it made the orbits over 15 degrees worse.
+
+   | December 2026, deg a day | Pairs | Before | After |
+   |---|---|---|---|
+   | Inclination under 1 degree | 2,991 | 0.0077 | 0.0007 |
+   | 1 to 15 degrees | 13,553 | 0.0058 | -0.0005 |
+   | Over 15 degrees | 581 | 0.0020 | -0.0018 |
+
+   August to October gave the same picture: up to 0.0008 in size in the first two groups, 0.0017 to 0.0018 in the third.
+3. **Where.** Everything that shows or tests a drift: orbit changes, the belt board, the two-set rule, listed satellites on the move, set gaps,
+   slot search, held stays, the worked example and the globe (`driftOf` in `globe.js`; a test holds it equal to the Python). The
+   0.1 deg a day line between holding and drifting is unchanged. Heights above or below geostationary altitude still come from
+   the mean motion alone, and orbit changes carry them as `height_before_km` and `height_after_km`.
+4. **Not changed.** The callouts keep the formula they were scored with, so the rate in a C4 callout reads up to 0.008 deg a day too far
+   west. Figures quoted in earlier sections and in `docs/validation/` were worked out with the old formula. Files published before
+   28 Dec 2026 are not rewritten.
+5. **What it would have changed.** The day files that carry an active list (17 Nov to 28 Dec 2026, 41 of them) were run again under both
+   formulas. All 1,170 listed changes keep their dates and sizes, and 5 have another kind, each because one side was within 0.007 of the line.
+   The class differs on 14 object-days, for 6 satellites, and on none in the newest file. Between day files there are 26 starts and 21 stops,
+   where the old formula gave 27 and 22. The satellites listed as on the move, the four relocation items and their ids are the same
+   on every day. Luch (Olymp) 2's nine stops since 2023 keep their dates.
+6. **What it can't see.** The medians hide each object's own scatter: in December the middle 80% of pairs under 1 degree fell between -0.001
+   and +0.008 deg a day after the correction. Eccentricity over 0.02 was not tested. The Moon's part changes with the
+   18.6-year turn of its orbit. Theory gives L from about 0.0059, near its value now, to 0.0070 around 2034, so L needs a new fit as the years pass.
+
+Tests: `tests/test_geo_drift.py`.
+
+## Dated copies of the active satellites (`orbit-2.99`, 28 Dec 2026)
+`/data/sats.json` is replaced at each day's reading. From 28 Dec 2026 each reading is also kept, unchanged and gzipped, as
+`sats-<day>.json.gz` on the public release `sats-archive-YYYY-MM`. No new request.
+1. **Name.** The day is the UTC day of the file's own `read_at`. A run that kept an older file, because CelesTrak was not read or a
+   short reading was refused, adds nothing. A name already on the release is never replaced.
+2. **What it holds.** One element set per active satellite and day, about 17,000 rows, with GCAT's owner, type and launch date as
+   they stood that day. The columns are those of `/data/sats.json`.
+3. **What it can't see.** Other sets issued the same day, objects outside CelesTrak's active group, and days before 28 Dec 2026. The
+   sets come only from the public group, not from the list of watched satellites.
+
+Tests: `tests/test_retention.py`.
+
+## Element-set history near GEO (`orbit-2.100`, 28 Dec 2026)
+The object page of an object near geostationary orbit draws every element set Orbit holds for it. No new request and no new store.
+1. **Source.** The monthly `geo-elements-YYYY-MM.json.gz` files of the `geo-YYYY` releases, which the update run already downloads for
+   the GEO page: this year's and last year's. They hold what the public GEO region query returned (mean motion 0.9 to 1.1,
+   eccentricity under 0.3), from 1 July 2026. No other element set goes in.
+2. **Files.** `/data/history/geo/<year>/<nn>.json` (`orbit-geo-history/1`), 100 files a year, where `nn` is the last two digits of the
+   catalog number. `/data/history/geo/index.json` lists the objects and their number of sets in each year, so a page downloads a
+   history file only when its object has one. On 28 Dec 2026: 630,692 sets of 1,804 objects, 57 MB in all, 0.8 MB for the largest file.
+3. **Each set** has its epoch to the second, mean motion, eccentricity, inclination, node, argument of perigee and mean anomaly, rounded
+   as on the GEO page, with the mean longitude at the epoch and the drift (`maneuver.geo_position`, worked out before the
+   rounding). A repeated epoch keeps the last set read.
+4. **The page** (`site_src/objhist.js`) has three charts on one time axis: mean longitude, drift and inclination, for the last 30 days, the last 90
+   days or everything held. The periods count back from the newest epoch in the files, so an object that has gone quiet shows a gap at the
+   end. The line breaks where more than 7 days pass between sets. The same sets are in a table. The globe on that page can draw the
+   newest set.
+5. **What it can't see.** Two readings a day, so a set that was replaced between them is missing. A step in the line can be a manoeuvre
+   or a poor fit of one set. Mean longitude is where the object is on average over a day: one with an inclined or eccentric orbit swings
+   about it. Years before last year leave the site and stay on the releases.
+6. **Failure.** A month file that cannot be read leaves the site without history files until the next run, with a warning. The rest of the
+   site is deployed.
+
+Tests: `tests/test_geohistory.py`.
+
+## Navigation satellite manoeuvres (`orbit-2.101`, 28 Dec 2026)
+Which GPS, BeiDou, QZSS and GLONASS satellites manoeuvred, and when, as the Center for Orbit Determination in Europe (CODE) lists it.
+CODE, at the University of Bern, computes precise orbits of navigation satellites for the International GNSS Service (IGS). A manoeuvre
+breaks such an orbit in two, so CODE keeps a file of the times.
+1. **Source.** CODE's yearly satellite problem file, `BSWUSER54/CONFIG/SAT_yyyy.CRX` in its public download area. It is asked for once a UTC
+   day inside the update run and sent only when changed. In January last year's file is asked for too, because rows come days late.
+2. **What is kept.** The satellite and the time of each row with problem 0, "satellite maneuver", except those whose action is 5, "satellite
+   change allowed". The file itself is read in memory and never stored or published: the university's legal notice allows quoting with
+   credit and does not allow copies on other servers (`sources.json`, `code-aiub-crx`).
+3. **Which satellite.** CODE gives a system and a broadcast number (PRN). IGS's metadata gives the satellite that held the number at the
+   manoeuvre's own time. The join is made again at every reading, because IGS corrects its dates. C39 in February 2026 and C07 in July
+   2026 are the same satellite, catalog number 44337: its number changed in between.
+4. **Approximate times.** A time within 15 seconds of a quarter hour is marked `approximate`, because it looks rounded: 7 of the 49 rows of
+   2026, where chance alone would give one or two. Two of the seven read exactly 12:00:00.
+5. **Rows that change.** Nothing is dropped. A row that leaves the file is kept under `withdrawn` with the time of the first reading without
+   it. A file with under half the manoeuvres of the last reading is refused.
+6. **What it can't say.** CODE does not call the list complete. It gives no size, direction, duration or reason, and it does not say whether a
+   time is the start or the middle of a manoeuvre, or which clock it uses (GPS time is 18 seconds ahead of UTC). The 2026 file, read
+   on 28 December, lists 30 GPS manoeuvres, 12 BeiDou, 6 QZSS and 1 GLONASS. It names none by Galileo or by a geostationary satellite.
+7. **Where.** `/data/nav-maneuvers.json` (`orbit-nav-maneuvers/1`), the snapshot's `navburns`, and the Constellations page. No feed items.
+
+Tests: `tests/test_navburns.py`.
+
+## UK monthly counts (`orbit-2.102`, 28 Dec 2026)
+
+The UK National Space Operations Centre (NSpOC) publishes "How we protected the UK and space in <month>" on GOV.UK,
+17 to 30 days after the month ends, under the Open Government Licence v3.0. Lane `nspoc` (`orbit/nspoc.py`) asks
+GOV.UK's search API once a UTC day and reads the newest month's report only when it is new or updated. No new workflow.
+
+- **Kept by month:** objects that re-entered, collision risks to UK-licensed satellites and tracked objects in the US
+  Satellite Catalogue, each with the report that gave it, from that report's 12-month captions. The report's own month
+  also keeps the satellites, rocket bodies and debris it names, the net objects added, and its break-up sentence.
+- **Revisions:** a later report often changes an earlier month. The old figure, both reports and the time are kept
+  under `revisions`. NSpOC's parts do not always sum to its total, and its captions have had typing errors; figures
+  are given as published. October 2026's report said 59 objects re-entered where its caption and parts give 56;
+  the caption's figure is kept, and the sentence's is stored beside it.
+- **What the collision figure is:** alerts for UK-licensed satellites only. It is not a count of collisions and not a
+  world total.
+- **Fails loudly:** a missing section, a caption without 12 months in order, a month's caption that matches neither the
+  sentence's total nor the sum of its parts, or wording the parser does not know fails the lane, which keeps its last reading. So does a search whose
+  newest report is over 80 days old. A failed day is not asked again until the next one.
+- **Beside it, Orbit's count:** `reentry_months` counts objects with a US catalog number whose GCAT status is R, D, L
+  or LF (with `?` or not), by calendar month of GCAT's decay date and by type, for the last 14 months. Objects that
+  came down attached to something else (AR, AL) are left out. The two differ because NSpOC counts what it monitored
+  and does not give its rule, while GCAT counts every catalogued object, deliberate deorbits and landed capsules
+  included.
+
+## The globe's inline styles and credit (`orbit-2.103`, 28 Dec 2026)
+
+The CSP stays without `'unsafe-inline'`. The two `style` attributes Cesium set on the globe pages are patched out
+(`site_src/vendor/cesium/PATCHED.md`), the ion credit logo has a name, and Cesium's transitions stop for a reader
+who asks for reduced motion. No figure or feed item changes.
+
+## Orbit's detector against CODE's list (`orbit-2.104`, 28 Dec 2026)
+CODE's list gives manoeuvre times from outside Orbit, so it can score the change detector (`maneuver.detect()`) on navigation satellites.
+The rule was written before the run, the test was run once, and no threshold changed because of it. The full record, with the two misses explained,
+is in `docs/validation/navigation-maneuvers.md`.
+1. **Element sets.** Public sets already held: the active satellites' file, one reading a day from 20 November 2026, and the GEO
+   region's sets from 1 July 2026. No request is made for the test.
+2. **Two groups, reported apart.** Medium orbit is a mean motion above 1.1 revolutions a day. Inclined synchronous orbit is 0.9 to 1.1
+   with an inclination of 10 degrees or more. Synchronous satellites below 10 degrees are left out, because CODE's list has none of them.
+3. **Testable.** The satellite has 11 or more sets, one of them in the 5 days before the manoeuvre and two in the 5 days after it.
+4. **Found.** A listed change comes within 12 hours of the manoeuvre's time. The count at 72 hours is given as a second figure.
+5. **Unmatched.** A listed change with no manoeuvre within 12 hours. It is not called false, because CODE does not say its list is complete.
+6. **Result to 28 December 2026.** In medium orbit 1 of 1 testable manoeuvres was found, with 15 unmatched changes on 10 of 121 satellites. In
+   inclined synchronous orbit 1 of 3 was found within 12 hours and 2 of 3 within 72, with 23 unmatched changes on 7 of 9 satellites.
+7. **What it can't say.** No rate is given until a group has 10 testable manoeuvres. The test does not cover Galileo's or geostationary
+   satellites' manoeuvres, because the list names none, and a satellite whose sets are read more often could give another result.
+8. **Where.** `/nav-maneuver-score.json` (`orbit-nav-score/1`) and the Constellations page. `tools/nav_burn_score.py` writes the file from files on disk.
+
+Tests: `tests/test_nav_score.py`.
+
+## Low-orbit manoeuvres against the missions' own records (`orbit-2.105`, 28 Dec 2026)
+Orbit's change detection in low orbit, scored against the burns the missions themselves record with the International DORIS Service (IDS).
+1. **Result.** From 20 November to 28 December 2026, IDS holds 20 recorded manoeuvres of the 11 satellites checked. Orbit listed none of them, and listed nothing where no
+   manoeuvre was recorded, in 407 satellite-days. No manoeuvre left more than 14 mm/s, and Orbit lists from 50 mm/s. 17 of the 20 are visible in the
+   element sets themselves, at 8 deviations above the satellite's own noise with no floor. The rule, each manoeuvre and the limits are in
+   `docs/validation/leo-maneuvers.md`.
+2. **Reading the files.** `orbit/idsburns.py` changes their atomic time (TAI) to UTC, 37 seconds earlier since 2017. Two cross-track burns half an orbit apart
+   undo each other, so the net size adds them as vectors.
+3. **What is published.** The score, and the satellite, time and size of each manoeuvre in it, with credit. The files are not stored, because no
+   licence covers them (`sources.json`, `ids-doris-maneuvers`). No workflow reads them.
+4. **What it can't see.** No manoeuvre in the period left a change above the listing floor, so recall above it is not measured. The satellites fly at about 700 to
+   1,340 km, where drag is weak. No threshold was changed.
+
+Tests: `tests/test_idsburns.py`.
+
+## Manoeuvres NOAA announces (`orbit-2.105`, 28 Dec 2026)
+NOAA's Office of Satellite and Product Operations posts notices about its satellites and some of its partners'. A few announce an orbit manoeuvre
+in advance. Lane `planned` (`orbit/planned.py`) reads the list at each update run, at most every 3 hours, and opens only those notices.
+1. **Which notices.** The title names a manoeuvre, a drag make-up (DMU), an inclination adjustment (IAM) or station keeping. Titles about a lunar
+   calibration, a roll, a yaw flip or another turn are left out, because they do not change the orbit. Of 2,790 notices of 2026 read on 28 December,
+   38 announce an orbit manoeuvre and 13 a turn.
+2. **What is kept.** The satellite, the days, the window in which data are affected, the burn time, and the size as a velocity change or a change of
+   the semi-major axis, each only where the notice states it. The pages themselves are not kept.
+3. **Contradictions.** The notices are written by hand. When a stated burn lies outside the stated window, only the day is kept and the row is
+   marked. That holds for 2 of the 38. A time more than 10 days before the notice or 60 days after it is dropped as a slip.
+   For a date without a year, see `orbit-2.110`.
+4. **Announced, never "flown".** A notice is a plan. One posted after the planned time is marked. A newer notice for the same satellite and day
+   replaces the older one, which stays in the file.
+5. **Check.** For the eight burns of Jason-3 in 2026 that the notices time to the second, IDS's record of the burn's middle is within one second.
+6. **What it can't see.** Satellites NOAA does not report on, a change made later in the same notice, and a cancelled manoeuvre with no new notice.
+7. **Where.** `/data/planned-maneuvers.json` (`orbit-planned-maneuvers/1`), the snapshot's `planned`, and the Constellations page. No feed items.
+
+Tests: `tests/test_planned.py`.
+
+## Listed changes on objects that cannot manoeuvre (`orbit-2.106`, 28 Dec 2026)
+Rocket bodies and debris cannot manoeuvre, so the changes the detector lists on them show how often it lists something else. No rule,
+threshold or listed item changes in this version. The figures and limits are in `docs/validation/maneuver-calibration.md`.
+1. **Synchronous orbit.** 130 changes on 391 rocket bodies and debris from 1 July to 28 December 2026, 0.06 per object-month. Satellites in
+   the active list had 1.49.
+2. **Medium orbit.** 96 changes on 312 rocket bodies and debris in about a month, 0.21 per object-month. Satellites had 0.24. One listed
+   change in medium orbit is therefore weak evidence of a manoeuvre, and a larger size does not make it stronger.
+3. **Two changes tried and not adopted.** A second look before the confirming step leaves a set out (synchronous orbit) and a confirming step in
+   medium orbit were each tested against limits written before the run. The first kept too many changes that did not last. The second
+   removed 13 of the 96 changes on rocket bodies and debris, where half was the limit.
+4. **What remains.** When the set after a synchronous change is itself wrong, the change is listed from a later date, as for BeiDou C06 in November 2026.
+
+## Navigation health when files are late (`orbit-2.107`, 28 Dec 2026)
+IGS's merged file of a day can arrive days late or not whole. From 23 December 2026 that left the newest day held at 22 December, and the two
+newest missing days were asked for at every run while older missing days were not asked for.
+1. **Which days.** Still two files a run at most. One is the newest day not held. The other is the day not held that was asked for longest ago,
+   one never asked first. So every missing day of the 14 gets its turn.
+2. **Behind.** When the newest day held is more than 3 days old, the Constellations card says how old it is.
+
+Tests: `tests/test_navhealth.py`.
+
+## Moves across the whole belt (`orbit-2.108`, 28 Dec 2026)
+The feed, the brief files and the Orbit changes page told of moves by watched objects and by satellites with a listed role. Two weather
+satellites climbing out of the belt in December 2026 were in none of them. `orbit/beltmoves.py` now reads every payload near the belt.
+1. **Rule.** Height is the average height above the geostationary radius. A satellite is listed when two things hold.
+   - *Step.* Between two sets in a row, the later one in the last 30 days, the height changes by 8 km or more, plus 0.14 km for each day
+     between them. The set after it shows at least half of that change in the same direction. A step at the newest set waits. (From
+     `orbit-2.109` the two sets after it must show it.)
+   - *Lasts.* The median height of the 3 newest sets differs from the median of the 5 sets before the first step by 8 km or more. Or the
+     satellite was holding its longitude (under 0.1 degree a day) and is now 1 degree or more away. Or its two sets before the first step
+     were drifting and its 3 newest are not.
+2. **One entry for each satellite**, with its steps under it. Steps up to 30 days apart are one move, so the entry's id and start stay the
+   same as the 30 days move on. The id is `orbit:belt-move:<catalog number>:<day of the last set before the first step>`.
+3. **Groups** say where the orbit was and is: leaving the belt, moving along it, arrived or stopped, changed height, and no recent reading
+   (drifting in a newest set over 3 days old). "Leaving the belt" needs a raised orbit and either a whole orbit above the protected zone
+   (200 km) or an operator's announcement of retirement. A satellite with a listed role is never put there for its height alone, because
+   Luch (Olymp) 2 passed 370 km on its way to another longitude.
+4. **Satellites the GEO page's tracker follows** are in the file without a step, marked `role_only`, and make no feed item of their own.
+5. **Operators' statements** are in `site_src/geo_statements.json`, read by hand, each with its publisher, date and link. They stand beside
+   the orbit data and are never given as the cause.
+6. **Tilt.** A jump of 0.5 degrees or more in inclination between two sets in a row is noted under the satellite's row and not listed as a
+   change, because the sets cannot say whether it was a manoeuvre, a poor fit or two objects mixed up.
+7. **Feed and brief.** One feed item for each satellite listed, unless a relocation item or a listed orbit change already tells of it. It is
+   prominence `standard` for a change in the last 7 days and `background` after that. Each brief file carries the ones that
+   changed, or were confirmed, in its period as `geo-move` rows.
+8. **What it can't see.** Changes under about 0.3 m/s along the track, and changes of tilt or shape alone. About 2 rocket bodies or pieces of
+   debris in 1,000 pass the rule in 30 days, so a listed change can be an error in the element sets.
+
+Test and pass marks: `docs/validation/belt-moves.md`. File: `/data/geo/belt-moves.json`. Tests: `tests/test_belt_moves.py`.
+
+## One list of moves on both pages (`orbit-2.109`, 28 Dec 2026)
+The GEO page's belt board and the Orbit changes page each listed moves by a rule of their own. Over the 30 days to 28 December 2026 they agreed on
+14 satellites. The board alone had 11, and the Orbit changes page alone had 7.
+1. **Why they differed.** Of the board's 11, seven had a change of tilt or shape with no lasting change of height, and four had left and come back
+   within days. Of the other page's 7, five have a listed role and were drifting with no change found, and two are outside CelesTrak's active list,
+   which the board reads.
+2. **One list.** The board now shows `/data/geo/belt-moves.json`, the file the Orbit changes page draws, with the same groups and sentences. Each
+   satellite links to its row there (`/changes#sat-<number>`). So do the board's drifting satellites and the listed satellites on the move,
+   where they have a row. Each row on the Orbit changes page links back to the globe with that satellite selected.
+3. **The finer rule** (`orbit/maneuver.py`, `globe.json`'s `belt.changes`) stands folded under the list, for changes of tilt and moves undone
+   within days. It leaves out the satellites whose move the list already has. Its data and thresholds are unchanged.
+4. **Several odd sets in a row.** The list's rule (`orbit/beltmoves.py`) changes in two ways. A step needs the support of the next two sets. And
+   a satellite is not listed when it is holding again within 1 degree of where it held before, if the drift in between began 30 days or less
+   before its first step. A move is therefore listed one set later than before.
+5. **The finer rule and odd sets.** When a later set went back to the old orbit within five days, the orbit had gone back in 60% of cases and the
+   change held in the rest. No rule was found that tells them apart, so the pages say that such a change can be withdrawn.
+
+Tests and pass marks: `docs/validation/belt-moves.md`. Tests: `tests/test_belt_moves.py`, `tests/test_geo_page.py`
+(`test_belt_board_shows_the_list_of_moves`).
+
+## Dates without a year in NOAA's notices (`orbit-2.110`, 29 Dec 2026)
+Some of NOAA's notices of manoeuvres write a date without its year. The lane `planned` read such a date in the year of the notice's issue. A
+notice of 31 December about 1 January therefore lost its burn time, and one of 1 January about 31 December was read a year late.
+1. **Rule.** A date without a year is in the year that puts it nearest the notice's issue. A date that states its year is read as written.
+2. **Notices already held** are read again by the new rule, a few at each update run.
+
+Tests: `tests/test_planned.py` (`test_a_date_without_a_year_on_the_other_side_of_new_year`).

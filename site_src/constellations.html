@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en" data-tic-layer="space">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constellations · Orbit · The Intelligence Company</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23142235'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' fill='none' stroke='%23e3a83b' stroke-width='2.5' transform='rotate(-25 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e3a83b'/%3E%3C/svg%3E">
+<meta name="description" content="Satellites in operational orbit, raising, retiring and failed in Starlink, OneWeb, Kuiper, Guowang, Qianfan and other communications constellations, with changes over 1, 7 and 30 days, from GCAT; and which GPS, GLONASS, Galileo, BeiDou, QZSS and NavIC satellites were flagged unhealthy each day.">
+<!-- link preview -->
+<link rel="canonical" href="https://orbit.theintelligence.company/constellations">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Intelligence Company">
+<meta property="og:title" content="Constellations · Orbit · The Intelligence Company">
+<meta property="og:description" content="Satellites in operational orbit, raising, retiring and failed in Starlink, OneWeb, Kuiper, Guowang, Qianfan and other communications constellations, with changes over 1, 7 and 30 days, from GCAT; and which GPS, GLONASS, Galileo, BeiDou, QZSS and NavIC satellites were flagged unhealthy each day.">
+<meta property="og:url" content="https://orbit.theintelligence.company/constellations">
+<meta property="og:image" content="https://orbit.theintelligence.company/og-card.png?v=847139975a">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A globe surrounded by dots for the working satellites, beside the name Orbit.">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /link preview -->
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tic-time.css">
+<link rel="stylesheet" href="tic-nav.css">
+<link rel="stylesheet" href="tic-shell.css">
+<link rel="stylesheet" href="tic-fold.css">
+<script src="tic-time.js"></script>
+<script src="tic-fold.js" defer></script>
+<script src="page-nav.js" defer></script>
+<script src="tic-nav.js" defer data-current="orbit" data-health="on"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <div class="brand"><a href="./"><strong>Orbit</strong></a><a class="tic-layer" href="https://theintelligence.company/#layers">Space layer</a><span class="muted">The Intelligence Company</span></div>
+    <nav class="top-nav">
+      <a href="sources.html">Sources</a>
+      <span id="time-settings"></span>
+    </nav>
+  </div>
+  <nav class="page-nav wrap" aria-label="Orbit's pages">
+    <a href="./">Map</a>
+    <a href="reentries.html">Reentries</a>
+    <a href="changes.html">Orbit changes</a>
+    <a href="geo.html">GEO belt</a>
+    <a href="catalog.html" aria-current="true">Catalog</a>
+    <a href="footprints.html">Coverage</a>
+  </nav>
+  <nav class="sub-nav wrap" aria-label="Pages under Catalog">
+    <a href="catalog.html">Catalog</a>
+    <a href="launches.html">New in orbit</a>
+    <a href="constellations.html" aria-current="page">Constellations</a>
+    <a href="planes.html">Sun-sync planes</a>
+  </nav>
+</header>
+
+<main id="main" class="wrap" data-page="constellations">
+  <noscript><p class="noscript">This page needs JavaScript to draw its tables.</p></noscript>
+  <section class="hero hero-sub">
+    <h1>Constellations</h1>
+    <p class="lede">How many satellites of each large communications constellation are in their operational orbit, on the way
+      up, coming down or failed. These are one analyst's calls, made from each satellite's orbit for the GCAT catalog. They are
+      not an operator's statement of service. <span id="cn-asof" class="muted"></span></p>
+    <p class="small">Below them: <a href="#navigation-health">navigation satellites and the health flags they broadcast</a>, and
+      <a href="#navigation-maneuvers">their manoeuvres</a>, and
+      <a href="#announced-maneuvers">manoeuvres NOAA announces for weather and ocean satellites</a>.</p>
+  </section>
+
+  <section class="card" id="constellation-counts" aria-labelledby="cn-now-h">
+    <div class="card-head">
+      <h2 id="cn-now-h">Communications satellites in orbit</h2>
+      <details class="how small">
+        <summary>How to read this</summary>
+        <p class="muted">GCAT gives each satellite one status letter. The columns group the letters as listed under "What the
+          letters mean". "Working" is GCAT's own sum: all in orbit less those failed or in a graveyard orbit. A satellite outside
+          the operational orbit may still be providing service, and one in it may not be.</p>
+      </details>
+    </div>
+    <div class="tbl-wrap" id="cn-now"></div>
+  </section>
+
+  <section class="card" id="constellation-changes" aria-labelledby="cn-chg-h">
+    <div class="card-head">
+      <h2 id="cn-chg-h">What changed</h2>
+      <details class="how small">
+        <summary>How to read this</summary>
+        <p class="muted">Each cell is the newest count less an earlier one, with the day of the earlier count. Orbit keeps a count
+          only for a day on which it read a new copy of GCAT, so the earlier day can be 1, 2 or 3 days further back than the
+          column says. A blank means no count that old is held yet; it is not a zero. Launched and reentered come from GCAT's own
+          dates, which it can add days late.</p>
+      </details>
+    </div>
+    <div class="tbl-wrap" id="cn-chg"></div>
+  </section>
+
+  <section class="card" id="constellation-letters" aria-labelledby="cn-let-h">
+    <h2 id="cn-let-h">What the letters mean</h2>
+    <div class="tbl-wrap" id="cn-let"></div>
+    <ul class="small muted" id="cn-limits"></ul>
+    <p class="small muted">GCAT's <a href="https://planet4589.org/space/gcat/web/intro/type.html">definitions</a>.
+      <a href="data/constellations.json">Data file</a>, with the last 40 days' counts.</p>
+  </section>
+
+  <section class="card" id="navigation-health" aria-labelledby="nh-h">
+    <div class="card-head">
+      <h2 id="nh-h">Navigation satellites: health as broadcast</h2>
+      <p class="muted open">Each navigation satellite sends its operator's health flag in its own signal. This is what they sent on
+        <span id="nh-day">the newest day read</span>. The flag gives no reason and does not measure interference: a satellite can
+        read healthy while its signals are jammed on the ground.</p>
+      <details class="how small">
+        <summary>How to read this</summary>
+        <p class="muted">Orbit reads one file a day in which the International GNSS Service (IGS) merges the messages its stations
+          received. "All day" means every message of the day carried the flag; "in part" means some did. "Few
+          messages" counts satellites with under four, which are not judged. "No message" names those IGS lists that are in none of the
+          day's messages; they may still have been on the air. QZSS sends a value for each signal, and Orbit has
+          not read the document that defines them, so its values are given as sent.</p>
+      </details>
+    </div>
+    <p class="small" id="nh-late" role="status" hidden></p>
+    <div class="tbl-wrap" id="nh-systems"></div>
+    <h3>Flagged unhealthy</h3>
+    <div class="tbl-wrap" id="nh-flagged"></div>
+    <h3>What changed, last 14 days</h3>
+    <div class="tbl-wrap" id="nh-changes"></div>
+    <details class="how small">
+      <summary>QZSS values, satellites with few messages, and limits</summary>
+      <div class="tbl-wrap" id="nh-raw"></div>
+      <p class="muted" id="nh-few"></p>
+      <ul class="muted" id="nh-limits"></ul>
+    </details>
+    <p class="small muted">Data files: <a href="data/navhealth.json">newest day and changes</a>, and
+      <a id="nh-file" href="data/navhealth.json">every satellite of the day</a>. Each day's file is kept.
+      Source: International GNSS Service and its contributing organizations, from its data centre at ESA's GNSS Science Support Centre.</p>
+  </section>
+
+  <section class="card" id="navigation-maneuvers" aria-labelledby="nm-h">
+    <div class="card-head">
+      <h2 id="nm-h">Navigation satellites: manoeuvres</h2>
+      <p class="muted open">The Center for Orbit Determination in Europe (CODE), at the University of Bern, computes precise orbits of
+        navigation satellites and lists the times at which a manoeuvre broke an orbit. These are the ones it lists since 1 January 2026.
+        The list gives no size and no reason.</p>
+      <details class="how small">
+        <summary>How to read this</summary>
+        <p class="muted">Orbit asks for CODE's list once a day and keeps the satellite and the time of each manoeuvre. The satellite is the one that
+          held the broadcast number at that time, by the International GNSS Service's record. "About" marks a time that looks
+          rounded. A row can arrive or change several days after the manoeuvre.</p>
+      </details>
+    </div>
+    <p id="nm-count" class="small"></p>
+    <div class="tbl-wrap" id="nm-list"></div>
+    <details class="how small">
+      <summary>Limits of the list</summary>
+      <ul class="muted" id="nm-limits"></ul>
+    </details>
+    <h3 id="navigation-score">Orbit's own detector against this list</h3>
+    <p class="small muted">Orbit looks for orbit changes in public element sets. This test ran that detector on navigation satellites and
+      compared the changes it lists with the manoeuvres CODE lists. The rule was written before the run.</p>
+    <p id="ns-count" class="small"></p>
+    <div class="tbl-wrap" id="ns-table"></div>
+    <p class="small">What this test can't see:</p>
+    <ul class="small muted" id="ns-limits"></ul>
+    <p class="small muted"><a href="https://github.com/metacog-osint/orbit/blob/main/docs/validation/navigation-maneuvers.md">How the test
+      was run, and why two were missed</a>. <a href="nav-maneuver-score.json">Data file</a>.</p>
+    <p class="small muted"><a href="data/nav-maneuvers.json">Data file of the list</a>.
+      Source: <a href="https://www.aiub.unibe.ch/research/code___analysis_center/index_eng.html">CODE, Astronomical Institute, University of Bern</a>.
+      Satellite numbers: International GNSS Service. Element sets for the test: Space-Track.org, United States Space Command (USSPACECOM), 18th
+      Space Defense Squadron, redistributed under USSPACECOM's blanket approval for basic SSA data, in part read through CelesTrak. The
+      analysis is Orbit's and is not reviewed or endorsed by USSPACECOM. Not for operational use.</p>
+  </section>
+
+  <section class="card" id="announced-maneuvers" aria-labelledby="pm-h">
+    <div class="card-head">
+      <h2 id="pm-h">Weather and ocean satellites: announced manoeuvres</h2>
+      <p class="muted open">NOAA posts a notice when a planned manoeuvre will affect the data of a satellite it reports on. A notice gives the plan.
+        It does not say that the manoeuvre was flown.</p>
+      <details class="how small">
+        <summary>How to read this</summary>
+        <p class="muted">Orbit reads NOAA's list of notices at each site update and opens those about an orbit manoeuvre. The burn time and the
+          size are shown where the notice states them. The data window is the time NOAA expects its data to be affected, which is longer than
+          the burn. Jason-3's operator records its burns with the International DORIS Service (IDS). For the eight Jason-3 burns of 2026
+          that NOAA announced to the second, the recorded time agrees within one second.</p>
+      </details>
+    </div>
+    <p id="pm-count" class="small"></p>
+    <div class="tbl-wrap" id="pm-list"></div>
+    <details class="how small">
+      <summary>Limits of the notices</summary>
+      <ul class="muted" id="pm-limits"></ul>
+    </details>
+    <h3>Small burns in Orbit's own change detection</h3>
+    <p class="small">Orbit lists a change in low orbit from 0.05 m/s. Routine upkeep is smaller. From 20 November to 28 December 2026 IDS holds
+      20 recorded manoeuvres of the 11 satellites checked, and each left a change of 0.014 m/s or less. Orbit's rule listed none of them, and it listed
+      nothing where no manoeuvre was recorded. The published element sets do show most of them: 17 of the 20 stand out from the
+      satellite's own noise within 12 hours. No manoeuvre in the period left a change above the listing limit, so the check does not
+      show how well Orbit finds larger ones.
+      <a href="https://github.com/metacog-osint/orbit/blob/main/docs/validation/leo-maneuvers.md">The full check</a>.</p>
+    <p class="small muted"><a href="data/planned-maneuvers.json">Data file</a>.
+      Source: <a href="https://www.ospo.noaa.gov/operations/messages.html">NOAA, Office of Satellite and Product Operations</a>. The reading of each
+      notice is Orbit's. Recorded manoeuvres: <a href="https://ids-doris.org/">International DORIS Service</a>.</p>
+  </section>
+</main>
+
+<footer class="wrap foot small muted">
+  <p>Orbit, The Intelligence Company. Data from GCAT (J. McDowell,
+    <a href="https://planet4589.org/space/gcat">planet4589.org/space/gcat</a>), CC BY 4.0; the counts by constellation are Orbit's.
+    Navigation messages: International GNSS Service (IGS). Navigation satellite manoeuvres: CODE, University of Bern.
+    Announced manoeuvres: NOAA. Recorded low-orbit manoeuvres: International DORIS Service.
+    Publicly available information only. <a href="https://theintelligence.company/tradecraft/">Tradecraft</a>.</p>
+</footer>
+<script src="constellations.js"></script>
+</body>
+</html>

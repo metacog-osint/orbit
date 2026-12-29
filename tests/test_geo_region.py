@@ -118,7 +118,7 @@ class Days(unittest.TestCase):
 class SharedAccount(unittest.TestCase):
     """The GEO query waits for Orbit's update run; the update run waits for this one. Noisefloor makes no GP query from
     18 Nov 2026, so neither waits for it (orbit-2.21)."""
-    NOW = datetime(2026, 11, 16, 15, 30, tzinfo=timezone.utc)
+    NOW = datetime(2026, 11, 16, 15, 50, tzinfo=timezone.utc)   # after the slot, where an undecided update run stands aside
 
     def get(self, busy_url):
         def _get(url):
@@ -392,6 +392,32 @@ class ReleaseGuard(unittest.TestCase):
         self.assertFalse(self.rel.path(dec).exists())
         self.assertIn("geo-elements-2026-12.json.gz not on the release", self.log)
 
+    def test_a_month_whose_first_day_file_has_no_sets_of_it_starts_its_file(self):
+        # 1 Dec 2026: the run at 05:52Z wrote day file 2026-12-01, but its newest sets were all from November, so it
+        # started no December file. Every later run took December as lost and stopped (1-3 Dec).
+        GpReply.day = "2026-11-30"
+        self.assertEqual(self.run_geo("2026-12-01"), 0)
+        dec = G.elements_name("2026-12")
+        self.assertFalse(self.rel.path(dec).exists())
+        self.assertTrue(self.rel.path("2026-12-01.geo-region.json").exists())
+        GpReply.day = "2026-12-01"
+        self.NOW = datetime(2026, 11, 26, 15, 20, tzinfo=timezone.utc)
+        self.assertEqual(self.run_geo("2026-12-01"), 0)
+        self.assertEqual(len(self.held_sets(dec)), 55)
+
+    def test_day_file_months(self):
+        d = self.tmp / "days"
+        d.mkdir()
+        G.region_file(str(d), "2026-11-25", {}, [], {})
+        self.assertIsNone(G.day_file_months(str(d / "2026-11-25.geo-region.json")))
+
+    def test_check_new_months_reads_the_newest_day_file(self):
+        dec_day = {"2026-12-01.geo-region.json": 10}
+        G.check_new_months(["2026-12"], dec_day, "2026-12-01", lambda n: {"2026-11"})   # no December sets: new
+        for got in ({"2026-11", "2026-12"}, None):
+            with self.assertRaisesRegex(G.ReleaseError, "holds day files of that month"):
+                G.check_new_months(["2026-12"], dec_day, "2026-12-01", lambda n, got=got: got)
+
     def test_check_new_months(self):
         nov_day = {"2026-11-25.geo-region.json": 10}
         G.check_new_months(["2026-11"], {}, "2026-11-26")                        # no day file of the month: new
@@ -469,6 +495,60 @@ class ReleaseGuard(unittest.TestCase):
         with self.assertRaisesRegex(G.ReleaseError, "no archive copy"):
             G.release_put([str(local / self.NOV)])
         self.assert_release_untouched()
+
+
+class RetrySlot(unittest.TestCase):
+    """geo.yml's retry slots (09:17, 21:17 UTC; --retry) make up a missed pull: they ask Space-Track nothing when the
+    newest GEO pull is under 11 hours old, and pull when the slot before skipped."""
+    OCT, NOV = ReleaseGuard.OCT, ReleaseGuard.NOV
+    NOW = datetime(2026, 11, 26, 9, 20, tzinfo=timezone.utc)
+    setUp, tearDown, archive = ReleaseGuard.setUp, ReleaseGuard.tearDown, ReleaseGuard.archive
+
+    def retry(self, day="2026-11-26"):
+        out = Path(tempfile.mkdtemp(dir=self.tmp))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = cli.geo_pull(day, out, True, getter=lambda url, timeout=60: json.dumps(
+                [{"NORAD_CAT_ID": k} for k in range(1, 61)]).encode(), retry=True)
+        self.log = buf.getvalue()
+        return rc
+
+    def test_after_a_slot_that_pulled_the_retry_asks_nothing(self):
+        G.region_file(str(self.tmp / "release" / "geo-2026"), "2026-11-26", {}, [], {}, fetched="2026-11-26T03:16Z")
+        self.assertEqual(self.retry(), 0)
+        self.assertEqual(GpReply.queries, 0)
+        self.assertIn("no pull was missed; skipped", self.log)
+        self.assertEqual(self.rel.uploads(), [])
+
+    def test_after_a_slot_that_skipped_the_retry_pulls(self):
+        # 03:15 skipped (the update run held the account): the newest pull is yesterday's 15:16, 18 hours old
+        G.region_file(str(self.tmp / "release" / "geo-2026"), "2026-11-25", {}, [], {}, fetched="2026-11-25T15:16Z")
+        self.assertEqual(self.retry(), 0)
+        self.assertEqual(GpReply.queries, 1)
+        self.assertIn("was missed or is old; pulling", self.log)
+        self.assertIn("2026-11-26.geo-region.json", self.rel.uploads())
+
+    def test_a_late_fallback_after_the_dispatch_pulled_asks_nothing(self):
+        # 03:15 dispatch pulled; the 03:17 fallback starts at 11:25, eight hours later
+        with mock.patch.object(cli, "ST_NOW", lambda: datetime(2026, 11, 26, 11, 25, tzinfo=timezone.utc)):
+            G.region_file(str(self.tmp / "release" / "geo-2026"), "2026-11-26", {}, [], {}, fetched="2026-11-26T03:16Z")
+            self.assertEqual(self.retry(), 0)
+        self.assertEqual(GpReply.queries, 0)
+        self.assertIn("no pull was missed; skipped", self.log)
+
+    def test_a_retry_still_keeps_the_shared_account_rule(self):
+        G.region_file(str(self.tmp / "release" / "geo-2026"), "2026-11-25", {}, [], {}, fetched="2026-11-25T15:16Z")
+        with mock.patch.object(cli, "ST_SHARED", lambda now, shared=None: "Orbit's update run's GP query was under an hour ago"):
+            self.assertEqual(self.retry(), 0)
+        self.assertEqual(GpReply.queries, 0)
+        self.assertIn("GEO region skipped", self.log)
+
+    def test_the_workflow_passes_retry_on_every_scheduled_run(self):
+        wf = (Path(cli.__file__).resolve().parents[1] / ".github" / "workflows" / "geo.yml").read_text(encoding="utf-8")
+        self.assertIn('- cron: "17 3,15 * * *"', wf)
+        self.assertIn('- cron: "17 9,21 * * *"', wf)
+        self.assertIn("github.event_name == 'schedule' || inputs.retry", wf)
+        self.assertIn("geo --upload $RETRY", wf)
 
 
 class UploadSwap(unittest.TestCase):
