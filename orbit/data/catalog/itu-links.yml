@@ -21,3 +21,41 @@
 # Source: ITU Space Explorer and the ITU-R Resolution 40 table, (c) ITU, used for non-commercial research with the
 # source acknowledged (itu.int terms of use). `python tools/orbit.py find <slot> --itu` lists a slot's filings and
 # Resolution 40 statements locally for a reviewer.
+
+# 33459. The satellite's own places come from archived copies of GCAT's table of geosynchronous satellites (J. McDowell,
+# planet4589.org, CC BY 4.0), each row dated by its element set, and from Orbit's element sets since 1 Jul 2026.
+- norad: 33459
+  network: "EUTELSAT 3-12.5W"
+  adm: F
+  org: EUT
+  slot: -12.5
+  ntc_id: 99500228
+  from: 2023-06-19
+  to: 2025-10-29
+  basis: by-hand
+  evidence:
+    - "GCAT's geosynchronous table, archived copies: the satellite was at 12.97 E on 3 Jun 2023, at 12.43 W on 21 Sep 2023, and at 12.54 W on 12 and 29 Oct 2025 (https://web.archive.org/web/20251101221945id_/https://planet4589.org/space/gcat/data/derived/geotab.html)"
+    - "ITU Space Explorer, regulatory status of EUTELSAT 3-12.5W (notice 99500228, France/EUT), read 28 Nov 2026: suspended in full, with suspension date 29.10.2025, the day of that last set at 12.54 W"
+    - "Eutelsat Universal Registration Document 2022-23, p. 26: Hot Bird 13C moved to 12.5 W as 12 West G and was commissioned there on 19 Jun 2023 (cited from the entry for 33459 in aliases.yml)"
+    - "Inferred: ITU names no satellite. The filing was in use from 1999, so other satellites served it before this one"
+  proposed_by: claude-code
+  proposed: 2026-12-29
+  reviewed_by: tic-analyst
+  reviewed: 2026-12-29
+
+- norad: 33459
+  network: "NEW DAWN 35-1"
+  adm: PNG
+  slot: -50
+  from: 2025-12-16
+  basis: res40-dates
+  evidence:
+    - "ITU Resolution 40 table, read 28 Nov 2026: NEW DAWN 35-1 (Papua New Guinea) in position at 50 W from 16.12.2025, by a station that left 12.5 W on 29.10.2025"
+    - "GCAT's geosynchronous table, archived copies: the satellite was still at 12.54 W on 29 Oct 2025; it was at 47.13 W on 12 Dec 2025, drifting 0.82 degrees a day west, which reaches 50.4 W on 16 Dec; and it held 50.33 W on 17 Jan 2026 (https://web.archive.org/web/20251213011724id_/https://planet4589.org/space/gcat/data/derived/geotab.html)"
+    - "Eutelsat Universal Registration Document 2025-26, p. 26: EUTELSAT 50WA (formerly EUTELSAT 12 WEST G) in service at 50.3 W for a third-party operator on 19 Dec 2025"
+    - "Space Intel Report: Papua New Guinea acts for Intelsat in its filings at 50 W (https://www.spaceintelreport.com/intelsat-really-wants-a-ka-band-payload-at-50-deg-e-png-on-companys-behalf-makes-final-appeal-to-regulators/)"
+    - "Orbit's element sets: held between 50.24 W and 50.36 W from 1 Jul to 28 Dec 2026"
+  proposed_by: claude-code
+  proposed: 2026-12-29
+  reviewed_by: tic-analyst
+  reviewed: 2026-12-29
