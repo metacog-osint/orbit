@@ -45,10 +45,30 @@ class Rule(unittest.TestCase):
     def test_what_is_not_listed(self):
         self.assertIsNone(one([0] * 20 + [6] * 6))                       # under 8 km
         self.assertIsNone(one([0] * 20 + [300] + [0] * 6))               # one set off the orbit
-        self.assertIsNone(one([0] * 25 + [40]))                          # a step at the newest set waits
+        self.assertIsNone(one([0] * 25 + [40]))                          # a step at either of the two newest sets waits
+        self.assertIsNone(one([0] * 24 + [40] * 2))
         self.assertIsNone(one([0.12 * k for k in range(100)]))           # a slow swing has no step
         self.assertIsNone(one([0, 0, 40, 40, 40]))                       # too few sets
         self.assertIsNone(one([0] * 10 + [40] * 40))                     # older than 30 days
+
+    def test_two_sets_must_support_a_step(self):
+        """orbit-2.109: a step waits for two more sets, and a satellite back where it was held is not listed, so two sets in a row off
+        the orbit are never listed, before or after the sets go back."""
+        e = one([0] * 24 + [40] * 3)
+        self.assertEqual((len(e["steps"]), e["confirmed_at"]), (1, e["newest"]["t"]))
+        for after in range(8):
+            good, high = rows([0] * (22 + after)), rows([300] * 22)
+            for k in (20, 21):                                           # the height is wrong and the longitude has not moved
+                good[k]["n"] = high[k]["n"]
+            self.assertIsNone(B.entry({"norad": 1, "name": "T", "owner": "US"}, B.as_sets(good, NOW), NOW), after)
+        self.assertEqual(B.build([], {}, {}, {}, set(), NOW)["rule"]["confirm_sets"], 2)
+
+    def test_a_satellite_that_came_back_is_not_listed(self):
+        trip = [0] * 12 + [40, 40, 40, -40, -40, -40]                    # out 1.5 degrees west and back over six days
+        self.assertIsNotNone(one(trip))
+        self.assertIsNone(one(trip + [0] * 5))
+        self.assertIsNotNone(one([0] * 12 + [40] * 6 + [0] * 5))         # stopped 3 degrees away
+        self.assertIsNotNone(one([300] * 15 + [250] * 5))                # drifting before and after: nothing to come back to
 
     def test_a_long_gap_allows_for_natural_drift(self):
         self.assertIsNone(one([0] * 10 + [9] * 4, gap_h=240))            # 9 km over 10 days: under 8 + 1.4
@@ -56,7 +76,7 @@ class Rule(unittest.TestCase):
 
     def test_a_drifting_satellite_that_stops(self):
         """The case the first rule missed: sparse sets that reach back to an earlier stop."""
-        e = one([0] * 4 + [130, 190] + [0.5] * 5)
+        e = one([0] * 4 + [130, 190, 190] + [0.5] * 5)
         self.assertEqual(e["group"], "arrived")
         self.assertRegex(e["text"], r"^It left 60\.0°E after \[\[.+?\]\] and was holding near .+ It has held that place since\.$")
         self.assertIn("rests on two readings", one([0] * 8 + [130] * 9 + [0.5] * 2)["text"])

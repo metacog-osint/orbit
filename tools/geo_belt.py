@@ -23,6 +23,8 @@ as Noisefloor's board, with Orbit's own Space-Track element sets.
   two_set   (orbit-2.38, ideas#252) for the objects the main rule does not judge (under 10 pairs of sets): each pair
             of consecutive sets ending in the last TWO_SET_DAYS (30) whose drift or mean longitude changed by more
             than natural drift explains (two_set_mark). Listed apart from `changes`, never merged with them.
+            From orbit-2.109 the page shows the belt-wide list of moves (orbit/beltmoves.py) first. `changes` and `two_set` stand under
+            it as a finer rule, without the satellites whose move that list already has.
 Proximity and orbit changes only, never intent.
 """
 import math
