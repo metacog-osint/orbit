@@ -164,6 +164,36 @@ class Page(unittest.TestCase):
         page_nav = (ROOT / "site_src" / "page-nav.js").read_text(encoding="utf-8")
         self.assertIn('t.closest("details:not([open])")', page_nav)   # a link into a fold opens it
 
+    def test_one_region_card(self):
+        """orbit-2.112: the card draws the region file's own terms, has a link that opens one region, and prints the file's account of a
+        longitude and its limits. Its script builds nodes, so no HTML string and no inline style."""
+        sys.path.insert(0, str(ROOT))
+        from orbit import georegions as R
+        site = ROOT / "site_src"
+        js = (site / "geo" / "regions.js").read_text(encoding="utf-8")
+        html = (site / "geo.html").read_text(encoding="utf-8")
+        card = html[html.index('<section class="card" id="over-region"'):html.index('<section class="card" id="movers"')]
+        self.assertLess(html.index('<section class="card" id="belt"'), html.index('id="over-region"'))
+        self.assertEqual(html.count('id="over-region"'), 1)
+        self.assertIn('<script src="geo/regions.js" defer></script>', html)
+        self.assertIn('<a href="#over-region">', html)
+        self.assertIn('fetch("data/geo/regions.json"', js)
+        self.assertEqual(tuple(re.findall(r'\["(\w+)", "[A-Z][^"]+"\]', js[js.index("KINDS = "):js.index("function $")])), R.CHANGES)
+        for term in (*R.CHANGES, "over", "counted", "holding", "drifting"):
+            self.assertIn(term, R.READING)
+        for part in ("d.reading.over", "doc.reading[k[0]]", "d.limits.forEach", "d.credits.map", "x.late", "x.stale", "x.moved_deg === null",
+                     "n.last_seen", "n.not_active", "n.by_role", "d.error"):
+            self.assertIn(part, js)
+        for period in ("1d", "7d", "30d"):
+            self.assertIn(f'data-period="{period}"', card)
+        for word in ("innerHTML", "style=", ".style", "http"):
+            self.assertNotIn(word, js)
+        self.assertNotRegex(card + js, r"(?i)\b(cover(s|age|ing)?|serv(es|ing))\b")       # the file's own text says what a longitude does not mean
+        for used in set(re.findall(r'\$\("(or-[a-z-]+)"\)', js)):                       # every id is in the page or made by the script
+            self.assertTrue(f'id="{used}"' in card or f'.id = "{used}"' in js, used)
+        for page in ("sources.html", "brief.html"):
+            self.assertIn('href="geo.html#over-region"', (site / page).read_text(encoding="utf-8"), page)
+
     def test_vendored_three_and_no_inline_styles(self):
         three = ROOT / "site_src" / "vendor" / "three"
         for f in ("build/three.module.min.js", "build/three.core.min.js", "examples/jsm/controls/OrbitControls.js", "LICENSE"):

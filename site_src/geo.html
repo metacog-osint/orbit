@@ -34,6 +34,7 @@
 <script defer src="geo/sunoutage.js"></script>
 <script src="tic-fold.js" defer></script>
 <script type="module" src="geo/globe.js"></script>
+<script src="geo/regions.js" defer></script>
 <script src="swx.js" defer></script>
 </head>
 <body>
@@ -61,6 +62,7 @@
     <a href="#globe">Globe</a>
     <a href="#space-env">Space environment</a>
     <a href="#belt">Belt board</a>
+    <a href="#over-region">Over one region</a>
     <a href="#movers">On the move</a>
     <a href="#set-gaps">No recent set</a>
     <a href="#rpo">RPO pairs</a>
@@ -162,6 +164,35 @@
     are the active satellites with a name, from any source, that states a longitude more than 1° from where the
     satellite is. Most such names are former names; a name is marked current or former where TIC&rsquo;s alias file records which. The last column gives a name that does fit, where one exists.</p>
   <div id="geo-names"><p class="small">Loading…</p></div></details>
+</section>
+
+<section class="card" id="over-region" aria-labelledby="or-h">
+  <div class="card-head">
+    <h2 id="or-h">Satellites over one region</h2>
+  </div>
+  <p id="or-over" class="muted small"></p>
+  <div id="or-ctl" class="brief-ctl" hidden>
+    <label>Region <select id="or-region"></select></label>
+    <a id="or-link" href="geo.html#over-region">Link to this region</a>
+  </div>
+  <p id="or-text" aria-live="polite">Loading…</p>
+  <div id="or-body" hidden>
+    <p id="or-asof" class="muted small"></p>
+    <div id="or-now"></div>
+    <h3>Satellites that came, left or moved</h3>
+    <div class="brief-ctl">
+      <span class="view-pick" role="group" aria-label="Period">
+        <button type="button" data-period="1d" aria-pressed="false">1 day</button><button type="button" data-period="7d" aria-pressed="true">7 days</button><button type="button" data-period="30d" aria-pressed="false">30 days</button>
+      </span>
+    </div>
+    <div id="or-changes"></div>
+    <details class="bb-fold terms"><summary>What this list can't see</summary>
+    <ul id="or-limits" class="plain small"></ul></details>
+    <details class="bb-fold terms"><summary>What the words mean</summary>
+    <dl id="or-terms" class="small"></dl></details>
+    <p class="small muted"><span id="or-credits"></span> <a href="data/geo/regions.json">Data file</a>.
+      <a href="https://github.com/metacog-osint/orbit/blob/main/doctrine/method.md">Method</a> ("The belt by region").</p>
+  </div>
 </section>
 
 <section class="card" id="movers" aria-labelledby="movers-h">
@@ -299,6 +330,7 @@
   <nav class="tic-data" aria-label="Data and downloads"><span class="tic-data-k">Data and downloads</span>
     <a href="data/geo/globe.json">GEO data (JSON)</a>
     <a href="data/geo/callouts.json">Callouts (JSON)</a>
+    <a href="data/geo/regions.json">Satellites by region (JSON)</a>
     <a href="https://github.com/metacog-osint/orbit">Source code</a></nav>
 </footer>
 </body>
