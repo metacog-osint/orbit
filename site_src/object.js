@@ -386,13 +386,23 @@
           "Orbit keeps every message it has read since " + fmt((snap.tip_check || {}).kept_since) + ".", "tip");
         if (tip) {
           s.appendChild(el("p", "small", (tip.passed ? "Window closed. " : "Window open. ") + "Newest message " + fmt(tip.msg_epoch) + ": predicted " +
-            fmt(tip.decay_epoch) + " ±" + tip.window_min + " min" + (tip.lat != null ? ", at " + Math.abs(tip.lat).toFixed(1) + "°" + (tip.lat < 0 ? "S " : "N ") +
+            fmt(tip.decay_epoch) + " ±" + (tip.window_min >= 120 ? (tip.window_min / 60).toFixed(1).replace(/\.0$/, "") + " h" : tip.window_min + " min") + (tip.lat != null ? ", at " + Math.abs(tip.lat).toFixed(1) + "°" + (tip.lat < 0 ? "S " : "N ") +
             Math.abs(tip.lon).toFixed(1) + "°" + (tip.lon < 0 ? "W" : "E") : "") + (tip.direction ? ", " + tip.direction : "") +
             (tip.high_interest ? "; USSPACECOM flags it high interest" : "") + "."));
         }
         if (chk && chk.after) {
+          var span = function (m) {  // in the largest units that read well, as the lead writes it
+            m = Math.abs(m);
+            var one = function (n, u) { return n + " " + u + (n === 1 ? "" : "s"); };
+            if (m < 60) return one(m, "minute");
+            if (m >= 1440) m = Math.round(m / 60) * 60;
+            var a = m >= 1440 ? [Math.floor(m / 1440), "day", m % 1440 / 60, "hour"] : [Math.floor(m / 60), "hour", m % 60, "minute"];
+            return one(a[0], a[1]) + (a[2] ? " " + one(a[2], a[3]) : "");
+          };
           s.appendChild(el("p", "small", "TIP's message after the reentry (" + fmt(chk.after.msg_epoch) + ") puts it down at " + fmt(chk.after.decay_epoch) +
-            (chk.offset_min != null ? ", " + Math.abs(chk.offset_min) + " min " + (chk.offset_min > 0 ? "later" : "earlier") + " than the last prediction, " +
+            (chk.offset_min != null ? ", " + (chk.offset_min ? span(chk.offset_min) + (chk.offset_min > 0 ? " later than" : " earlier than") : "at the time of") +
+              " the last prediction Orbit read" + (chk.lead_h != null ? ", issued " + (chk.lead_h >= 48 ? Math.round(chk.lead_h / 24) + " days" :
+              span(chk.lead_h < 1 ? Math.round(chk.lead_h * 60) : Math.round(chk.lead_h) * 60)) + " before the reentry" : "") + ", and " +
               (chk.inside ? "inside" : "outside") + " its window" : "") + (chk.gcat && (chk.gcat.time || chk.gcat.date) ? "; GCAT gives " +
               (chk.gcat.time ? fmt(chk.gcat.time) : day(chk.gcat.date)) + (chk.gcat.uncertain ? " (marked uncertain)" : "") : "") + "."));
         }

@@ -1,8 +1,8 @@
 """Build Orbit's contract-v2 feed (tic-feed/2, GeoJSON) from the snapshot.
 
-Every item is an observation (measured or reported, no judgment). Most are tier "routine"; from orbit-2.49 two kinds
-can be tier "anomaly", each against a baseline from GCAT's own history (doctrine/method.md, "Anomalies against
-GCAT's history"): a 30-day count outside every one of its 24 prior windows, and a breakup or collision for 72 hours
+Every item is an observation: Orbit gives what was measured or reported, flags behaviour by published rules, and does
+not say why a satellite moved. Most are tier "routine"; from orbit-2.49 two kinds can be tier "anomaly", each against
+a baseline from GCAT's own history (doctrine/method.md, "Anomalies against GCAT's history"): a 30-day count outside every one of its 24 prior windows, and a breakup or collision for 72 hours
 from the reading that first listed it. Items:
   - what GCAT has cataloged from each orbital launch it dates in the last 7 days: payloads, owners and orbits (one
     item per launch with at least one payload, off-map, orbit-2.74). The launch itself (its time, pad, vehicle and
@@ -40,7 +40,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from orbit import beltmoves, constellations, gcat, maneuver, names, navhealth, notable, satmap, stcat, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.112"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.113"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7

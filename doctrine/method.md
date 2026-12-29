@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.112`, 29 Dec 2026)
+# Orbit method (`orbit-2.113`, 29 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -11,7 +11,8 @@ waits for Noisefloor's share of the Space-Track account, and adds baselines from
 the launch ledger; `orbit-2.10` adds each payload's orbit from GCAT, Launch's place check on Orbit's hazard areas,
 and the ledger's history and GCAT gap on the page; `orbit-2.11` starts Orbit's own daily archive and adds the globe.
 
-Every item is an **observation** (measured or reported, no judgment). Most are tier **routine**; from `orbit-2.49`
+Every item is an **observation**: Orbit gives what was measured or reported, flags behaviour by published rules,
+and does not say why a satellite moved. Most are tier **routine**; from `orbit-2.49`
 two kinds can be tier **anomaly**, each against a baseline from GCAT's own history (see "Anomalies against GCAT's
 history" below). Orbit makes no warnings.
 
@@ -20,7 +21,7 @@ The sections below stand in the order they were written. This list groups them; 
 
 - **Rules and scope:** [Purpose](#purpose), [Lanes](#lanes), [Rules](#rules), [Not built](#not-built), [The last N days, and what counts as reentered](#the-last-n-days-and-what-counts-as-reentered-orbit-293-24-dec-2026), [The method stamp is the newest section](#the-method-stamp-is-the-newest-section-orbit-268-9-dec-2026), [The globe's inline styles and credit](#the-globes-inline-styles-and-credit-orbit-2103-28-dec-2026).
 - **Launches and new payloads:** [Launch hazard warnings](#launch-hazard-warnings-orbit-22), [Headlines for scheduled launches](#headlines-for-scheduled-launches-orbit-25), [Launch ledger](#launch-ledger-orbit-29-16-nov-2026), [Payload orbits](#payload-orbits-orbit-210-16-nov-2026), [Launch's place check](#launchs-place-check-orbit-210-16-nov-2026), [Paths of new payloads](#paths-of-new-payloads-orbit-212-16-nov-2026), [Launch lanes retired](#launch-lanes-retired-orbit-232-25-nov-2026-ideas69), [Launch items become object items](#launch-items-become-object-items-orbit-274-10-dec-2026), [Neighbours of a new object](#neighbours-of-a-new-object-orbit-279-10-dec-2026), [Links between Orbit and Launch](#links-between-orbit-and-launch-orbit-257-29-nov-2026).
-- **Reentries:** [Predicted reentries](#predicted-reentries-orbit-213-17-nov-2026), [How far off TIP's predictions were](#how-far-off-tips-predictions-were-orbit-266-9-dec-2026), [UK monthly counts](#uk-monthly-counts-orbit-2102-28-dec-2026), [Reentry predictions in the feed](#reentry-predictions-in-the-feed-orbit-285-17-dec-2026).
+- **Reentries:** [Predicted reentries](#predicted-reentries-orbit-213-17-nov-2026), [Reentry misses in days and hours, and the window first](#reentry-misses-in-days-and-hours-and-the-window-first-orbit-2113-29-dec-2026), [How far off TIP's predictions were](#how-far-off-tips-predictions-were-orbit-266-9-dec-2026), [UK monthly counts](#uk-monthly-counts-orbit-2102-28-dec-2026), [Reentry predictions in the feed](#reentry-predictions-in-the-feed-orbit-285-17-dec-2026).
 - **Orbit changes in watched objects:** [Orbit changes in watched objects](#orbit-changes-in-watched-objects-orbit-24), [GEO changes wait for a confirming set](#geo-changes-wait-for-a-confirming-set-orbit-247-27-nov-2026), [GEO north-south episodes at their net size](#geo-north-south-episodes-at-their-net-size-orbit-260-4-dec-2026), [Listed changes on objects that cannot manoeuvre](#listed-changes-on-objects-that-cannot-manoeuvre-orbit-2106-28-dec-2026), [Intelsat's post-manoeuvre sets, kept for scoring](#intelsats-post-manoeuvre-sets-kept-for-scoring-orbit-276-10-dec-2026), [A stop not yet confirmed](#a-stop-not-yet-confirmed-orbit-278-10-dec-2026), [Old changes and old sets](#old-changes-and-old-sets-orbit-286-23-dec-2026), [Listed changes that were withdrawn or re-dated](#listed-changes-that-were-withdrawn-or-re-dated-orbit-288-23-dec-2026), [Low-orbit manoeuvres against the missions' own records](#low-orbit-manoeuvres-against-the-missions-own-records-orbit-2105-28-dec-2026).
 - **The GEO belt:** [The GEO region](#the-geo-region-16-nov-2026-step-2-of-geo-move-planmd), [GEO drift counts the turn of perigee and node](#geo-drift-counts-the-turn-of-perigee-and-node-orbit-298-28-dec-2026), [Element-set history near GEO](#element-set-history-near-geo-orbit-2100-28-dec-2026), [Moves across the whole belt](#moves-across-the-whole-belt-orbit-2108-28-dec-2026), [One list of moves on both pages](#one-list-of-moves-on-both-pages-orbit-2109-28-dec-2026), [The belt by region](#the-belt-by-region-orbit-2111-29-dec-2026),
   [One region on the GEO page](#one-region-on-the-geo-page-orbit-2112-29-dec-2026), [GEO callouts](#geo-callouts-17-nov-2026-step-3-of-geo-move-planmd), [The GEO page](#the-geo-page-18-nov-2026-step-4-of-geo-move-planmd), [What a GEO change did, notable changes and other names](#what-a-geo-change-did-notable-changes-and-other-names-orbit-226-23-nov-2026-ideas249-250-251), [GEO relocation tracker](#geo-relocation-tracker-orbit-227-25-nov-2026-ideas248-calibrated-by-ideas256), [GEO movers: chart, summary and phone tables](#geo-movers-chart-summary-and-phone-tables-orbit-228-24-nov-2026-ideas321), [GEO movers: terms in place, open stop history, last 24 hours](#geo-movers-terms-in-place-open-stop-history-last-24-hours-orbit-229-24-nov-2026-ideas322), [GEO movers: what a stale card keeps, set cadence, C7 beside a mover](#geo-movers-what-a-stale-card-keeps-set-cadence-c7-beside-a-mover-orbit-263-8-dec-2026-ideas248), [GEO relocation feed items](#geo-relocation-feed-items-orbit-230-24-nov-2026-ideas323), [GEO slot search and who held a slot](#geo-slot-search-and-who-held-a-slot-orbit-231-25-nov-2026-ideas366), [GEO uploads never lose what the releases hold](#geo-uploads-never-lose-what-the-releases-hold-orbit-236-26-nov-2026), [GEO two-set rule](#geo-two-set-rule-orbit-238-26-nov-2026-ideas252), [Gaps in public element sets](#gaps-in-public-element-sets-orbit-240-27-nov-2026), [The GEO role list: claim and status](#the-geo-role-list-claim-and-status-orbit-245-27-nov-2026), [The GEO role list: sources that were opened](#the-geo-role-list-sources-that-were-opened-orbit-248-27-nov-2026), [The GEO page's notes and the Footprints cases fold](#the-geo-pages-notes-and-the-footprints-cases-fold-orbit-269-9-dec-2026), [The GEO page's tables open in a window](#the-geo-pages-tables-open-in-a-window-orbit-273-10-dec-2026), [The Belt board and the no-recent-set list fold by part](#the-belt-board-and-the-no-recent-set-list-fold-by-part-orbit-275-10-dec-2026).
@@ -1516,7 +1517,7 @@ No lane, threshold or feed item changes; these are changes to what the pages sho
 6. **Next down.** The home page shows one TIP prediction: of those whose window is still open on the viewer's clock,
    the one with the soonest predicted time still ahead; when every predicted time has passed, the one whose window
    closes first. It gives the object, its owner and kind, the predicted time and window as USSPACECOM issued them,
-   and the time left, counted on the viewer's clock. The drawing is the ground track through the whole window, the
+   and the wait until the window opens or closes, counted on the viewer's clock (wording since `orbit-2.113`). The drawing is the ground track through the whole window, the
    same one the globe draws for a reentry row (`orbit-2.15`: SGP4 from the newest Space-Track element set, drag
    kept), on a flat outline of the land rounded to half a degree, with TIP's place at the predicted time as a dot.
    The object comes down somewhere along the line, not at the dot. The card carries the snapshot's TIP attribution
@@ -2515,3 +2516,20 @@ The GEO page has a card, "Satellites over one region", that draws one region of 
 6. **Beside it.** What a longitude means, what the list can't see and what the words mean are the file's own text.
 
 Test: `tests/test_geo_page.py`.
+
+## Reentry misses in days and hours, and the window first (`orbit-2.113`, 29 Dec 2026)
+1. **The lead's line on finished reentries** says what its 24 hours cover: the TIP messages USSPACECOM issued in that time. When the
+   object of such a message came down more than 24 hours ago, the line says so.
+2. **Each miss** is written in minutes under an hour, in hours and minutes under a day, and in days and hours beyond that. It comes with
+   the age of the prediction it is measured from, which is the newest one Orbit read before the reentry (`lead_h` in `tip_check`). An
+   old prediction misses by more than a new one, so a miss without that age can't be read. USSPACECOM may have issued a later message
+   that Orbit did not read. An object's page uses the same words. The numbers in `tip_check` have not changed.
+3. **"Next down" on the home page** gives the window first, as the two times it lies between, and then the time until it opens or closes. That
+   wait is given to 5 minutes for a window under an hour either side, to an hour for a longer one, and to a day for one of a day
+   or more when the wait is two days or more. The middle of the window follows as a plain time.
+4. **The satellite map** opens closer in, so the Earth fills just over half of the frame's height. The button that loads it on a phone is
+   44 px high, the list under it says that it loads with the globe, and each value in the list has its column's name on a phone.
+5. **What Orbit says of itself.** Orbit gives what was measured or reported, flags behaviour by published rules, and does not say why a
+   satellite moved. The home page, the README and this file use those words.
+
+Tests: `tests/test_lead.py` (a case over 48 hours) and `tests/test_orbit.py` (the card).

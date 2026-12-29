@@ -663,6 +663,12 @@ class Registers(unittest.TestCase):
                 if "<p " in note and "<span id=" not in note:   # a note left in sight is a short one
                     self.assertLess(len(note.split()), 60, f)
         js = (site / "app.js").read_text(encoding="utf-8")
+        # orbit-2.113: the window comes before the wait, and the wait counts to the window's edges in rounded words
+        nd = js[js.index("  function nextDown() {"):js.index("  function decayCard()")]
+        self.assertLess(nd.index('"nd-window"'), nd.index('"nd-count"'))
+        self.assertIn("about(pick.start - n, w)", nd)
+        self.assertIn("about(pick.end - n, w)", nd)
+        self.assertNotIn("howLong", js)
         for piece in ("function nextDown()", "dc.attribution", "TRACK_NOTE", '"details", "closed-fold"', "LEAD_KIND[x.kind]",
                       '"How to read this drawing"',
                       "var open = ahead.slice().sort(byTime).map(row);"):
