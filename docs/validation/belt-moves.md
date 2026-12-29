@@ -59,8 +59,13 @@ The next section does.
 **The finer rule** (`orbit/maneuver.py`) lists changes on the GEO page's belt board and for the watched satellites. It listed 7,650 changes on
 1,801 objects before plane changes are grouped. In 1,703 of them a later set was back on the old orbit within 5 days, and 1,684 of those could be
 judged by the next 3 sets. The orbit had gone back in 1,004 (60%), and the change held in 680 (40%). Leaving these changes out would have
-needed 80% to have gone back, so the rule stays as it is and the pages say that such a change can be withdrawn. Luch (Olymp) 2 shows why: on
-20 to 22 December 2026 four sets gave a new tilt, one set on 23 December gave the old one, and the next six gave the new one again.
+needed 80% to have gone back, so the rule stays as it is and the pages say that such a change can be withdrawn.
+
+**Luch (Olymp) 2 shows how hard such a run is to judge** (corrected on 29 December 2026). Its sets of December 2026 switch between two orbits about
+0.07 degrees of longitude and 0.036 degrees of tilt apart. From 20 to 26 December ten sets gave the new one and one set, on 23 December, gave the
+old one. Both sets of 28 December are on the old one again. The longitude changes within hours, with no drift in the sets to match, which is hard
+to explain by manoeuvres. The sets may mix two objects or two solutions for one object, and they do not show which. An earlier version of this
+page used the case as a change that held.
 
 ## Rule B4 tested again (29 December 2026)
 The rule was not changed for this test, and the marks were written before it ran.

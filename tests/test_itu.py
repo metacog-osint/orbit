@@ -263,6 +263,19 @@ class Page(unittest.TestCase):
         self.assertIn("ITU filings linked by review", js)
         self.assertIn("itu.link_note", js)
 
+    def test_evidence_addresses_are_links_and_columns_keep_whole_words(self):
+        js = (ROOT / "site_src" / "object.js").read_text(encoding="utf-8")
+        css = (ROOT / "site_src" / "style.css").read_text(encoding="utf-8")
+        self.assertIn("li.appendChild(linked(t))", js)
+        self.assertIn('ft.classList.add("whole-words")', js)
+        self.assertIn(".obj .whole-words td, .obj .whole-words th { overflow-wrap: break-word; }", css)
+        self.assertLess(css.index(".obj td, .obj th { overflow-wrap: anywhere; }"), css.index(".obj .whole-words td"))
+
+    def test_phone_labels_take_up_height(self):
+        css = (ROOT / "site_src" / "style.css").read_text(encoding="utf-8")
+        self.assertIn(".obj .tbl-wrap td { display: flow-root; }", css)
+        self.assertIn(".obj .tbl-wrap td::before { position: static; float: left;", css)
+
 
 class BlackoutLink(unittest.TestCase):
     def test_object_page_links_operator_traffic_from_blackouts_own_list(self):
