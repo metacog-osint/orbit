@@ -383,6 +383,39 @@
       "independence_group": "noaa-ospo",
       "commercial_ok": true,
       "note": "The site's robots.txt disallows nothing and no request limit was found stated. A notice says what is planned; it does not say the manoeuvre was flown. Some notices pass on another operator's plan. Grade is Orbit's call."
+    },
+    {
+      "id": "nasa-blue-marble",
+      "name": "NASA Earth Observatory: Blue Marble Next Generation, picture of Earth's surface for December 2004",
+      "url": "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/",
+      "licence": "NASA's page on using its images (https://www.nasa.gov/nasa-brand-center/images-and-media/, read 29 Dec 2026) says its content is 'generally ... not subject to copyright in the United States' and 'NASA should be acknowledged as the source of the material.' NASA does not endorse Orbit. Credit: 'Blue Marble Next Generation, Reto Stöckli, NASA Earth Observatory (NASA Goddard Space Flight Center)'.",
+      "use": "ingest",
+      "grade": "A1",
+      "independence_group": "nasa-eo",
+      "commercial_ok": true,
+      "note": "orbit-2.115: a still picture for the home page's globe, made smaller and stored in site_src/homeglobe/tex/. Nothing is read from NASA as the site updates. Grade is Orbit's call."
+    },
+    {
+      "id": "nasa-black-marble",
+      "name": "NASA Earth Observatory: Earth at night (Black Marble) 2016, picture of city lights",
+      "url": "https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/",
+      "licence": "NASA's page on using its images (https://www.nasa.gov/nasa-brand-center/images-and-media/, read 29 Dec 2026) says its content is 'generally ... not subject to copyright in the United States' and 'NASA should be acknowledged as the source of the material.' NASA does not endorse Orbit. Credit: 'NASA Earth Observatory images by Joshua Stevens, using Suomi NPP VIIRS data from Miguel Román, NASA GSFC.'",
+      "use": "ingest",
+      "grade": "A1",
+      "independence_group": "nasa-eo",
+      "commercial_ok": true,
+      "note": "orbit-2.115: a still picture for the home page's globe, made smaller and stored in site_src/homeglobe/tex/. Grade is Orbit's call."
+    },
+    {
+      "id": "yale-bsc5",
+      "name": "Yale Bright Star Catalogue, 5th revised edition (Hoffleit and Warren, 1991), CDS catalogue V/50",
+      "url": "https://cdsarc.cds.unistra.fr/viz-bin/cat/V/50",
+      "licence": "Neither the catalogue's ReadMe nor its record at CDS states a licence or terms (read 29 Dec 2026). CDS's general terms (https://cds.unistra.fr/legals/, read 29 Dec 2026) say data sets 'must be cited in any work or product that uses them'. Credit: 'Yale Bright Star Catalogue, 5th ed. (Hoffleit and Warren, 1991), CDS/VizieR'.",
+      "use": "ingest",
+      "grade": "A1",
+      "independence_group": "yale-bsc",
+      "commercial_ok": "unknown",
+      "note": "orbit-2.115: positions, magnitudes and colours of the stars to magnitude 6.5, stored in site_src/homeglobe/stars.json for the home page's globe. Grade is Orbit's call."
     }
   ]
 }
