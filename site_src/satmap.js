@@ -348,6 +348,7 @@ async function start() {
 
   // The list: the accessible view of what the map shows ---------------------------------------------------------
   const tbody = $("sm-rows");
+  const LIST_HEAD = [...document.querySelectorAll("#sm-list thead th")].map((h) => h.textContent);
   let listOrder = [];
   function drawList(shown) {
     const order = shown.slice().sort((a, b) => (markOf(a) ? 0 : 1) - (markOf(b) ? 0 : 1)
@@ -364,6 +365,7 @@ async function start() {
       owner.append(make("span", "sw g-" + r[f.group]), document.createTextNode(r[f.cc] ? ownerName(r[f.cc]) : i < P ? "not in GCAT" : "not stated"));
       tr.append(name, make("td", "num", r[f.norad]), owner, make("td", null, CLASS_NAME[r[f.cls]] || r[f.cls]),
         make("td", null, r[f.launch] || ""), make("td", null, m ? [...m].map((k) => MARK_NAME[k]).join(", ") : ""));
+      [...tr.cells].forEach((c, k) => c.setAttribute("data-label", LIST_HEAD[k]));   // the phone layout names each value
       frag.append(tr);
     }
     tbody.replaceChildren(frag);
@@ -613,7 +615,7 @@ async function start() {
       skyAtmosphere: new C.SkyAtmosphere(), requestRenderMode: true, maximumRenderTimeChange: Infinity,
     });
     widget.scene.globe.enableLighting = false;
-    widget.camera.setView({ destination: C.Cartesian3.fromDegrees(-30, 20, 3.2e7) });
+    widget.camera.setView({ destination: C.Cartesian3.fromDegrees(-30, 20, 1.5e7) });   // the Earth fills just over half the frame's height
     widget.canvas.setAttribute("aria-label", "Globe of the satellites listed in the table under it, at their computed places now.");
     if (!base.ion) box.parentElement.append(make("p", "fallback-note small muted", "Imagery: Natural Earth II (Cesium ion not reached)."));
     points = widget.scene.primitives.add(new C.PointPrimitiveCollection());

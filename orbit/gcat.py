@@ -8,7 +8,8 @@ Orbit reads six GCAT tables:
   launch/launch.tsv every launch, orbital and not
   tables/sites.tsv  launch sites with coordinates
 
-What Orbit reports from them is measured, never judged:
+Orbit gives what GCAT measured or reported, flags behaviour by published rules, and does not say why a satellite
+moved. From these tables it takes:
   - orbital launches in the last 30 days (`first_day`; the feed shows the last 7);
   - reentries GCAT has dated in the last 30 days;
   - catalog changes between two of Orbit's own readings (new, removed and changed entries);

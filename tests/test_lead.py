@@ -94,9 +94,34 @@ class Lines(unittest.TestCase):
 
     def test_reentry_done_only_messages_of_the_last_day(self):
         t = text(self.by["reentry_done"])
-        self.assertIn("1 object came down, by the TIP messages USSPACECOM issued after the reentry in the last 24 hours: Starlink 4405 at [2026-11-18T07:16:00Z] (21 min earlier than the last "
-                      "prediction, inside its window).", t)
-        self.assertNotIn("Old", t)
+        self.assertEqual(t, "TIP messages that USSPACECOM issued in the last 24 hours report 1 reentry: Starlink 4405 at "
+                            "[2026-11-18T07:16:00Z] (21 minutes earlier than the last prediction Orbit read, and inside "
+                            "its window).")
+
+    def test_reentry_done_an_old_prediction_is_not_a_late_miss(self):
+        """A 53-hour miss against a prediction six days old: days and hours, the prediction's age, and what the
+        24 hours cover, because the object came down 30 hours before the lead."""
+        checks = [{"norad": 64358, "name": "Starlink 34436", "offset_min": 3164, "inside": False, "lead_h": 144.2,
+                   "after": {"msg_epoch": "2026-11-17T18:15:00Z", "decay_epoch": "2026-11-17T10:07:00Z", "window_min": 1}}]
+        t = text(lead.reentries_done(snap(tip_check={"objects": checks}), NOW))
+        self.assertIn("Starlink 34436 at [2026-11-17T10:07:00Z] (2 days 5 hours later than the last prediction Orbit "
+                      "read, issued 6 days before the reentry, and outside its window).", t)
+        self.assertIn(" The object came down more than 24 hours ago, because the 24 hours count from the message.", t)
+        self.assertNotIn("3164", t)
+        checks.append({"norad": 1, "name": "Newer", "offset_min": 67, "inside": True, "lead_h": 1.2,
+                       "after": {"msg_epoch": "2026-11-18T10:00:00Z", "decay_epoch": "2026-11-18T09:00:00Z"}})
+        t = text(lead.reentries_done(snap(tip_check={"objects": checks}), NOW))
+        self.assertIn("report 2 reentries: Newer at", t)
+        self.assertIn("(1 hour 7 minutes later than the last prediction Orbit read, issued 1 hour before the reentry, and "
+                      "inside its window)", t)
+        self.assertIn(" 1 of them came down more than 24 hours ago", t)
+
+    def test_spans_never_give_minutes_alone_past_an_hour(self):
+        for m, want in ((1, "1 minute"), (59, "59 minutes"), (60, "1 hour"), (-136, "2 hours 16 minutes"),
+                        (1439, "23 hours 59 minutes"), (1440, "1 day"), (2879, "2 days"), (3164, "2 days 5 hours")):
+            self.assertEqual(lead._span(m), want)
+        self.assertEqual([lead._age(h) for h in (0.4, 2.9, 47.6, 48, 144.2)],
+                         ["24 minutes", "3 hours", "48 hours", "2 days", "6 days"])
 
     def test_orbit_change_new_without_archive_but_not_after_its_first_day(self):
         self.assertIn("USA 271 ([US], GEO), 12.9 m/s", text(self.by["orbit_change"]))

@@ -948,10 +948,6 @@
   /* "Next down" on the home page (orbit-2.65): the TIP prediction with the soonest predicted time still ahead, or,
      when every predicted time has passed, the open window that closes first. The countdown runs on the viewer's
      clock; the drawing is the same track the globe draws for a reentry row, on a flat outline of the land. */
-  function howLong(ms) {
-    var m = Math.max(0, Math.round(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mi = m % 60;
-    return d ? d + " d " + h + " h" : h ? h + " h " + mi + " min" : mi + " min";
-  }
   var landD = null;  // a promise of the land outline as one SVG path, 1 unit a degree
   function landPath() {
     if (!landD) landD = fetch("data/world.geojson").then(function (r) { return r.json(); }).then(function (g) {
@@ -1021,6 +1017,12 @@
   }
 
   var ndTimer = null, ndCC = null;
+  function about(ms, winMin) {  // a wait in words, no finer than the window: 5 minutes, an hour, or a day for long ones
+    var m = ms / 60000, n = function (x, u) { return "about " + x + " " + u + (x === 1 ? "" : "s"); };
+    if (winMin >= 1440 && m >= 2880) return n(Math.round(m / 1440), "day");
+    if (winMin >= 60) return m < 60 ? "under an hour" : n(Math.round(m / 60), "hour");
+    return m < 5 ? "under 5 minutes" : m < 60 ? n(Math.round(m / 5) * 5, "minute") : n(Math.round(m / 60), "hour");
+  }
   function nextDown() {
     var box = document.getElementById("next-down"), body = document.getElementById("nd-body");
     if (!box || !body) return;
@@ -1029,7 +1031,8 @@
     if (!dc.read_at) { box.hidden = true; return; }
     var open = (dc.objects || []).map(function (x) {
       var t = Date.parse(x.decay_epoch);
-      return { x: x, t: t, end: t + (x.window_min || 0) * 60000 };
+      var w = (x.window_min || 0) * 60000;
+      return { x: x, t: t, start: t - w, end: t + w };
     }).filter(function (o) { return !isNaN(o.t) && o.end > now; });
     box.hidden = false;
     body.textContent = "";
@@ -1051,17 +1054,21 @@
     var kind = x.type && KIND[x.type.charAt(0)];
     if (kind) what.appendChild(el("span", "muted small", " " + kind));
     txt.appendChild(what);
+    // The window is the prediction, so it comes first; the wait counts to its edges, never to its middle.
+    txt.appendChild(el("p", "nd-window", x.window_min ? "Between " + fmt(new Date(pick.start).toISOString()) + " and " +
+      fmt(new Date(pick.end).toISOString()) : fmt(x.decay_epoch)));
     var count = el("p", "nd-count");
     function tick() {
-      var n = Date.now();
-      count.textContent = pick.end <= n ? "Its prediction window has closed." : pick.t > n ? "in " + howLong(pick.t - n) :
-        "predicted time passed " + howLong(n - pick.t) + " ago; window open for another " + howLong(pick.end - n);
+      var n = Date.now(), w = x.window_min || 0;
+      count.textContent = pick.end <= n ? "The window has closed." : pick.start > n ?
+        (w ? "The window opens in " : "Predicted in ") + about(pick.start - n, w) + "." :
+        "The window is open now and closes in " + about(pick.end - n, w) + ".";
     }
     tick();
     ndTimer = setInterval(tick, 30000);
     txt.appendChild(count);
-    txt.appendChild(el("p", "small", "Predicted reentry " + fmt(x.decay_epoch) + ", " + windowText(x) +
-      (x.high_interest ? "; flagged high interest by USSPACECOM" : "") + ". Message issued " + fmt(x.msg_epoch) + "."));
+    txt.appendChild(el("p", "small", "The middle of the window is " + fmt(x.decay_epoch) + ", " + windowText(x).replace("window ", "") +
+      ". " + (x.high_interest ? "USSPACECOM flags it as high interest. " : "") + "The message was issued " + fmt(x.msg_epoch) + "."));
     var more = el("p", "small");
     if (open.length > 1) more.appendChild(document.createTextNode(open.length - 1 === 1 ? "1 more prediction has a window open. " :
       (open.length - 1) + " more predictions have a window open. "));

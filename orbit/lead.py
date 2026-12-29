@@ -112,7 +112,33 @@ def reentries_ahead(snap: dict, now: datetime) -> dict | None:
     return {"kind": "reentry_ahead", "href": "#decay", "source": SOURCES["tip"], "parts": parts}
 
 
+def _count(n: int, unit: str) -> str:
+    return f"{n} {unit}" + ("" if n == 1 else "s")
+
+
+def _span(minutes) -> str:
+    """A length of time in words: minutes under an hour, then hours and minutes, then days and hours."""
+    m = abs(round(minutes))
+    if m < 60:
+        return _count(m, "minute")
+    if m >= 1440:
+        m = round(m / 60) * 60
+    (big, a), (small, b) = ((("day", m // 1440), ("hour", m % 1440 // 60)) if m >= 1440
+                            else (("hour", m // 60), ("minute", m % 60)))
+    return _count(a, big) + (" " + _count(b, small) if b else "")
+
+
+def _age(hours) -> str:
+    """How long before the reentry a prediction was issued: whole hours, or whole days from two days up."""
+    if hours < 1:
+        return _span(hours * 60)
+    return _count(round(hours / 24), "day") if hours >= 48 else _count(round(hours), "hour")
+
+
 def reentries_done(snap: dict, now: datetime) -> dict | None:
+    """Reentries that a TIP message of the last 24 hours reports (orbit-2.113 words). The 24 hours count from the
+    message, so the line says so when a reentry is older. Each miss gives the age of the prediction it is measured
+    from: the newest one Orbit read, which can be days old."""
     c = snap.get("tip_check") or {}
     done = [o for o in c.get("objects") or [] if (a := o.get("after"))
             and (t := _dt(a.get("msg_epoch"))) and t >= now - timedelta(hours=HOURS)]
@@ -124,12 +150,17 @@ def reentries_done(snap: dict, now: datetime) -> dict | None:
         out = [_obj(o.get('name') or 'NORAD ' + str(o['norad']), o['norad']), " at ", {"t": o["after"]["decay_epoch"]}]
         if "offset_min" in o:
             m = o["offset_min"]
-            how = f"{abs(m)} min {'later' if m > 0 else 'earlier'} than" if m else "at the time of"
-            out.append(f" ({how} the last prediction, {'inside' if o['inside'] else 'outside'} its window)")
+            how = f"{_span(m)} {'later' if m > 0 else 'earlier'} than" if m else "at the time of"
+            age = f", issued {_age(o['lead_h'])} before the reentry" if o.get("lead_h") is not None else ""
+            out.append(f" ({how} the last prediction Orbit read{age}, and {'inside' if o['inside'] else 'outside'} its window)")
         return out
-    parts = [_plural(len(done), "object") + " came down, by the TIP messages USSPACECOM issued after the reentry "
-             "in the last 24 hours"]
+    parts = ["TIP messages that USSPACECOM issued in the last 24 hours report " + _plural(len(done), "reentry", "reentries")]
     _names(parts, done, render)
+    old = sum(1 for o in done if (t := _dt(o["after"]["decay_epoch"])) and t < now - timedelta(hours=HOURS))
+    if old:
+        which = ("The object came down" if len(done) == 1 else f"All {old} came down" if old == len(done)
+                 else f"{old} of them came down")
+        parts.append(f" {which} more than 24 hours ago, because the 24 hours count from the message.")
     return {"kind": "reentry_done", "href": "#tipcheck-h", "source": SOURCES["tipcheck"], "parts": parts}
 
 

@@ -115,7 +115,7 @@ ul.plain { margin: 0; padding-left: 18px; }
 ul.news { margin: 4px 0 0; padding-left: 16px; }
 ul.news li { margin: 2px 0; }
 ul.news a { overflow-wrap: anywhere; }
-.foot { padding: 24px 0; border-top: 1px solid var(--border); margin-top: 24px; }
+.foot { padding-top: 24px; padding-bottom: 24px; border-top: 1px solid var(--border); margin-top: 24px; }
 @media (max-width: 760px) { .two { grid-template-columns: 1fr; } .hero h1 { font-size: 1.3rem; } }
 
 /* Country marks: flag (when there is one), code, and an actor colour bar on the left. */
@@ -304,6 +304,9 @@ a.obj-link:hover { text-decoration-color: currentColor; }
 .sm-time output { color: var(--muted); }
 .sm-time input[type="range"] { width: min(260px, 60vw); }
 .sm-globe { height: min(72vh, 640px); }
+.sm-preview button { min-height: 44px; padding: 8px 18px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel);
+  color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+#sm-list td:nth-child(5) { white-space: nowrap; }
 .sm-preview { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; padding: 1rem; text-align: center; }
 .sm-card { position: absolute; top: 8px; right: 8px; width: 260px; max-height: calc(100% - 16px); overflow: auto; box-sizing: border-box;
   padding: 10px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 4px; }
@@ -350,14 +353,14 @@ a.obj-link:hover { text-decoration-color: currentColor; }
 .nd-what { font-weight: 600; }
 .nd-what .cc { margin-right: 6px; }
 .nd-what .muted { font-weight: 400; }
-.nd-count { font-size: 1.5rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.nd-window { font-size: 1.2rem; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .nd-map p { margin: 6px 0 0; }
 .nd-svg { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 4px; }
 .nd-sea { fill: var(--bg); }
 .nd-land { fill: var(--border); }
 .nd-track { fill: none; stroke: var(--accent); stroke-width: 1.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .nd-dot { fill: var(--text); stroke: var(--panel); stroke-width: 1; vector-effect: non-scaling-stroke; }
-@media (max-width: 760px) { .nd-body { grid-template-columns: 1fr; } .nd-count { font-size: 1.25rem; } }
+@media (max-width: 760px) { .nd-body { grid-template-columns: 1fr; } .nd-window { font-size: 1.1rem; } }
 .sm-more { flex-basis: 100%; }
 .sm-more-in { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; }
 @media (max-width: 600px) {
