@@ -15,7 +15,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 SCHEMA = "orbit-planned-maneuvers/1"
-PARSER = 1              # raise it when parse() changes: the notices held are then read again, a few at each run
+PARSER = 2              # raise it when parse() changes: the notices held are then read again, a few at each run
 SITE = "https://www.ospo.noaa.gov"
 LIST_URL = SITE + "/operations/messages.html"                   # the 100 newest notices
 MONTH_URL = SITE + "/data/messages/{0:%Y}/{0:%Y-%m}-include.html"    # every notice of a month
@@ -102,22 +102,26 @@ def _flat(s: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s))).strip()
 
 
-def _day(s: str, year: int) -> datetime | None:
-    """A date as DATE matches it; one without a year is in the notice's."""
+def _day(s: str, issued: datetime) -> datetime | None:
+    """A date as DATE matches it. One without a year is the nearest to the notice's issue, so a notice of 31 December
+    can name 1 January."""
     if "/" in s:
         y, m, d = (int(x) for x in s.split("/"))
     else:
         nums = [int(x) for x in re.findall(r"\d+", s)]
         m = MONTHS[re.search(_M, s, re.I)[0][:3].lower()]
-        d, y = nums[0], nums[1] if len(nums) > 1 else year
-    try:
-        return datetime(y, m, d, tzinfo=timezone.utc)
-    except ValueError:
-        return None
+        d, y = nums[0], nums[1] if len(nums) > 1 else None
+    days = []
+    for n in (y,) if y else (issued.year, issued.year - 1, issued.year + 1):
+        try:
+            days.append(datetime(n, m, d, tzinfo=timezone.utc))
+        except ValueError:
+            pass
+    return min(days, key=lambda t: abs(t - issued), default=None)
 
 
-def _at(date: str, clock: str, year: int) -> datetime | None:
-    day, digits = _day(date, year), re.sub(r"\D", "", clock.split(".")[0]).ljust(6, "0")
+def _at(date: str, clock: str, issued: datetime) -> datetime | None:
+    day, digits = _day(date, issued), re.sub(r"\D", "", clock.split(".")[0]).ljust(6, "0")
     return day and day + timedelta(hours=int(digits[:2]), minutes=int(digits[2:4]), seconds=int(digits[4:6]))
 
 
@@ -125,27 +129,27 @@ def _iso(t: datetime | None) -> str | None:
     return t and t.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _field(rx: re.Pattern, text: str, year: int) -> tuple[list[datetime], datetime | None]:
+def _field(rx: re.Pattern, text: str, issued: datetime) -> tuple[list[datetime], datetime | None]:
     """The days a field names, and its time when it names one day and one time that reads."""
     m = rx.search(text)
     raw = re.sub(r"\(?J/?DAY ?\d+\)?|\(\d{1,3}\)", " ", m[1], flags=re.I) if m else ""
     dates = re.findall(DATE, raw, re.I)
-    days = [d for d in (_day(x, year) for x in dates) if d]
+    days = [d for d in (_day(x, issued) for x in dates) if d]
     clock = re.search(TIME, re.sub(DATE, " ", raw, flags=re.I))
-    return days, _at(dates[0], clock[0], year) if len(days) == 1 and clock else None
+    return days, _at(dates[0], clock[0], issued) if len(days) == 1 and clock else None
 
 
-def _burns(text: str, year: int) -> list[tuple[datetime, datetime | None]]:
+def _burns(text: str, issued: datetime) -> list[tuple[datetime, datetime | None]]:
     """The burns a notice gives a time for, as (start, end or None). The form with both ends is preferred."""
     for rx in (DURATION, PAST):
         if m := rx.search(text):
-            a, b = _at(m[1], m[2], year), _at(m[1], m[3], year)
+            a, b = _at(m[1], m[2], issued), _at(m[1], m[3], issued)
             return [(a, b if b and a and b >= a else None)] if a else []
     for rx in (MAIN, PERFORM):
         if m := rx.search(text):
-            a = _at(m[1], m[2], year)
+            a = _at(m[1], m[2], issued)
             return [(a, a + timedelta(seconds=float(m[3])))] if a else []
-    return [(a, None) for a in (_at(m[1], m[2], year) for m in SCHEDULED.finditer(text)) if a]
+    return [(a, None) for a in (_at(m[1], m[2], issued) for m in SCHEDULED.finditer(text)) if a]
 
 
 def _size(text: str) -> dict:
@@ -170,21 +174,21 @@ def parse(body: bytes, head: dict) -> dict:
     near = lambda t: t is not None and issued - BEFORE <= t <= issued + AFTER
     who = next((s[1:] for s in SATELLITES if re.search(s[0], title, re.I)), (None, None, None))
     kind = next((k for where in (title, text) for rx, k in KINDS if re.search(rx, where, re.I)), None)
-    days, first = _field(START, text, issued.year)
-    _, last = _field(END, text, issued.year)
+    days, first = _field(START, text, issued)
+    _, last = _field(END, text, issued)
     days = [d for d in days if near(d)]
     if not days:        # no usable day in its own field: the title's, else the first in the details
         plan = re.split(r"\bIssued\b", title, flags=re.I)[0] + " " + text[m.start():] if (m := re.search(r"Details", text)) else title
-        days = [d for d in (_day(x, issued.year) for x in re.findall(DATE, plan, re.I)) if d and near(d)][:1]
+        days = [d for d in (_day(x, issued) for x in re.findall(DATE, plan, re.I)) if d and near(d)][:1]
     first = first if near(first) else None
     last = last if near(last) and first and last > first else None
-    burns = [b for b in _burns(text, issued.year) if near(b[0])]
+    burns = [b for b in _burns(text, issued) if near(b[0])]
     # Times that contradict each other: a burn outside the window, or a time given as just before the burn that is.
     slack = timedelta(minutes=1)
     outside = lambda t: first is not None and (t < first - slack or (last is not None and t > last + slack))
     marks = [b[0] for b in burns]
     if first and (m := BEFORE_BURN.search(text)):
-        marks.append(first.replace(hour=0, minute=0, second=0) + (_at("2000/1/1", m[1], 2000) - datetime(2000, 1, 1, tzinfo=timezone.utc)))
+        marks.append(first.replace(hour=0, minute=0, second=0) + (_at("2000/1/1", m[1], issued) - datetime(2000, 1, 1, tzinfo=timezone.utc)))
     conflict = any(outside(t) for t in marks)
     if conflict:
         days = days or [first.replace(hour=0, minute=0, second=0)]

@@ -67,6 +67,15 @@ class Times(unittest.TestCase):
         self.assertEqual((r["burns"], r["window"]), ([{"from": "2026-12-20T23:18:00Z", "to": None}], {"from": "2026-12-20T23:18:36Z", "to": None}))
         self.assertEqual(r["size"], {"sma_m": 8.0})
 
+    def test_a_date_without_a_year_on_the_other_side_of_new_year(self):
+        r = read("Jason-3 maneuver", "January 1, 2027 23:1836Z", "TBD", "A Jason-3 maneuver is scheduled for today, 1 January at 23:18 Z .",
+                 "2026-12-31T19:05:00Z")
+        self.assertEqual((r["burns"], r["after_the_fact"]), ([{"from": "2027-01-01T23:18:00Z", "to": None}], False))
+        r = read("Jason-3 maneuver", "TBD", "TBD", "A Jason-3 maneuver is scheduled for 2 January at 23:18 Z .", "2026-12-31T19:05:00Z")
+        self.assertEqual(r["days"], ["2027-01-02"])
+        r = read("Jason-3 maneuver", "TBD", "TBD", "A Jason-3 maneuver is scheduled for 31 December at 23:18 Z .", "2027-01-01T01:05:00Z")
+        self.assertEqual((r["days"], r["after_the_fact"]), (["2026-12-31"], True))
+
     def test_two_thrusts(self):
         r = read("Jason-3 maneuvers", "June 23, 2026 22:02:47", "TBD",
                  "The 1st thrust is scheduled for 23-June-2026 starting at 22:02:47 Z with an expected decrease of around 150 m in the semi-major axis. "
