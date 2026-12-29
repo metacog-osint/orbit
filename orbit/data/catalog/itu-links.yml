@@ -40,6 +40,8 @@
     - "Inferred: ITU names no satellite. The filing was in use from 1999, so other satellites served it before this one"
   proposed_by: claude-code
   proposed: 2026-12-29
+  reviewed_by: tic-analyst
+  reviewed: 2026-12-29
 
 - norad: 33459
   network: "NEW DAWN 35-1"
@@ -55,3 +57,5 @@
     - "Orbit's element sets: held between 50.24 W and 50.36 W from 1 Jul to 28 Dec 2026"
   proposed_by: claude-code
   proposed: 2026-12-29
+  reviewed_by: tic-analyst
+  reviewed: 2026-12-29
