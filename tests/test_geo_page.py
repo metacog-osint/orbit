@@ -94,7 +94,7 @@ class Page(unittest.TestCase):
     def test_two_set_list_drawn_apart(self):
         # method orbit-2.38: belt.two_set has its own heading inside the changes section, never merged into its tables
         js = (ROOT / "site_src" / "geo" / "globe.js").read_text(encoding="utf-8")
-        self.assertIn("twoSet(b.two_set || []", js)
+        self.assertIn("twoSet(left(b.two_set)", js)
         self.assertIn("Seen between two sets", js)
         html = (ROOT / "site_src" / "geo.html").read_text(encoding="utf-8")
         self.assertIn("a second rule that needs only two sets", html)
@@ -127,6 +127,21 @@ class Page(unittest.TestCase):
         html = (ROOT / "site_src" / "geo.html").read_text(encoding="utf-8")
         self.assertIn('<script src="tic-fold.js" defer></script>', html)
         self.assertEqual(html.count('<details class="globe-filters">'), 2)
+
+    def test_belt_board_shows_the_list_of_moves(self):
+        """orbit-2.109: the board draws the Orbit changes page's file and links each satellite to its row there; the finer rule
+        stands folded under it without the satellites that list already has. The rows link back to the globe."""
+        js = (ROOT / "site_src" / "geo" / "globe.js").read_text(encoding="utf-8")
+        self.assertIn('fetch("data/geo/belt-moves.json"', js)
+        self.assertIn("""'<a href="changes.html#sat-' + id + '">'""", js)
+        self.assertEqual(js.count("+ moveCell("), 2)                     # the drifting table and the listed satellites on the move
+        for part in ("left(b.changes)", "left(kept)", "left(b.two_set)", "left(b.not_judged)"):
+            self.assertIn(part, js)
+        self.assertIn(".filter((e) => !e.role_only)", js)
+        changes = (ROOT / "site_src" / "changes.js").read_text(encoding="utf-8")
+        self.assertIn('d.id = "sat-" + e.norad', changes)
+        self.assertIn('"geo.html#g=" + encodeURIComponent("s:" + e.norad)', changes)
+        self.assertIn('href="geo.html#belt-changes"', (ROOT / "site_src" / "changes.html").read_text(encoding="utf-8"))
 
     def test_belt_board_and_set_gaps_fold(self):
         """orbit-2.75: the Belt board's four parts fold under their own headings with their counts; the first opens on

@@ -81,7 +81,7 @@ function main() {
               activeOnly: false, color: "region", trails: "sel", win: 7, fp: "", t: null, track: null, tracks: {}, board: null, owners: {},
               strip: { x0: -180, x1: 180, y: "alt" }, beams: new Map(), aim: null, files: [],
               place: null, pickPlace: false, sun: false, over: false, dish: 0.9, ghz: 12, open: {}, rel: null, near: null, look: null, sunwins: null,
-              co: null, coHash: null, coData: null };
+              co: null, coHash: null, coData: null, moves: null };
   function readHash() {
     if (!location.hash.startsWith("#g=")) return;
     const kv = {};
@@ -1499,6 +1499,25 @@ function main() {
         '. <span class="small muted">' + esc(m.sets + " public sets held; it happened somewhere in the " + gapTxt(m.gap_h) + " between these two.") + "</span></td></tr>")) +
       '<p class="small">These satellites have too few public element sets for Orbit’s rule, so their changes are listed here, apart from the changes above. A pair of consecutive sets is listed when the drift changed by more than a 0.25 m/s burn would change it, the satellite started or stopped drifting, or its longitude is off the path natural drift explains, each with an allowance that grows with the gap. Pairs that ended in the last ' + days + " days.</p>";
   }
+  // the belt-wide list of moves (data/geo/belt-moves.json, orbit-2.109): the file the Orbit changes page draws, so both pages say the same
+  const movesOk = () => !!(S.moves && !S.moves.error && S.moves.satellites);
+  const moveOf = (id) => (movesOk() ? S.moves.satellites.find((e) => e.norad === id) : null);
+  const moveLink = (id, label) => '<a href="changes.html#sat-' + id + '">' + esc(label) + "</a>";
+  const moveDay = (iso) => shortParts(epochMs(iso.replace("Z", "")))[0].replace(",", "");   // "28 Dec", in the reader's zone
+  const moveTxt = (s) => s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, a, b) => (!b ? moveDay(a) : moveDay(a) === moveDay(b) ? "on " + moveDay(a) : "between " + moveDay(a) + " and " + moveDay(b)));
+  const moveGroup = (e) => ((S.moves.groups || []).find((g) => g.key === e.group) || {}).title || "Moved";
+  function moveCell(id) {   // the drifting table's last column
+    if (!movesOk()) return "–";
+    const e = moveOf(id);
+    return !e ? "No change listed" : moveLink(id, e.role_only ? "No change listed" : e.group === "unseen" ? "Moved, then no recent reading" : moveGroup(e));
+  }
+  function moveTable() {
+    if (!movesOk()) return '<p>The list of moves could not be read. It is also on the <a href="changes.html">Orbit changes</a> page.</p>';
+    const ms = S.moves.satellites;
+    return (ms.length ? table(["Satellite", "Owner", "Longitude at its newest set", "What the element sets show"], ms.map((e) => "<tr><td>" + pick([e.norad], e.name) + roleTag(e.role) + '</td><td data-l="Owner">' + esc(e.owner || "") +
+      '</td><td class="num" data-l="Longitude at its newest set">' + lonTxt(e.newest.lon) + "</td><td><strong>" + esc(moveGroup(e)) + ".</strong> " + esc(moveTxt(e.text)) + " " + moveLink(e.norad, "Chart and readings") + "</td></tr>")).replace("<table data-tic-fold>", '<table data-tic-fold class="mv-sum">') : "<p>No satellite is listed.</p>") +
+      '<p class="small">This is the list on the <a href="changes.html">Orbit changes</a> page, and each link opens the satellite’s row there. Dates are in your time zone.</p>';
+  }
   function beltTables(b) {
     if (!$("geo-belt-status")) return;
     if (!b || b.error) {
@@ -1517,27 +1536,32 @@ function main() {
       "</td><td>" + pick([p.a[0], p.b[0]], "Both on the globe") + "</td></tr>")) : "<p>None within 100 km.</p>") +
       '<p class="small">' + (b.close_other_owner_count > pairs.length ? "The closest " + fmtN(pairs.length) + " of " + fmtN(b.close_other_owner_count) + " are listed. " : "") +
       fmtN(b.close_same_owner_count) + " more pairs within 100 km share an owner code and are not listed. Public elements place a satellite to within tens of kilometres, so a few kilometres apart does not mean touching.</p>";
-    const ch = b.changes || [], rare = ch.filter((x) => x.kind !== "station-keeping"), keep = ch.filter((x) => x.kind === "station-keeping");
+    const told = new Set(movesOk() ? S.moves.satellites.filter((e) => !e.role_only).map((e) => e.norad) : []), left = (list) => (list || []).filter((x) => !told.has(x.norad));
+    const kept = (b.changes || []).filter((x) => x.kind === "station-keeping"), rare = left(b.changes).filter((x) => x.kind !== "station-keeping"), keep = left(kept);
     const head = ["Between", "Satellite", "Owner", "Longitude", "What changed"];
     const rows = (list, kind) => list.map((x) => "<tr>" + spanCell(x.between[0], x.between[1]) + "<td>" + pick([x.norad], x.name) + roleTag(x.role) + "</td><td>" + esc(x.owner || "") +
       '</td><td class="num">' + (x.lon == null ? "–" : lonTxt(x.lon)) + "</td><td>" + (kind ? "<strong>" + esc(KIND_WORD[x.kind] || x.kind) + ".</strong> " : "") +
       esc(x.dv_ms.toFixed(2) + " m/s, " + (TERM_WORD[x.dominant] || x.dominant)) + (moved(x).length ? "; " + esc(moved(x).join("; ")) : "") +
       (x.gap_h ? '. <span class="small muted">Measured across ' + Math.round(x.gap_h) + " hours without a public set; it happened somewhere inside.</span>" : ".") + "</td></tr>");
-    const n = b.change_counts || {}, routine = n["station-keeping"] || 0, nj = b.not_judged || [];
-    partN("belt-changes-n", rare.length);
-    $("geo-changes").innerHTML = (rare.length ? table(head, rows(rare, true)) : "<p>None other than station-keeping.</p>") +
+    const n = b.change_counts || {}, routine = (n["station-keeping"] || 0) - (kept.length - keep.length), nj = left(b.not_judged);
+    partN("belt-changes-n", movesOk() ? S.moves.satellites.length : null);
+    $("geo-changes").innerHTML = moveTable() + '<details class="globe-more"><summary>Changes of tilt and smaller changes in the last 7 days, by a finer rule (' + fmtN(rare.length) + ")</summary>" +
+      '<p class="small">This rule looks for changes that the list above cannot see, such as a change of the orbit’s tilt or a move undone within days. ' + (told.size ? "Satellites whose move is listed above are left out. " : "") +
+      "It is less certain than the list above, and a change here can be withdrawn when later element sets do not support it. In a test on rocket bodies and debris, which cannot manoeuvre, it marked far more of them than the rule above did. " +
+      'None of those objects is on this board, so <a href="https://github.com/metacog-osint/orbit/blob/main/docs/validation/belt-moves.md">the test</a> gives no error rate for the satellites here.</p>' +
+      (rare.length ? table(head, rows(rare, true)) : "<p>None other than station-keeping.</p>") +
       (keep.length ? '<details class="globe-more"><summary>Routine station-keeping (' + fmtN(routine) + (routine > keep.length ? ", the newest " + fmtN(keep.length) + " listed" : "") + ")</summary>" + table(head, rows(keep, false)) + "</details>" : "") +
-      twoSet(b.two_set || [], ((b.method || {}).two_set || {}).days || 30) +
+      twoSet(left(b.two_set), ((b.method || {}).two_set || {}).days || 30) +
       (nj.length ? '<details class="globe-more"><summary>Not judged: too few public element sets (' + fmtN(nj.length) + ")</summary>" +
         table(["Satellite", "Owner", "Sets held", "Last two sets", "Drift", "Inclination"], nj.map((u) => "<tr><td>" + pick([u.norad], u.name) + roleTag(u.role) + "</td><td>" + esc(u.owner || "") +
           '</td><td class="num">' + fmtN(u.sets) + "</td>" + (u.between ? spanCell(u.between[0], u.between[1]) + "<td>" + esc(rateTxt(u.drift[0]) + " → " + rateTxt(u.drift[1])) + "</td><td>" +
           esc(incTxt(u.inc[0]) + " → " + incTxt(u.inc[1])) + "</td>" : "<td>–</td><td>–</td><td>–</td>") + "</tr>")) +
         '<p class="small">Under 10 pairs of sets is too few to know this satellite\u2019s usual change between sets, so its last two sets are shown as they are, with no judgment.</p></details>' : "") +
-      '<p class="small">Changes that ended in the last ' + (b.method ? b.method.change_days : 7) + " days, by Orbit's rule (see How to read this page).</p>";
+      '<p class="small">Changes that ended in the last ' + (b.method ? b.method.change_days : 7) + " days, by the finer rule (see How to read this page).</p></details>";
     const dr = b.drifting || [];
     partN("belt-drift-n", dr.length);
-    $("geo-drift").innerHTML = dr.length ? table(["Satellite", "Owner", "Longitude", "Drift"], dr.map((d) => "<tr><td>" + pick([d.norad], d.name) + roleTag(d.role) + "</td><td>" + esc(d.owner || "") +
-      '</td><td class="num">' + (d.lon == null ? "–" : lonTxt(d.lon)) + '</td><td class="num">' + esc(rateTxt(d.drift)) + "</td></tr>")) : "<p>None.</p>";
+    $("geo-drift").innerHTML = dr.length ? table(["Satellite", "Owner", "Longitude", "Drift", "Move in the last 30 days"], dr.map((d) => "<tr><td>" + pick([d.norad], d.name) + roleTag(d.role) + "</td><td>" + esc(d.owner || "") +
+      '</td><td class="num">' + (d.lon == null ? "–" : lonTxt(d.lon)) + '</td><td class="num">' + esc(rateTxt(d.drift)) + "</td><td>" + moveCell(d.norad) + "</td></tr>")) : "<p>None.</p>";
   }
   // relocation tracker (tools/geo_tracker.py, method orbit-2.27): wording as chosen on 24 Nov 2026
   const when = (s) => esc(bothTxt(epochMs(s.replace("Z", "")), true));
@@ -1592,9 +1616,9 @@ function main() {
     return "Moving " + m.direction;
   }
   function moverSummary(ms) {
-    return table(["Satellite", "Now", "Drift", "Newest set", "State"], ms.map((m) => '<tr><td><a href="#movers-' + m.norad + '">' + esc(m.name) + "</a></td>" +
+    return table(["Satellite", "Now", "Drift", "Newest set", "State", "Move in the last 30 days"], ms.map((m) => '<tr><td><a href="#movers-' + m.norad + '">' + esc(m.name) + "</a></td>" +
       '<td class="num" data-l="Now">' + (m.stale ? "no position" : lonTxt(m.now.lon) + ' <span class="small muted">extrapolated</span>') + '</td><td class="num" data-l="Drift">' + esc(rateTxt(m.newest.drift)) +
-      '</td><td data-l="Newest set">' + esc(hoursTxt(m.newest.age_h)) + ' old</td><td data-l="State">' + esc(moverState(m)) + "</td></tr>")).replace("<table data-tic-fold>", '<table data-tic-fold class="mv-sum">');
+      '</td><td data-l="Newest set">' + esc(hoursTxt(m.newest.age_h)) + ' old</td><td data-l="State">' + esc(moverState(m)) + '</td><td data-l="Move in the last 30 days">' + moveCell(m.norad) + "</td></tr>")).replace("<table data-tic-fold>", '<table data-tic-fold class="mv-sum">');
   }
   // the longitude-against-time chart (ideas#321): sets as dots, gaps without a public set shaded, the newest rate
   // carried forward dashed to "now" and 7 days on, station-kept satellites ahead marked. Labels that would touch a
@@ -1758,7 +1782,7 @@ function main() {
   }
   function moverCard(m) {
     const n = m.newest, out = ['<h3 class="mv-h" id="movers-' + m.norad + '">' + pick([m.norad], m.name) + roleTag(m.role) + ownTag(m.owner) + "</h3>"];
-    out.push("<p><strong>Newest element set:</strong> " + when(n.t) + ", " + hoursTxt(n.age_h) + " old: " + lonTxt(n.lon) + ", drifting " + esc(rateTxt(n.drift)) + ", " + heightTxt(n.dh_km) + "." + heightWhy(n.dh_km));
+    out.push("<p><strong>Newest element set:</strong> " + when(n.t) + ", " + hoursTxt(n.age_h) + " old: " + lonTxt(n.lon) + ", drifting " + esc(rateTxt(n.drift)) + ", " + heightTxt(n.dh_km) + "." + heightWhy(n.dh_km) + (moveOf(m.norad) ? " Its height over the last 30 days is in " + moveLink(m.norad, "its row on the Orbit changes page") + "." : ""));
     if (m.stale) {   // orbit-2.63: no position, dates or projection, but what the sets measured stays on the card
       const b = m.brake || {};
       out.push(previousTxt(m) + " No public set for over 3 days, so Orbit shows no position now, no dates and no stop projection.</p>" + lastDayTxt(m));
@@ -1929,7 +1953,9 @@ function main() {
   $("g-sun").checked = S.sun; $("g-over").checked = S.over;
   if (S.place) { $("g-place").value = S.place.name || S.place.lat.toFixed(3) + ", " + S.place.lon.toFixed(3); $("g-noplace").hidden = false; }
   filtersUI();
-  fetch("data/geo/globe.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((g) => {
+  const getJson = (u) => u.then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  Promise.all([getJson(fetch("data/geo/globe.json", { cache: "no-cache" })), getJson(fetch("data/geo/belt-moves.json", { cache: "no-cache" }))]).then(([g, moves]) => {
+    S.moves = moves;
     if (!g) { $("g-status").textContent = "The globe data could not be loaded."; ["geo-rpo", "geo-region", "geo-roles", "geo-belt-status", "geo-close", "geo-changes", "geo-drift", "geo-movers", "geo-set-gaps"].forEach((id) => { if ($(id)) $(id).textContent = "Not loaded."; }); return; }
     const board = { roles: g.roles || {}, region: g.region || {}, rpo: g.rpo || {} };
     S.globe = g; S.board = board; S.owners = g.owners || {}; S.cite = g.source;

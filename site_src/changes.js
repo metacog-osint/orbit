@@ -131,6 +131,9 @@
     g.appendChild(steps(e)); b.appendChild(g);
     var links = el("p", "small"), o = el("a", "", "Everything Orbit holds on " + e.name);
     o.href = "object.html?n=" + e.norad; links.appendChild(o);
+    links.appendChild(document.createTextNode(". "));
+    var g2 = el("a", "", "Show it on the GEO page");
+    g2.href = "geo.html#g=" + encodeURIComponent("s:" + e.norad); links.appendChild(g2);
     if (events[e.norad]) {
       links.appendChild(document.createTextNode(". "));
       var m = el("a", "", "Its " + (events[e.norad] === 1 ? "change" : events[e.norad] + " changes") + " by the finer test for watched satellites");

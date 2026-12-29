@@ -76,9 +76,9 @@
     <p>The belt is the geostationary orbit, 35,786 km above the equator. The protected zone reaches 200 km above and below it. A
       satellite raised above the belt falls behind the Earth's turn and drifts west, and one lowered below it drifts east.</p>
     <p>Orbit reads every payload near the belt. It lists a satellite when its average height changed by about 8 km or more between two
-      element sets, the next set supports the change, and the change lasted. Drifting satellites that no longer steer are left out, because
+      element sets, the next two sets support the change, and the change lasted. Drifting satellites that no longer steer are left out, because
       their height changes slowly. Satellites with a listed role on the <a href="geo.html">GEO page</a> are shown while they drift, even
-      with no change listed.</p>
+      with no change listed. The <a href="geo.html#belt-changes">belt board on the GEO page</a> shows this same list.</p>
     <ul id="belt-limits"></ul>
     <p class="small muted">Element sets: Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense Squadron,
       redistributed under USSPACECOM's blanket approval for basic SSA data. Orbit-change analysis: The Intelligence Company, not reviewed or
@@ -107,7 +107,10 @@
         that object's own usual set-to-set movement, after its steady drift is taken out. The change is given as the
         velocity it implies (along track, plane change, or orbit shape), which is a rough size, not a burn record.
         In geostationary orbit only changes of 0.25 m/s or more are listed.
-        In geostationary orbit a change is listed only when the next element set confirms it, so it appears one set later (a median of about 9 to 13 hours on the records measured; as long as the next public set takes, for sparsely tracked objects). One set fitted off the orbit, which gives a change and its return, is counted and not listed. In low orbit, where plane and shape
+        In geostationary orbit a change is listed only when the next element set confirms it, so it appears one set later (a median of about 9 to 13 hours on the records measured; as long as the next public set takes, for sparsely tracked objects). One set fitted off the orbit, which gives a change and its return, is counted and not listed. Several sets in a row can also disagree with
+        the sets before them, and the sets alone cannot say at first which are right. In Orbit's stored sets of July to December 2026, when a
+        later set went back to the old orbit within five days, the orbit had gone back in 60% of cases and the change held in the other 40%. So
+        a listed change of tilt can be withdrawn later. In low orbit, where plane and shape
         readings are noisiest, a change that is mainly a plane change or orbit shape is listed only at 1 m/s or more;
         each change also shows the velocity its semi-major-axis change alone implies.
         For a station-kept geostationary satellite held near zero inclination, the element sets in the days after a

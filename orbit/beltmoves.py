@@ -1,14 +1,17 @@
 """Satellites that moved along or off the geostationary belt in the last 30 days (orbit-2.108): one entry per satellite, for every
-payload near the belt, from Orbit's stored element sets. Read by the Orbit changes page, the feed and the brief files.
+payload near the belt, from Orbit's stored element sets. Read by the Orbit changes page, the GEO page's belt board (orbit-2.109), the feed
+and the brief files.
 
 The rule (doctrine/method.md, "Moves across the whole belt"; test: docs/validation/belt-moves.md). Height is the average height
-above the geostationary radius. A satellite is listed when both hold:
+above the geostationary radius. A satellite is listed when all hold:
   step    between two sets in a row, the later one in the last WINDOW_DAYS, the height changes by STEP_KM (8) or more plus DRIFT_KM
-          (0.14, the most natural drift can do) for each day between them, and the set after it shows at least half of that change in
-          the same direction. A step at the newest set waits for the next one.
+          (0.14, the most natural drift can do) for each day between them, and the CONFIRM_SETS (2) sets after it each show at least half
+          of that change in the same direction. A step at either of the two newest sets waits.
   lasts   the median height of the 3 newest sets differs from the median of the 5 sets before the first step by STEP_KM or more; or
           the satellite held its longitude before the first step and is now MOVED_DEG (1) or more away; or the two sets before the
           first step were drifting and the 3 newest are not.
+  away    a satellite that is holding again within MOVED_DEG of where it held before the drift that ran up to the first step, 30 days or
+          less before it, is not listed (`came_back`): it made a short trip, or several sets in a row were off the orbit.
 A satellite with a listed role that is drifting or has just stopped is shown too, with no step, because the GEO page's tracker
 follows it (`role_only`). Groups come from where the orbit was and is, never from why. Standard library only.
 """
@@ -27,6 +30,7 @@ DRIFT_KM = 0.14          # km of height a day: 0.0017 deg/day^2, the largest nat
 KEPT = 0.1               # deg a day: the belt board's line between holding and drifting
 MOVED_DEG = 1.0
 MIN_SETS = 6
+CONFIRM_SETS = 2         # sets after a step that must support it: one until orbit-2.109
 CHAIN_DAYS = 30          # steps this close together are one move, so its start and id stay put as the window moves on
 NEW_DAYS = 7
 ZONE_KM = 200.0          # the protected zone's half-height (IADC): 200 km above and below the belt
@@ -45,7 +49,10 @@ GROUPS = {
 }
 LIMITS = [
     "A change under about 0.3 m/s along the track is not listed, nor is a change of the orbit's tilt or shape alone.",
-    "A step in the newest element set is not listed until the next set supports it.",
+    "A step is not listed until the two element sets after it support it.",
+    "A satellite that is back within 1 degree of the longitude it left, after a trip of up to about 30 days, is not listed.",
+    "A listed change can be withdrawn when later sets do not support it. In a test on August to mid-December 2026, 8 of 83 additions to "
+    "this list were gone from it 14 days later.",
     "About two rocket bodies or pieces of debris in a thousand pass this rule in a 30-day period, though they cannot manoeuvre. So a listed "
     "change can be an error in the element sets.",
     "Raising the orbit is the first step of retirement and also of a move to the west, so the first days can look the same.",
@@ -80,13 +87,25 @@ def as_sets(rows: list[dict], now: datetime) -> list[list]:
 
 
 def all_steps(sets: list) -> list[int]:
-    """Index of the later set of every step the set after it supports."""
+    """Index of the later set of every step that the CONFIRM_SETS sets after it support."""
     h, out = [height(s) for s in sets], []
-    for k in range(1, len(sets) - 1):
+    for k in range(1, len(sets) - CONFIRM_SETS):
         d = h[k] - h[k - 1]
-        if abs(d) >= STEP_KM + DRIFT_KM * _days(sets[k - 1][0], sets[k][0]) and (h[k + 1] - h[k - 1]) * math.copysign(1, d) >= abs(d) / 2:
+        if abs(d) >= STEP_KM + DRIFT_KM * _days(sets[k - 1][0], sets[k][0]) and all(
+                (x - h[k - 1]) * math.copysign(1, d) >= abs(d) / 2 for x in h[k + 1:k + 1 + CONFIRM_SETS]):
             out.append(k)
     return out
+
+
+def came_back(sets: list, f: int) -> bool:
+    """True when the satellite is holding again where it held before the drift that ran up to the step at `f`: a short trip, or
+    several sets in a row off the orbit (orbit-2.109)."""
+    if abs(drift(sets[f - 1])) < KEPT or any(abs(drift(s)) >= KEPT for s in sets[-3:]):
+        return False
+    j = f - 1
+    while j >= 0 and abs(drift(sets[j])) >= KEPT:
+        j -= 1
+    return j >= 0 and _days(sets[j][0], sets[f][0]) <= CHAIN_DAYS and _apart(lon(sets[j]), lon(sets[-1])) < MOVED_DEG
 
 
 def listed_steps(sets: list, now: datetime, window_days: int = WINDOW_DAYS) -> list[int]:
@@ -98,6 +117,8 @@ def listed_steps(sets: list, now: datetime, window_days: int = WINDOW_DAYS) -> l
     if not st:
         return []
     f = st[0]
+    if came_back(sets, f):
+        return []
     before, after = median(height(s) for s in sets[max(0, f - 5):f]), median(height(s) for s in sets[-3:])
     left = abs(drift(sets[f - 1])) < KEPT and _apart(lon(sets[-1]), lon(sets[f - 1])) >= MOVED_DEG
     stopped = f >= 2 and all(abs(drift(s)) >= KEPT for s in sets[f - 2:f]) and all(abs(drift(s)) < KEPT for s in sets[-3:])
@@ -260,7 +281,7 @@ def entry(o: dict, sets: list, now: datetime, role: str | None = None, statement
         tr = [s for j, s in enumerate(tr) if j in pick or s[0] in keep]
     return {"id": f"orbit:belt-move:{o['norad']}:{sets[ch[0] - 1][0][:10]}" if ch else None, "norad": o["norad"], "name": o["name"],
             "owner": o.get("owner"), "role": role, "role_only": not ch, "group": g, "changed_at": changed or None,
-            "confirmed_at": sets[ch[-1] + 1][0] if ch else None, "new": changed >= week,
+            "confirmed_at": sets[ch[-1] + CONFIRM_SETS][0] if ch else None, "new": changed >= week,
             "text": sentence(sets, ch, g, now),
             "newest": {"t": last[0], "lon": round(lon(last), 2), "drift": round(drift(last), 3), "height": round(height(last), 1),
                        "low": round(_low(last)), "high": round(_high(last)), "age_h": round(_days(last[0], M._iso(now)) * 24, 1)},
@@ -287,6 +308,7 @@ def build(objs: list[dict], elsets: dict[int, list[dict]], roles: dict[str, str]
     return {"schema": SCHEMA, "at_utc": M._iso(now), "window_days": WINDOW_DAYS, "payloads": len(objs), "too_few_sets": short,
             "groups": [{"key": k, "title": t, "what": w, "count": sum(e["group"] == k for e in out)} for k, (t, w) in GROUPS.items()],
             "rule": {"step_km": STEP_KM, "drift_km_per_day": DRIFT_KM, "kept_deg_day": KEPT, "moved_deg": MOVED_DEG, "min_sets": MIN_SETS,
+                     "confirm_sets": CONFIRM_SETS,
                      "zone_km": ZONE_KM, "chain_days": CHAIN_DAYS, "new_days": NEW_DAYS},
             "limits": LIMITS, "track_cols": ["epoch", "height_km", "low_km", "high_km", "lon", "drift_deg_day"],
             "satellites": out, "attribution": M.ATTRIBUTION}

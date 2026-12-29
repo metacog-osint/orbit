@@ -1,4 +1,4 @@
-# Moves across the whole belt: the test (28 Dec 2026)
+# Moves across the whole belt: the tests (28 Dec 2026)
 
 Orbit lists every payload near the geostationary belt that moved along it or off it in the last 30 days (`orbit/beltmoves.py`,
 `orbit-2.108`). The rule was tested on Orbit's stored element sets of 1 July to 28 December 2026. The rules, the periods and the pass
@@ -24,7 +24,7 @@ Four windows of 30 days, judged at 00:00 UTC on 25 August, 24 September, 24 Octo
 | Moves found another way, listed | 90% or more of 32 | 32 | 30 (94%) | 30 (94%) |
 | Still listed when judged 14 days later | 90% or more | 114 of 119 (96%) | 71 of 72 (99%) | 72 of 73 (99%) |
 
-Rule B2 passes all five and is the rule used. The known cases are Fengyun 2G, Fengyun 4A, TJS-24, IRNSS-1G, GSAT-8, Intelsat 36, Arcturus
+Rule B2 passed all five and was the rule of `orbit-2.108`. The known cases are Fengyun 2G, Fengyun 4A, TJS-24, IRNSS-1G, GSAT-8, Intelsat 36, Arcturus
 and Luch (Olymp) 2. They were seen before the test, so they are a minimum and prove little. Rule B missed Luch (Olymp) 2, which suggested
 rule B2.
 
@@ -32,7 +32,36 @@ rule B2.
 whole orbit rose from inside the protected zone to above it by 50 km or more. The two that rule B2 missed: 44910 had one set at height
 before it stopped, and 44903 stopped 5 hours before a window closed.
 
-## What the test can't see
-- The debris limit was passed by one listing: a fifth would have failed it. The four were debris of Gaofen-13, Intelsat 33E and Luch (Olymp).
+## Several odd element sets in a row (`orbit-2.109`)
+Two or three sets in a row can lie off the orbit, so each rule was tested again for what it does then. The marks were written before each run,
+on the same stored sets.
+
+**A sixth limit.** Each payload was judged at 00:00 UTC on every day from 1 August to 14 December 2026. Each new listing was judged again 14 days
+later, and 90% or more had to be still listed. Rule B2 failed by one listing. Two more rules were then tried, one after the other:
+- **Rule B3**: rule B2, and a step needs the support of the next two sets.
+- **Rule B4**: rule B3, and a satellite is left out when it is holding again within 1 degree of where it held before. The drift in between must
+  have begun 30 days or less before the first step. Without this, two odd sets followed by good ones read as a satellite that drifted and
+  stopped. COSMOS 2526 was listed that way in December 2026.
+
+| Limit | Pass mark | Rule B2 | Rule B3 | Rule B4 |
+|---|---|---|---|---|
+| Eight known cases | all 8 | 8 | 8 | 8 |
+| Rocket bodies and debris listed | 0.3% or less of 1,658 | 4 (0.24%) | 3 (0.18%) | 3 (0.18%) |
+| Payloads from before 1996, not active, listed | 0.3% or less of 1,945 | 0 | 0 | 0 |
+| Moves found another way, listed | 90% or more of 32 | 30 (94%) | 30 (94%) | 30 (94%) |
+| Still listed 14 days later, four windows | 90% or more | 72 of 73 (99%) | 69 of 70 (99%) | 66 of 67 (99%) |
+| New listings on any day, still listed 14 days later | 90% or more | 85 of 95 (89.5%) | 85 of 93 (91.4%) | 75 of 83 (90.4%) |
+
+Rule B4 passes all six and is the rule used. It passes the sixth limit by one listing, on days already used to try two other rules, so that
+pass is weak evidence. No control here measures the part about coming back, because rocket bodies and debris never stop drifting.
+
+**The finer rule** (`orbit/maneuver.py`) lists changes on the GEO page's belt board and for the watched satellites. It listed 7,650 changes on
+1,801 objects before plane changes are grouped. In 1,703 of them a later set was back on the old orbit within 5 days, and 1,684 of those could be
+judged by the next 3 sets. The orbit had gone back in 1,004 (60%), and the change held in 680 (40%). Leaving these changes out would have
+needed 80% to have gone back, so the rule stays as it is and the pages say that such a change can be withdrawn. Luch (Olymp) 2 shows why: on
+20 to 22 December 2026 four sets gave a new tilt, one set on 23 December gave the old one, and the next six gave the new one again.
+
+## What the tests can't see
+- Under rule B4 the debris limit is passed by two listings: a fifth would fail it. The three are debris of Intelsat 33E and Luch (Olymp).
 - No operator's record of its own manoeuvres was used. The other way of finding moves reads the same element sets.
 - Changes under about 0.3 m/s along the track, and changes of tilt or shape alone, are outside the rule.
