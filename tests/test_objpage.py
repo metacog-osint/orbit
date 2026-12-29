@@ -4,6 +4,7 @@ Offline: archives are built here in the shape catalog build step 6 publishes (`c
 `search.json`, `rules.json`), with records cut from the real 18 Nov 2026 shards (ISS 25544, Prowler A04907)."""
 import io
 import json
+import re
 import sys
 import tarfile
 import tempfile
@@ -144,6 +145,30 @@ class LeadKeys(unittest.TestCase):
         self.assertEqual(lead._obj("deb", "001234"), {"s": "deb", "o": "1234"})
         self.assertEqual(lead._obj("PROWLER", None, "A04907"), {"s": "PROWLER", "o": "A04907"})
         self.assertEqual(lead._obj("Unknown"), "Unknown")
+
+
+class HowCheckedTest(unittest.TestCase):
+    """Each section of an object's page says how far its records are checked."""
+
+    def setUp(self):
+        self.js = (ROOT / "site_src" / "object.js").read_text(encoding="utf-8")
+
+    def test_every_label_used_is_defined_and_every_defined_label_is_used(self):
+        block = self.js.split("var CHECKED = {", 1)[1].split("\n  };", 1)[0]
+        defined = set(re.findall(r"^    (\w+): \[", block, re.M))
+        used = set(re.findall(r'"(\w+)"\);', self.js)) & (defined | {"tip", "gcat", "change", "mover", "swf", "un", "itu", "calc", "blackout"})
+        self.assertEqual(defined, used)
+
+    def test_a_closed_window_is_not_called_expected(self):
+        self.assertIn('tip && !tip.passed ? "When it is expected to come back down (" : "When it was predicted to come back down ("', self.js)
+
+    def test_every_holdings_section_has_a_label(self):
+        body = self.js.split("function holdings", 1)[1].split("function names()", 1)[0]
+        body += self.js.split("function planeCard()", 1)[1]
+        calls = re.findall(r"\bsub\(box, .*?\);(?=\r?\n| \})", body, re.S)
+        self.assertGreaterEqual(len(calls), 13)
+        for c in calls:
+            self.assertRegex(c, r', "(tip|gcat|change|mover|swf|un|itu|calc|blackout)"\);$', c[:80])
 
 
 if __name__ == "__main__":
