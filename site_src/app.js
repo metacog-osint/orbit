@@ -373,6 +373,10 @@
     fold(rows);
   }
 
+  function reversesText(r) {  // orbit/maneuver.py, reversals(): this change nearly cancels the listed one before it
+    var o = { time: false, zoneName: false }, a = fmt(r.from, o), b = fmt(r.to, o);
+    return "This nearly reverses the change listed for " + a + (a === b ? "" : " to " + b) + ".";
+  }
   function maneuverCard() {
     var box = document.getElementById("maneuver-body");
     if (!box) return;
@@ -437,6 +441,7 @@
       ch.appendChild(el("div", "pl", "semi-major axis " + (e.da_km > 0 ? "+" : "") + (Math.abs(e.da_km) >= 100 ? Math.round(e.da_km).toLocaleString() : e.da_km.toFixed(1)) +
         " km" + (e.dv_sma_ms != null ? " (" + (e.dv_sma_ms >= 10 ? Math.round(e.dv_sma_ms) : e.dv_sma_ms.toFixed(2)) +
         " m/s from that change alone)" : "") + ", inclination " + (e.di_deg > 0 ? "+" : "") + e.di_deg + "\u00b0"));
+      if (e.reverses) ch.appendChild(el("div", "pl reverse-note", reversesText(e.reverses)));
       cell(tr, ch);
       var pos = el("div");
       if (e.geo) {
