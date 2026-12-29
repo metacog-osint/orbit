@@ -106,6 +106,9 @@ CONFIRM_REGIMES = ("GEO",)  # a change is listed once the next set confirms it (
 EPISODE_REGIMES = ("GEO",)  # cross-track changes close together are one episode at its net size (orbit-2.60)
 EPISODE_DAYS = 2.0          # listed cross-track changes less than this apart (end of one to start of the next)
 EPISODE_SETS = 3            # sets either side whose median orbit gives the episode's net change
+REVERSAL_REGIMES = ("GEO",)  # a listed cross-track change that nearly cancels the one before it says so (orbit-2.115)
+REVERSAL_LEFT = 0.25        # the two turns of the orbit plane together leave this share of the smaller one, or less
+REVERSAL_DAYS = 15          # from the end of the older change to the start of the newer one
 J2000 = datetime(2000, 1, 1, 12, tzinfo=timezone.utc)
 COMPONENTS = ("in-track", "cross-track", "eccentricity")
 
@@ -300,6 +303,8 @@ def detect(obj: dict, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
         out["one_set_epochs"] = off
     if out["regime"] in EPISODE_REGIMES and out["events"]:
         episodes(out, sets, cutoff)
+    if out["regime"] in REVERSAL_REGIMES:
+        reversals(out["events"], sets, cutoff)
     out["events"] = [e for e in out["events"] if e["to"] >= cutoff]   # whole changes that end inside the window
     return out
 
@@ -322,17 +327,30 @@ def _settled(sets: list, t: list) -> dict:
             "i": median(s[3] for s in sets), "t": mid}
 
 
-def _net(sets: list, t: list, before: list[int], after: list[int], rate: list) -> tuple[float, float]:
-    """Net plane change (m/s) and inclination change (deg) from the sets at indices `before` to those at `after`,
-    the steady drift of the orbit normal removed. The caller picks windows of EPISODE_SETS sets that cross no
-    other listed change and no tracking gap (_window)."""
+def _normal_rate(sets: list, t: list) -> list[float]:
+    """The steady drift of the orbit normal a day: the median rate across the object's pairs of sets."""
+    rated = [(p, q, (tq - tp).total_seconds() / 86400.0) for p, q, tp, tq in zip(sets, sets[1:], t, t[1:])]
+    rated = [(_nvec(p), _nvec(q), dt) for p, q, dt in rated if dt >= MIN_RATE_DT]
+    return [median((q[c] - p[c]) / dt for p, q, dt in rated) for c in range(3)]
+
+
+def _turn(sets: list, t: list, before: list[int], after: list[int], rate: list) -> tuple[list[float], float, float]:
+    """The change of the orbit normal from the sets at indices `before` to those at `after`, its steady drift removed
+    (a vector), with the orbital speed (m/s) and the inclination change (deg)."""
     b = _settled([sets[k] for k in before], [t[k] for k in before])
     a = _settled([sets[k] for k in after], [t[k] for k in after])
     dt = (a["t"] - b["t"]).total_seconds() / 86400.0
     sma = (a["a"] + b["a"]) / 2
     v = math.sqrt(MU / sma) * 1000.0
-    dn = math.sqrt(sum((a["n"][c] - b["n"][c] - rate[c] * dt) ** 2 for c in range(3)))
-    return v * dn, a["i"] - b["i"]
+    return [a["n"][c] - b["n"][c] - rate[c] * dt for c in range(3)], v, a["i"] - b["i"]
+
+
+def _net(sets: list, t: list, before: list[int], after: list[int], rate: list) -> tuple[float, float]:
+    """Net plane change (m/s) and inclination change (deg) from the sets at indices `before` to those at `after`,
+    the steady drift of the orbit normal removed. The caller picks windows of EPISODE_SETS sets that cross no
+    other listed change and no tracking gap (_window)."""
+    dn, v, di = _turn(sets, t, before, after, rate)
+    return v * math.hypot(*dn), di
 
 
 def _window(t: list, start: int, step: int, bound: int) -> tuple[list[int], bool]:
@@ -363,9 +381,7 @@ def episodes(out: dict, sets: list, cutoff: str = "") -> None:
     out["episode_below_report"] and out["awaiting_settle"], of the episodes that end at `cutoff` or later."""
     t = [_dt(s[0]) for s in sets]
     idx = {s[0]: k for k, s in enumerate(sets)}
-    rated = [(p, q, (tq - tp).total_seconds() / 86400.0) for p, q, tp, tq in zip(sets, sets[1:], t, t[1:])]
-    rated = [(p, q, dt) for p, q, dt in rated if dt >= MIN_RATE_DT]
-    rate = [median((_nvec(q)[c] - _nvec(p)[c]) / dt for p, q, dt in rated) for c in range(3)]
+    rate = _normal_rate(sets, t)
     grouped = lambda e: e["dominant"] == "cross-track" and not e.get("gap")
     ct = sorted((e for e in out["events"] if grouped(e)), key=lambda e: e["from"])
     groups: list[list[dict]] = []
@@ -425,6 +441,37 @@ def episodes(out: dict, sets: list, cutoff: str = "") -> None:
             ev["confirmed_by"] = last["confirmed_by"]
         keep.append(ev)
     out["events"] = sorted(keep, key=lambda e: e["from"])
+
+
+def reversals(events: list[dict], sets: list, cutoff: str = "") -> None:
+    """Step 10 (orbit-2.115): a listed cross-track change that nearly cancels the listed cross-track change before it
+    gets `reverses`: that change's `from` and `to`, and the plane change the two leave together (`left_ms`). Each is
+    the turn of the orbit normal from up to EPISODE_SETS sets before it to as many after it (_window). They nearly
+    cancel when the two turns added together leave REVERSAL_LEFT of the smaller one or less, and the newer starts
+    within REVERSAL_DAYS of the older one's end. The sum is of the two changes alone: what the orbit did between
+    them is not in it. It changes no listing and says nothing of a cause. Both must end at `cutoff` or later, so the
+    change that is named is always on the list too."""
+    plane = sorted((e for e in events if e["dominant"] == "cross-track" and e["to"] >= cutoff), key=lambda e: e["from"])
+    if len(plane) < 2:
+        return
+    t = [_dt(s[0]) for s in sets]
+    idx = {s[0]: k for k, s in enumerate(sets)}
+    rate = _normal_rate(sets, t)
+    spans = [(idx[e["from"]], idx[e["to"]], id(e)) for e in events]
+
+    def turn(e):
+        k0, k1 = idx[e["from"]], idx[e["to"]]
+        lo = max((b for a, b, i in spans if i != id(e) and b <= k0), default=0)
+        hi = min((a for a, b, i in spans if i != id(e) and a >= k1), default=len(sets) - 1)
+        return _turn(sets, t, _window(t, k0, -1, lo)[0], _window(t, k1, +1, hi)[0], rate)
+
+    for old, new in zip(plane, plane[1:]):
+        if not timedelta(0) <= _dt(new["from"]) - _dt(old["to"]) <= timedelta(days=REVERSAL_DAYS):
+            continue
+        (a, _, _), (b, v, _) = turn(old), turn(new)
+        left = math.hypot(*(x + y for x, y in zip(a, b)))
+        if left <= REVERSAL_LEFT * min(math.hypot(*a), math.hypot(*b)):
+            new["reverses"] = {"from": old["from"], "to": old["to"], "left_ms": round(v * left, 3)}
 
 
 def _confirmed(g: list[dict], sets: list, idx: dict, rate: dict, base: dict, reg: str):
@@ -564,5 +611,6 @@ def report(store: dict, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
             "thresholds": {"z": Z, "floor_ms": FLOOR_MS, "report_ms": REPORT_MS, "leo_off_track_ms": LEO_OFF_TRACK_MS,
                            "confirm_regimes": list(CONFIRM_REGIMES),
                            "episode_regimes": list(EPISODE_REGIMES), "episode_days": EPISODE_DAYS,
-                           "episode_sets": EPISODE_SETS,
+                           "episode_sets": EPISODE_SETS, "reversal_regimes": list(REVERSAL_REGIMES),
+                           "reversal_left": REVERSAL_LEFT, "reversal_days": REVERSAL_DAYS,
                            "min_pairs": MIN_PAIRS, "merge_days": MERGE_DAYS}}
