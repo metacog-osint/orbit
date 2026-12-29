@@ -32,7 +32,7 @@ const CON_NAME = { starlink: "Starlink", oneweb: "OneWeb", kuiper: "Kuiper", iri
   galileo: "Galileo", beidou: "BeiDou", glonass: "GLONASS", guowang: "Guowang", qianfan: "Qianfan" };
 const DAY_RX = /^\d{4}-\d{2}-\d{2}$/;
 const MARK_NAME = { change: "Orbit change", rpo: "RPO history", breakup: "Breakup", new: "New in 30 days", tip: "TIP in window" };
-const MARK_LINK = { change: "changes.html#maneuvers", rpo: "changes.html#rpo", breakup: "catalog.html#breakups",
+const MARK_LINK = { change: "changes.html#maneuvers", rpo: "rpo-asat.html#rpo", breakup: "catalog.html#breakups",
   new: "catalog.html#catalog", tip: "reentries.html#decay" };
 
 const $ = (id) => document.getElementById(id);
@@ -88,7 +88,17 @@ function readState() {
   };
 }
 
+// How many of the folded filters differ from their defaults, beside the fold's name (orbit-2.65).
+function showChanged(s) {
+  const out = document.getElementById("sm-more-n");
+  if (!out) return;
+  const n = [s.own.size !== OWNERS.length, s.cls.size !== CLASSES.length, !(s.obj.size === 1 && s.obj.has("p")), !!s.cc,
+    !!(s.from || s.to), s.nostar, s.recent, s.marked, s.lines !== "sel", !s.track, !s.labels].filter(Boolean).length;
+  out.textContent = n ? `(${n} changed)` : "";
+}
+
 function writeState(s) {
+  showChanged(s);
   const q = new URLSearchParams(location.search);
   const put = (k, v) => { if (v == null) q.delete(k); else q.set(k, v); };
   put("own", s.own.size === OWNERS.length ? null : [...s.own].join(","));
@@ -133,6 +143,7 @@ async function start() {
   }
   const f = Object.fromEntries(doc.fields.map((k, i) => [k, i]));
   const state = readState();
+  showChanged(state);
   // Rocket bodies and debris: a second file in the same row format, read only when the Object type filter asks.
   const wantRd = state.obj.has("r") || state.obj.has("d");
   let rd = null;
@@ -145,7 +156,7 @@ async function start() {
   const N = rows.length;
   const kindOf = (i) => (i < P ? "p" : rows[i][f.type] === "R" ? "r" : "d");
   const marks = marksFrom(snap || {});
-  const cutoff = new Date(Date.now() - 30 * DAY_MS).toISOString().slice(0, 10);
+  const cutoff = new Date(Date.now() - 29 * DAY_MS).toISOString().slice(0, 10);  // 30 UTC dates, today the last
   const vis = new Uint8Array(N), bad = new Uint8Array(N);
   const byNorad = new Map(rows.map((r, i) => [r[f.norad], i]));
   const markOf = (i) => marks.get(rows[i][f.norad]);
@@ -225,9 +236,13 @@ async function start() {
   flag("sm-track", "track", () => { writeState(state); drawSelected(); });
   flag("sm-labels", "labels", () => { writeState(state); applyVisible(); });
   const conSel = $("sm-con");
+  // orbit-2.70: a navigation constellation links to Noisefloor's map of where aircraft lost GPS
+  const GNSS = new Set(["gps", "glonass", "galileo", "beidou"]), gnss = () => { $("sm-gnss").hidden = !GNSS.has(state.con); };
   conSel.value = state.con;
+  gnss();
   conSel.addEventListener("change", () => {
     state.con = conSel.value;
+    gnss();
     if (state.con === "starlink") { state.nostar = false; $("sm-nostar").checked = false; }
     changed();
   });
@@ -312,12 +327,12 @@ async function start() {
   $("sm-reset").addEventListener("click", () => {
     state.obj = new Set(["p"]);
     document.querySelectorAll('input[data-sm="obj"]').forEach((b) => { b.checked = b.value === "p"; });
-    if (wantRd) { writeState(state); location.reload(); return; }
-    state.own = new Set(OWNERS); state.cls = new Set(CLASSES); state.con = ""; conSel.value = "";
+    state.own = new Set(OWNERS); state.cls = new Set(CLASSES); state.con = ""; conSel.value = ""; gnss();
     state.cc = state.from = state.to = ""; ccIn.value = fromIn.value = toIn.value = "";
     state.nostar = state.recent = state.marked = false;
     document.querySelectorAll('input[data-sm="own"],input[data-sm="cls"]').forEach((b) => { b.checked = true; });
     ["sm-nostar", "sm-recent", "sm-marked"].forEach((id) => { $(id).checked = false; });
+    if (wantRd) { writeState(state); location.reload(); return; }
     rebind();
     changed();
   });

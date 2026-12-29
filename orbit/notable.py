@@ -57,7 +57,8 @@ def kind(drift_before: float, drift_after: float) -> str:
 
 
 def alt_km(drift_deg_day: float) -> float:
-    """Height above (+) or below (-) geostationary altitude that a drift rate implies (east +)."""
+    """Height above (+) or below (-) geostationary altitude that a drift rate implies (east +), when the drift is
+    the mean motion's alone, as in changes stored before orbit-2.98."""
     return round(maneuver._a(maneuver.SIDEREAL_REV_DAY + drift_deg_day / 360.0) - GEO_A, 1)
 
 
@@ -96,13 +97,17 @@ def _height(x: float) -> str:
 
 def describe(ev: dict, sets: list | None = None) -> dict | None:
     """The block added to a listed GEO change: {"kind", "alt_km_before", "alt_km_after", "held"?, "parts"}. `parts`
-    is a predicate with no subject ("left 62.00°E ... and is drifting west ..."), so a line can put the name first."""
+    is a predicate with no subject ("left 62.00°E ... and was drifting west ..."), so a line can put the name first.
+    Past tense throughout (orbit-2.86): it says what the sets either side of the change show, and a change stays
+    listed for 30 days, so "now holds" would be read as today's position."""
     g = ev.get("geo")
     if not g:
         return None
     b, a = g["drift_before"], g["drift_after"]
     k = kind(b, a)
-    out = {"kind": k, "alt_km_before": alt_km(b), "alt_km_after": alt_km(a)}
+    # The heights come from the mean motion; a change stored before orbit-2.98 has none, and its drift gives them.
+    out = {"kind": k, "alt_km_before": g.get("height_before_km", alt_km(b)),
+           "alt_km_after": g.get("height_after_km", alt_km(a))}
     h = held(sets, ev["from"], g["lon_before"]) if sets and abs(b) < DRIFT_KEPT else None
     if h and h["sets"] > 1:
         out["held"] = h
@@ -115,9 +120,9 @@ def describe(ev: dict, sets: list | None = None) -> dict | None:
         if out.get("held"):
             parts += [", where it had held position " + ("in every element set Orbit holds since " if h["first_held"]
                                                          else "since "), {"d": h["since"][:10]}, ","]
-        parts += [(" and is drifting " if gone else " ") + f"{_rate(a)}, {_height(out['alt_km_after'])}; at "] + at
+        parts += [(" and was drifting " if gone else " ") + f"{_rate(a)}, {_height(out['alt_km_after'])}; at "] + at
     elif k == STOPPED:
-        parts = [f"was drifting {_rate(b)} and now holds "] + at + [f" (drift under {DRIFT_KEPT:g}° a day)"]
+        parts = [f"was drifting {_rate(b)} and then held "] + at + [f" (drift under {DRIFT_KEPT:g}° a day)"]
     elif k == RATE:
         if (a > 0) != (b > 0):
             change = f"reversed its drift, from {_rate(b)} to {_rate(a)}"
@@ -127,7 +132,7 @@ def describe(ev: dict, sets: list | None = None) -> dict | None:
         parts = [f"{change}, {_height(out['alt_km_after'])}; at "] + at
     else:
         moved = abs(maneuver._wrap180(g["lon_after"] - g["lon_before"])) >= DRIFT_KEPT
-        parts = ([f"moved from {_lon(g['lon_before'])} to "] if moved else ["holds "]) + at + \
+        parts = ([f"moved from {_lon(g['lon_before'])} to "] if moved else ["held "]) + at + \
                 [f" (station-keeping: drift under {DRIFT_KEPT:g}° a day before and after)"]
     out["parts"] = parts
     return out
@@ -266,13 +271,14 @@ def public(snap: dict, roles: dict[int, dict] | None = None, site: str = "") -> 
     """/data/notable.json: the notable changes in the snapshot, each readable alone."""
     m = snap.get("maneuvers") or {}
     items = []
-    for e in m.get("events") or []:
+    events = m.get("events") or []
+    for e, eid in zip(events, maneuver.event_ids(events)):  # the feed item's id
         if not e.get("notable"):
             continue
         r = (roles or {}).get(e["norad"]) or {}
         name = e.get("gcat_name") or e.get("name")
         items.append({
-            "id": f"orbit:maneuver:{e['norad']}:{e['from'][:10]}", "norad": e["norad"], "object_id": e.get("object_id"),
+            "id": eid, "norad": e["norad"], "object_id": e.get("object_id"),
             "name": name, "names": e.get("names") or [], "country": e.get("cc") or e.get("country"),
             "kind": e["notable"]["kind"], "role": e["notable"]["role"],
             "role_text": e["notable"].get("role_text"), "role_basis": e["notable"].get("basis"),

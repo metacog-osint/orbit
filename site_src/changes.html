@@ -4,7 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orbit changes · Orbit · The Intelligence Company</title>
-<meta name="description" content="Orbit changes in watched satellites from Space-Track.org element sets, and Secure World Foundation's histories of rendezvous and proximity operations and anti-satellite tests.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23142235'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' fill='none' stroke='%23e3a83b' stroke-width='2.5' transform='rotate(-25 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e3a83b'/%3E%3C/svg%3E">
+<meta name="description" content="Satellites that moved along or off the geostationary belt in the last 30 days, and orbit changes in watched satellites, from Space-Track.org element sets.">
+<!-- link preview -->
+<link rel="canonical" href="https://orbit.theintelligence.company/changes">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Intelligence Company">
+<meta property="og:title" content="Orbit changes · Orbit · The Intelligence Company">
+<meta property="og:description" content="Satellites that moved along or off the geostationary belt in the last 30 days, and orbit changes in watched satellites, from Space-Track.org element sets.">
+<meta property="og:url" content="https://orbit.theintelligence.company/changes">
+<meta property="og:image" content="https://orbit.theintelligence.company/og-card.png?v=847139975a">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A globe surrounded by dots for the working satellites, beside the name Orbit.">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /link preview -->
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tic-time.css">
 <link rel="stylesheet" href="tic-nav.css">
@@ -12,6 +26,7 @@
 <link rel="stylesheet" href="tic-fold.css">
 <script src="tic-time.js"></script>
 <script src="tic-fold.js" defer></script>
+<script src="page-nav.js" defer></script>
 <script src="tic-nav.js" defer data-current="orbit" data-health="on"></script>
 </head>
 <body>
@@ -20,32 +35,60 @@
   <div class="wrap top-row">
     <div class="brand"><a href="./"><strong>Orbit</strong></a><a class="tic-layer" href="https://theintelligence.company/#layers">Space layer</a><span class="muted">The Intelligence Company</span></div>
     <nav class="top-nav">
+      <a href="sources.html">Sources</a>
       <span id="time-settings"></span>
     </nav>
   </div>
   <nav class="page-nav wrap" aria-label="Orbit's pages">
     <a href="./">Map</a>
-    <a href="launches.html">Launches</a>
     <a href="reentries.html">Reentries</a>
-    <a href="catalog.html">Catalog</a>
-    <a href="changes.html" aria-current="page">Orbit changes</a>
+    <a href="changes.html" aria-current="true">Orbit changes</a>
     <a href="geo.html">GEO belt</a>
-    <a href="footprints.html">Footprints</a>
-    <a href="imaging.html">Imaging</a>
-    <a href="sources.html">Sources</a>
+    <a href="catalog.html">Catalog</a>
+    <a href="footprints.html">Coverage</a>
+  </nav>
+  <nav class="sub-nav wrap" aria-label="Pages under Orbit changes">
+    <a href="changes.html" aria-current="page">Orbit changes</a>
+    <a href="brief.html">What changed</a>
+    <a href="rpo-asat.html">RPO and ASAT history</a>
   </nav>
 </header>
 
 <main id="main" class="wrap" data-page="changes">
   <noscript><p class="noscript">This page needs JavaScript to draw its tables and maps.</p></noscript>
   <section class="hero hero-sub">
-    <h1>Orbit changes</h1>
-    <p class="lede">Changes in watched satellites' orbits, and the reference histories of rendezvous and proximity operations and anti-satellite tests. <span id="asof"></span></p>
+    <h1>Orbit changes, last 30 days</h1>
+    <p class="lede" id="belt-lede">Reading the list of satellites that moved.</p>
+    <p class="small muted">Space-Track.org (USSPACECOM) element sets; Intelligence Company analysis. <span id="belt-asof"></span> <span id="asof"></span></p>
+  </section>
+
+  <section class="card" id="moves" aria-labelledby="bm-h">
+    <div class="card-head">
+      <h2 id="bm-h">Satellites that moved along or off the geostationary belt</h2>
+    </div>
+    <div id="belt-body"></div>
+  </section>
+
+  <section class="card" id="moves-how" aria-labelledby="bh-h">
+    <div class="card-head">
+      <h2 id="bh-h">How to read this list</h2>
+    </div>
+    <p>The belt is the geostationary orbit, 35,786 km above the equator. The protected zone reaches 200 km above and below it. A
+      satellite raised above the belt falls behind the Earth's turn and drifts west, and one lowered below it drifts east.</p>
+    <p>Orbit reads every payload near the belt. It lists a satellite when its average height changed by about 8 km or more between two
+      element sets, the next two sets support the change, and the change lasted. Drifting satellites that no longer steer are left out, because
+      their height changes slowly. Satellites with a listed role on the <a href="geo.html">GEO page</a> are shown while they drift, even
+      with no change listed. The <a href="geo.html#belt-changes">belt board on the GEO page</a> shows this same list.</p>
+    <ul id="belt-limits"></ul>
+    <p class="small muted">Element sets: Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense Squadron,
+      redistributed under USSPACECOM's blanket approval for basic SSA data. Orbit-change analysis: The Intelligence Company, not reviewed or
+      endorsed by USSPACECOM. Not for operational use. <a href="data/geo/belt-moves.json">Data file</a>.
+      <a href="https://github.com/metacog-osint/orbit/blob/main/docs/validation/belt-moves.md">How the rule was tested</a>.</p>
   </section>
 
   <section class="card" id="maneuvers" aria-labelledby="mn-h">
     <div class="card-head">
-      <h2 id="mn-h">Orbit changes in watched satellites, last 30 days</h2>
+      <h2 id="mn-h">Watched satellites: a finer test</h2>
       <div class="notice small source-note">
         <p><strong>Source: Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense
           Squadron.</strong> Element sets are USSPACECOM's, redistributed under its blanket approval for basic space
@@ -58,50 +101,57 @@
           assessment, collision avoidance or any operational use. Satellite operators should use Space-Track's own
           services.</p>
       </div>
-      <p class="muted small">How Orbit marks a change: each pair of consecutive element sets is measured against
+      <details class="how small">
+        <summary>How to read this</summary>
+      <p class="muted">How Orbit marks a change: each pair of consecutive element sets is measured against
         that object's own usual set-to-set movement, after its steady drift is taken out. The change is given as the
         velocity it implies (along track, plane change, or orbit shape), which is a rough size, not a burn record.
         In geostationary orbit only changes of 0.25 m/s or more are listed.
-        In geostationary orbit a change is listed only when the next element set confirms it, so it appears one set later (a median of about 9 to 13 hours on the records measured; as long as the next public set takes, for sparsely tracked objects). One set fitted off the orbit, which gives a change and its return, is counted and not listed. In low orbit, where plane and shape
+        In geostationary orbit a change is listed only when the next element set confirms it, so it appears one set later (a median of about 9 to 13 hours on the records measured; as long as the next public set takes, for sparsely tracked objects). One set fitted off the orbit, which gives a change and its return, is counted and not listed. Several sets in a row can also disagree with
+        the sets before them, and the sets alone cannot say at first which are right. In Orbit's stored sets of July to December 2026, when a
+        later set went back to the old orbit within five days, the orbit had gone back in 60% of cases and the change held in the other 40%. So
+        a listed change of tilt can be withdrawn later. In low orbit, where plane and shape
         readings are noisiest, a change that is mainly a plane change or orbit shape is listed only at 1 m/s or more;
         each change also shows the velocity its semi-major-axis change alone implies.
         For a station-kept geostationary satellite held near zero inclination, the element sets in the days after a
-        north-south burn often jump back and forth in plane, so one burn can be listed as several plane changes whose
-        sum is two to four times what the burn needed. Changes less than a day apart
-        are shown as one when they point the same way. A change measured across two days or more without an element set is labelled with that gap: it
+        north-south burn often jump back and forth in plane. So in geostationary orbit, plane changes less than two
+        days apart are listed once, as one episode, at the net change from the three element sets before it to the
+        three after it; an episode that comes back to where it started is counted, not listed. Changes less than a day apart
+        are shown as one when they point the same way. A change in low orbit that falls
+        during a geomagnetic storm of NOAA's level G3 or stronger, or in the 24 hours after it, says so: "during a G4
+        storm". That is a fact about when, never the reason given for the change; a manoeuvre can fall inside a storm
+        too. Orbit tested the rule on the storms of 2024. The detector did list storm drag as an orbit change: five
+        of the eight changes it listed for objects that cannot manoeuvre fell inside a G3 or stronger storm. But the
+        strongest storm of that year, the G5 of May 2024, drew the fewest listings, because the loss of height was
+        spread over several element sets, each under the listing floor; how long a storm lasted mattered more than
+        its G level. So no listed change during a storm does not mean the orbit was undisturbed. Where Orbit holds
+        no Kp value for part of a change's span, the row says the span was not checked. The test is on the
+        <a href="sources.html#storm-mark">Sources page</a>. A change measured across two days or more without an element set is labelled with that gap: it
         happened somewhere inside it. Quiet watched objects are counted, not named.</p>
-      <p class="muted small">For a geostationary satellite the row also says what the element sets show: the
+      <p class="muted">For a geostationary satellite the row also says what the element sets show: the
         longitude before and after, and the drift, which is how many degrees of longitude a day it moves along the
         belt (under 0.1&deg; a day it is holding its place). A satellite above geostationary altitude circles slower
         than the Earth turns, so it falls back to the west; one below runs ahead to the east. How long it held the
         earlier longitude is counted only through the sets Orbit holds. A row marked notable is a satellite with a
         listed role on the <a href="geo.html">GEO page</a> whose drift rate changed by a quarter of a degree a day or
         more; it is not a warning. Other names for an object come from the TIC catalog; its own page says which source gives which.</p>
+      </details>
     </div>
-    <div class="tbl-wrap" id="maneuver-body"></div>
+    <p id="low-orbit"></p>
+    <details class="how" id="watched-fold">
+      <summary id="watched-count">Show the changes the finer test lists</summary>
+      <div class="tbl-wrap" id="maneuver-body"></div>
+    </details>
   </section>
 
-  <section class="card" id="rpo" aria-labelledby="rpo-h">
+  <section class="card" id="corrections" aria-labelledby="co-h">
     <div class="card-head">
-      <h2 id="rpo-h"><span class="ref">Reference · </span>Rendezvous and proximity operations in space</h2>
-      <p class="muted small">Every robotic rendezvous and proximity operation in Secure World Foundation's history
-        sheet, in SWF's three tabs and SWF's own words: who, when, which satellite approached which, and what for.
-        Orbit reads SWF's dates into a span and names the rows whose dates it cannot read; satellites are matched
-        to GCAT only where exactly one GCAT payload fits. A record of past and planned operations, not new events
-        and not Orbit's judgment of intent.</p>
+      <h2 id="co-h">Listed changes later withdrawn or re-dated</h2>
+      <p class="muted">These left the list before their 30 days were up. Withdrawn: later element sets, or a change to Orbit's
+        rule, no longer support the listing. Re-dated: still listed, under another start date.
+        <a href="data/corrections.json">Data file</a>.</p>
     </div>
-    <div id="rpo-body"></div>
-  </section>
-
-  <section class="card" id="asat" aria-labelledby="asat-h">
-    <div class="card-head">
-      <h2 id="asat-h"><span class="ref">Reference · </span>Anti-satellite tests in space, 1959 to date</h2>
-      <p class="muted small">Every anti-satellite test in Secure World Foundation's history sheet, as SWF compiled it:
-        who tested, when, with which interceptor, against which target, and the cataloged debris created, since
-        re-entered and still on orbit. A record of past tests, not new events; tests SWF adds are listed at the top
-        after Orbit's next reading.</p>
-    </div>
-    <div id="asat-body"></div>
+    <div class="tbl-wrap" id="corrections-body"></div>
   </section>
 </main>
 
@@ -114,10 +164,12 @@
     CC BY-NC 4.0, reformatted by Orbit, and rendezvous and proximity operations from the same report's
     (<a href="https://docs.google.com/spreadsheets/d/1pHzvC-zGjF34Jrd6TdmM4odTL_MinBBoS_ld9X3jsW4/">sheet</a>),
     CC BY-NC 4.0, dates read by Orbit. Satellite element sets from Space-Track.org, United States Space Command
-    (USSPACECOM), 18th Space Defense Squadron; orbit-change analysis is Orbit's own. Map: <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3-Clause,
+    (USSPACECOM), 18th Space Defense Squadron; orbit-change analysis is Orbit's own. Space weather: read from <a href="https://noisefloor.theintelligence.company/sun">Noisefloor</a> (The Intelligence Company), contract nf-swx/1; planetary K index, A index, F10.7 and GOES particle flux are NOAA Space Weather Prediction Center's. Where NOAA's Kp is not held, Kp is GFZ Helmholtz Centre for Geosciences' (<a href="https://doi.org/10.1029/2020SW002641">Matzka et al., 2021</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Map: <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3-Clause,
     <a href="vendor/maplibre-gl/LICENSE.txt">licence</a>), land from Natural Earth, detail from OpenFreeMap,
-    &copy; OpenMapTiles, &copy; OpenStreetMap contributors. Publicly available information only.</p>
+    &copy; OpenMapTiles, &copy; OpenStreetMap contributors. Publicly available information only. <a href="https://theintelligence.company/tradecraft/">Tradecraft</a>.</p>
 </footer>
+<script src="swx.js"></script>
 <script src="app.js"></script>
+<script src="changes.js"></script>
 </body>
 </html>

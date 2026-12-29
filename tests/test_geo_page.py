@@ -56,6 +56,12 @@ class Files(unittest.TestCase):
             reg = G.region_events(d, "2026-11-18")
             self.assertEqual([e["norad"] for e in reg["events"]], [6])     # 1 Oct is outside the 30 days
             self.assertEqual(reg["from"], "2026-10-20")
+            self.assertNotIn("unread", reg)
+            (p / "2026-11-16.geo-region.json").write_text('{"day": "2026-11-16", "ev', encoding="utf-8")  # cut short
+            reg = G.region_events(d, "2026-11-18")
+            self.assertEqual([e["norad"] for e in reg["events"]], [6])
+            self.assertEqual(reg["unread"], ["2026-11-16.geo-region.json"])   # named, not skipped silently
+            (p / "2026-11-16.geo-region.json").unlink()
             cols = ["norad", "epoch", "n", "e", "i", "raan", "argp", "M", "bstar", "ndot", "nddot", "elset", "rev"]
             rows = [[7, "2026-11-02T00:00:00", 1.0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
                     [7, "2026-11-01T00:00:00", 1.0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
@@ -88,7 +94,7 @@ class Page(unittest.TestCase):
     def test_two_set_list_drawn_apart(self):
         # method orbit-2.38: belt.two_set has its own heading inside the changes section, never merged into its tables
         js = (ROOT / "site_src" / "geo" / "globe.js").read_text(encoding="utf-8")
-        self.assertIn("twoSet(b.two_set || []", js)
+        self.assertIn("twoSet(left(b.two_set)", js)
         self.assertIn("Seen between two sets", js)
         html = (ROOT / "site_src" / "geo.html").read_text(encoding="utf-8")
         self.assertIn("a second rule that needs only two sets", html)
@@ -108,6 +114,55 @@ class Page(unittest.TestCase):
         mode = js[js.index("function colorOf(o)"):js.index("const shown =")]
         self.assertNotIn("PAL", mode)                       # the five line colours never colour points
         self.assertNotIn("ownerColor", js)                  # colour follows the owner, never its rank by count
+
+    def test_tables_open_in_a_window(self):
+        """orbit-2.73: every table the GEO page draws carries tic-fold's window; each mover's account folds under its
+        name, a link into it opens it, and its chart is drawn when it opens; the globe's option blocks start closed."""
+        js = (ROOT / "site_src" / "geo" / "globe.js").read_text(encoding="utf-8")
+        self.assertIn("""return '<div class="tw"><table data-tic-fold><thead><tr>'""", js)
+        self.assertNotIn('"<table>"', js)
+        self.assertIn("""'<details class="mv-fold"><summary>'""", js)
+        self.assertIn('closest("#geo-movers details:not([open])")', js)
+        self.assertIn('addEventListener("toggle", () => { if (d.open) drawMoverCharts(); })', js)
+        html = (ROOT / "site_src" / "geo.html").read_text(encoding="utf-8")
+        self.assertIn('<script src="tic-fold.js" defer></script>', html)
+        self.assertEqual(html.count('<details class="globe-filters">'), 2)
+
+    def test_belt_board_shows_the_list_of_moves(self):
+        """orbit-2.109: the board draws the Orbit changes page's file and links each satellite to its row there; the finer rule
+        stands folded under it without the satellites that list already has. The rows link back to the globe."""
+        js = (ROOT / "site_src" / "geo" / "globe.js").read_text(encoding="utf-8")
+        self.assertIn('fetch("data/geo/belt-moves.json"', js)
+        self.assertIn("""'<a href="changes.html#sat-' + id + '">'""", js)
+        self.assertEqual(js.count("+ moveCell("), 2)                     # the drifting table and the listed satellites on the move
+        for part in ("left(b.changes)", "left(kept)", "left(b.two_set)", "left(b.not_judged)"):
+            self.assertIn(part, js)
+        self.assertIn(".filter((e) => !e.role_only)", js)
+        changes = (ROOT / "site_src" / "changes.js").read_text(encoding="utf-8")
+        self.assertIn('d.id = "sat-" + e.norad', changes)
+        self.assertIn('"geo.html#g=" + encodeURIComponent("s:" + e.norad)', changes)
+        self.assertIn('href="geo.html#belt-changes"', (ROOT / "site_src" / "changes.html").read_text(encoding="utf-8"))
+
+    def test_belt_board_and_set_gaps_fold(self):
+        """orbit-2.75: the Belt board's four parts fold under their own headings with their counts; the first opens on
+        a wide screen and starts closed on a phone, as the no-recent-set table does; the caveat's first sentence stays
+        in sight with the rest folded under it; the sets that came back fold, closed. Old anchors stay on headings."""
+        html = (ROOT / "site_src" / "geo.html").read_text(encoding="utf-8")
+        belt = html[html.index('<section class="card" id="belt"'):html.index('<section class="card" id="movers"')]
+        for part in ("belt-close", "belt-changes", "belt-drift", "belt-names"):
+            self.assertIn(f'<summary><h3 id="{part}">', belt, part)
+            self.assertIn(f'<span class="bb-n" id="{part}-n"></span></h3></summary>', belt, part)
+        self.assertEqual(belt.count('<details class="bb-fold"'), 4)
+        self.assertEqual(belt.count("data-open-wide"), 1)
+        self.assertNotIn("<details class=\"bb-fold\" open", belt)
+        js = (ROOT / "site_src" / "geo" / "globe.js").read_text(encoding="utf-8")
+        self.assertIn('if (matchMedia("(max-width: 34rem)").matches) return;', js)
+        self.assertIn("nameTable(g);" + chr(10) + "    openWide();", js)
+        self.assertIn("""'<details class="bb-fold sg-why"><summary class="small"><strong>No public set is not the same as no movement.</strong></summary>""", js)
+        self.assertIn("""'<details class="bb-fold" data-open-wide><summary><h3>Newest public set '""", js)
+        self.assertIn("""'<details class="bb-fold"><summary><h3>A public set again after '""", js)
+        page_nav = (ROOT / "site_src" / "page-nav.js").read_text(encoding="utf-8")
+        self.assertIn('t.closest("details:not([open])")', page_nav)   # a link into a fold opens it
 
     def test_vendored_three_and_no_inline_styles(self):
         three = ROOT / "site_src" / "vendor" / "three"

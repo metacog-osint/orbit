@@ -105,7 +105,7 @@ class WhatHappened(unittest.TestCase):
     def test_longitude_drift_and_height(self):
         g = self.e["geo"]
         self.assertEqual((g["lon_before"], g["lon_after"]), (62.0, 58.19))
-        self.assertEqual(g["drift_after"], -2.467)
+        self.assertEqual(g["drift_after"], -2.46)
         self.assertAlmostEqual(g["alt_km_after"], 193.2, delta=0.5)   # from the mean motion, 0.99588508 rev a day
         self.assertAlmostEqual(g["alt_km_before"], 0.6, delta=0.5)
         self.assertGreater(notable.alt_km(-1.0), 0)             # westward drift is a higher orbit
@@ -124,7 +124,7 @@ class WhatHappened(unittest.TestCase):
         self.assertEqual(
             GCAT_NAME + " " + notable.text(self.e["what"]),
             "Luch-5Kh No. 3 left 62.00°E, where it had held position in every element set Orbit holds since "
-            "2026-07-01, and is drifting west at 2.47° a day, about 193 km above geostationary altitude; at 58.19°E "
+            "2026-07-01, and was drifting west at 2.46° a day, about 193 km above geostationary altitude; at 58.19°E "
             "by the element set of 2026-11-22 15:37 UTC")
         for p in self.e["what"]:
             self.assertTrue(isinstance(p, str) or set(p) <= {"t", "d"}, p)
@@ -142,7 +142,7 @@ class WhatHappened(unittest.TestCase):
         self.assertTrue(edge.startswith("began to drift from 125.47°E east at 0.12° a day, about 9 km below"), edge)
         stop = notable.describe(ev(-2.47, -0.02))
         self.assertEqual(stop["kind"], "stopped drifting")
-        self.assertIn("was drifting west at 2.47° a day and now holds 9.02°E", notable.text(stop["parts"]))
+        self.assertIn("was drifting west at 2.47° a day and then held 9.02°E", notable.text(stop["parts"]))
         slow = notable.describe(ev(-2.47, -1.2))
         self.assertEqual(slow["kind"], "drift rate changed")
         self.assertIn("slowed its drift west from 2.47° to 1.20° a day", notable.text(slow["parts"]))
@@ -151,7 +151,7 @@ class WhatHappened(unittest.TestCase):
                       notable.text(notable.describe(ev(-0.5, 0.4))["parts"]))
         kept = notable.describe(ev(0.01, -0.02, 62.0, 62.01))
         self.assertEqual(kept["kind"], "station-keeping")
-        self.assertTrue(notable.text(kept["parts"]).startswith("holds 62.01°E"))
+        self.assertTrue(notable.text(kept["parts"]).startswith("held 62.01°E"))
         self.assertIsNone(notable.describe({"from": "x", "to": "y"}))   # not geostationary: nothing added
 
     def test_a_carried_change_keeps_its_description_when_the_store_is_not_there(self):
@@ -194,7 +194,7 @@ class Notable(unittest.TestCase):
         s = text(doc["lines"][0])
         self.assertTrue(s.startswith("Notable: Luch-5Kh No. 3, also LUCH (OLYMP) 2 and LUCH-5X (OLYMP-K 2) ([RU]; "
                                      "listed role on Orbit's GEO page: inspection) left 62.00°E"), s)
-        self.assertIn("drifting west at 2.47° a day", s)
+        self.assertIn("drifting west at 2.46° a day", s)
         self.assertIn("measured across a 37-day gap between element sets", s)
         self.assertNotIn("orbit_change", [x["kind"] for x in doc["lines"]])   # said once, not twice
         self.assertFalse(doc["nothing_new"])
@@ -221,7 +221,7 @@ class Notable(unittest.TestCase):
         self.assertEqual(item["tier"], "routine")               # a higher tier is a separate decision
         self.assertTrue(item["title"].startswith(
             "Notable orbit change: Luch-5Kh No. 3, also LUCH (OLYMP) 2 and LUCH-5X (OLYMP-K 2) (GEO, RU): started "
-            "drifting west at 2.47 deg/day from 62.00 E; "), item["title"])
+            "drifting west at 2.46 deg/day from 62.00 E; "), item["title"])
         for name in ("Luch-5Kh No. 3", "LUCH (OLYMP) 2", "LUCH-5X (OLYMP-K 2)", "Olymp"):
             self.assertIn(name.lower(), item["title"].lower())  # any of the three names finds it (COP ignores case)
         self.assertTrue(item["summary"].startswith("Luch-5Kh No. 3 left 62.00°E"))
@@ -229,7 +229,7 @@ class Notable(unittest.TestCase):
         self.assertIn("Notable is not a tier, a warning or a judgment of why", item["summary"])
         self.assertIn("not a confirmed manoeuvre", item["summary"])       # the approved wording stays
         self.assertEqual(item["measures"]["lon_before_deg"], 62.0)
-        self.assertEqual(item["measures"]["drift_after_deg_day"], -2.467)
+        self.assertEqual(item["measures"]["drift_after_deg_day"], -2.46)
 
     def test_a_change_without_the_new_fields_reads_as_before(self):
         plain = {k: v for k, v in self.e.items() if k not in ("names", "what", "notable")}

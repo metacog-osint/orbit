@@ -1,0 +1,48 @@
+{
+ "contract": "nf-swx/1",
+ "generated": "2026-12-11T01:53:23Z",
+ "days": [
+  {
+   "day": "2026-12-05",
+   "complete": true,
+   "g_max": 0,
+   "kp_max": 3.33
+  },
+  {
+   "day": "2026-12-06",
+   "complete": true,
+   "g_max": 0,
+   "kp_max": 3.0
+  },
+  {
+   "day": "2026-12-07",
+   "complete": true,
+   "g_max": 0,
+   "kp_max": 3.0
+  },
+  {
+   "day": "2026-12-08",
+   "complete": true,
+   "g_max": 0,
+   "kp_max": 2.0
+  },
+  {
+   "day": "2026-12-09",
+   "complete": true,
+   "g_max": 0,
+   "kp_max": 2.67
+  },
+  {
+   "day": "2026-12-10",
+   "complete": false,
+   "g_max": 0,
+   "kp_max": 2.33
+  },
+  {
+   "day": "2026-12-11",
+   "complete": false,
+   "g_max": 0,
+   "kp_max": 1.67
+  }
+ ]
+}

@@ -41,9 +41,21 @@ the wording below. Change the wording only with the account holder's approval.
 > Satellite element sets from Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense
 > Squadron; orbit-change analysis is Orbit's own.
 
+## 5. Redistributed element sets
+Two sets of element sets are published as files, as basic SSA data under the blanket approval above:
+- the GEO region's, monthly `geo-elements-YYYY-MM.json.gz` on release `geo-YYYY` (from 16 Nov 2026);
+- every rocket body and debris object on orbit (`orbit-2.51`), in `sats-rd.json.gz` on release `catalog`, a dated
+  copy a day on `sats-rd-archive-YYYY-MM`, and `/data/sats-rd.json` on the site.
+
+The rocket-body and debris file and page carry this citation (`debrismap.CITATION`):
+
+> Element sets for rocket bodies and debris: Space-Track.org, United States Space Command
+> (USSPACECOM), 18th Space Defense Squadron, redistributed under USSPACECOM's blanket approval for
+> basic SSA data. Not reviewed or endorsed by USSPACECOM. Not for operational use.
+
 ## Settled
 - The 18th Space Defense Squadron is named (14 Nov 2026); the 19th is not.
 - Space-Track's terms apply to the account holder. This text is published under the account
   holder's account terms.
-- Raw element sets are not republished: the page shows changes and positions derived from them, and the stored
-  sets stay in the private Actions cache.
+- The watch list and its element sets are not republished: the page shows changes and positions derived from them,
+  and those stored sets stay in the private Actions cache. The element sets that are republished are in section 5.

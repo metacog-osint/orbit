@@ -14,6 +14,11 @@ in Orbit's own readings, so Orbit keeps them day by day and gives them baselines
   tip       from orbit-2.17, Space-Track's TIP messages (USSPACECOM's reentry predictions), each once, on the day
             a run first saw it: Space-Track's reply covers only 5 days and GCAT dates a reentry days later, so the
             check of a prediction against the reentry (tip.check) reads them from here;
+  seen      from orbit-2.90, the launches with a payload cataloged, the reentries and the breakups first in GCAT's
+            lists on that day's run, with the run's time: GCAT keeps no date of listing, and lists most a day or more
+            late. The first day it was kept holds everything then listed (`base`), which dates nothing;
+  constellations  from orbit-2.92, satellites per communications constellation and status (orbit/constellations.py), on
+            the days a run read a new GCAT copy; the day's last reading stands;
   lead      from orbit-2.18, the day's last daily lead (orbit/lead.py), so each day's lead can be cited.
 
 Every day also records how many runs it had and each lane's statuses, so a missed day or a failed lane is never
@@ -26,7 +31,9 @@ cache does not start the archive over.
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+
+from orbit import constellations
 
 SCHEMA = "orbit-archive/1"
 PUBLIC_URL = "https://orbit.theintelligence.company/data/archive.json"
@@ -78,10 +85,15 @@ def record(doc: dict | None, snap: dict) -> dict:
         mv["counted_not_listed"] = m.get("counted_not_listed") or {}
         for e in m.get("events") or []:
             key = f"{e.get('norad')}:{(e.get('from') or '')[:10]}"
+            row = mv["listed"].get(key)
+            if row is not None:
+                row["last_listed_at"] = stamp  # the day's last run that listed it (orbit-2.88)
             mv["listed"].setdefault(key, {"norad": e.get("norad"), "name": e.get("gcat_name") or e.get("name"),
                                           "regime": e.get("regime"), "from": e.get("from"), "to": e.get("to"),
                                           "dv_ms": e.get("dv_ms"), "dominant": e.get("dominant"),
-                                          "country": e.get("cc") or e.get("country")})
+                                          "country": e.get("cc") or e.get("country"),
+                                          "listed_at": stamp,    # the day's first run that listed it (orbit-2.86)
+                                          "last_listed_at": stamp})
             if e.get("notable"):  # orbit-2.26 (orbit/notable.py): kept from the run that first marks it
                 mv["listed"][key].setdefault("notable", e["notable"].get("kind"))
 
@@ -110,6 +122,13 @@ def record(doc: dict | None, snap: dict) -> dict:
                             | {"owner_changes": len(cc.get("owner_changes") or []),
                                "late_launches": len(cc.get("late_groups") or []), "read_at": stamp})
 
+    if cat_lane.get("status") == "ok" and not cat_lane.get("from_previous") and (
+            counts := constellations.day_counts(snap.get("constellations"))):
+        d["constellations"] = counts
+
+    if _fresh(snap, "catalog"):
+        _record_seen(doc, d, snap, stamp)
+
     dc = snap.get("decay") or {}
     if _fresh(snap, "decay") and dc.get("all_messages"):
         since = str(date.fromisoformat(day) - timedelta(days=TIP_DEDUP_DAYS))
@@ -121,6 +140,78 @@ def record(doc: dict | None, snap: dict) -> dict:
 
     doc["updated_at"] = stamp
     return doc
+
+
+def _record_seen(doc: dict, d: dict, snap: dict, stamp: str) -> None:
+    now = {"launch": [x["launch_tag"] for x in snap.get("launches") or [] if x.get("payloads_cataloged")],
+           "reentry": [x["jcat"] for x in snap.get("reentries") or [] if x.get("jcat")],
+           "breakup": [x["jcat"] for x in snap.get("breakups") or [] if x.get("jcat")]}
+    known = {s: set() for s in now}
+    base = True
+    for x in doc["days"].values():
+        if "seen" in x:
+            base = False
+            for s in now:
+                known[s].update((x["seen"].get("base") or {}).get(s) or [], x["seen"].get(s) or {})
+    if base:
+        d["seen"] = {"base": now}
+        return
+    for s, keys in now.items():
+        new = [k for k in keys if k not in known[s]]
+        if new:
+            d.setdefault("seen", {}).setdefault(s, {}).update({k: stamp for k in new})
+
+
+def first_seen(doc: dict | None) -> dict[str, dict[str, str]]:
+    """{"launch" | "reentry" | "breakup": {launch tag or JCAT id: time of the run that first saw it}} (orbit-2.90)."""
+    out = {"launch": {}, "reentry": {}, "breakup": {}}
+    for _, d in sorted(((doc or {}).get("days") or {}).items()):
+        for s, got in out.items():
+            for k, at in ((d.get("seen") or {}).get(s) or {}).items():
+                got.setdefault(k, at)
+    return out
+
+
+CORRECTIONS = "orbit-corrections/1"
+CORRECTIONS_RULE = ("A listed orbit change that left the list before its 30 days were up. Withdrawn: on the newer element "
+                    "sets, or under a changed rule, it no longer meets the listing rule. Re-dated: the same change is "
+                    "listed under another start date. A change that aged out of the 30-day list is not a correction.")
+
+
+def corrections(doc: dict | None, snap: dict) -> dict:
+    """The corrections log (orbit-2.88): every listed orbit change in the archive that is not listed now and left
+    before the window did, newest first. Worked out afresh from the archive on each run, so nothing is stored twice.
+    A change is known by its object and start day, as in the archive. A time is given where the archive kept one
+    (from 23 Dec 2026), else the day."""
+    m = snap.get("maneuvers") or {}
+    out = {"schema": CORRECTIONS, "at": snap.get("generated_at"), "read_at": m.get("read_at"), "rule": CORRECTIONS_RULE,
+           "attribution": m.get("attribution"), "listed": 0, "withdrawn": 0, "re_dated": 0, "items": []}
+    window = m.get("window_days")
+    if not m.get("read_at") or not window:
+        return out
+    seen: dict[str, dict] = {}
+    for day in sorted((doc or {}).get("days") or {}):
+        for k, x in ((doc["days"][day].get("maneuver") or {}).get("listed") or {}).items():
+            row = seen.setdefault(k, {"first": x.get("listed_at") or day})
+            row.update(x, last=x.get("last_listed_at") or day)
+    now = {f"{e.get('norad')}:{(e.get('from') or '')[:10]}": e for e in m.get("events") or []}
+    out["listed"] = len(set(seen) | set(now))
+    for k, x in seen.items():
+        if k in now or not x.get("to"):
+            continue
+        leaves = datetime.fromisoformat(x["to"].replace("Z", "+00:00")) + timedelta(days=window)
+        if x["last"][:10] >= (leaves - timedelta(days=1)).date().isoformat():
+            continue                                       # still listed on its last day or the one before: it aged out
+        same = [(j, y) for j, y in [*now.items(), *((j, y) for j, y in seen.items() if y["last"] > x["last"])]
+                if j != k and j.split(":")[0] == k.split(":")[0] and y.get("dominant") == x.get("dominant")
+                and (y.get("from") or "") < x["to"] and (x.get("from") or "") < (y.get("to") or "")]
+        out["re_dated" if same else "withdrawn"] += 1
+        out["items"].append({"id": f"orbit:maneuver:{k}", **{f: x.get(f) for f in (
+            "norad", "name", "country", "regime", "from", "to", "dv_ms", "dominant")},
+            "first_listed": x["first"], "last_listed": x["last"], "outcome": "re-dated" if same else "withdrawn",
+            **({"listed_as": f"orbit:maneuver:{same[0][0]}"} if same else {})})
+    out["items"].sort(key=lambda r: (r["last_listed"], r["id"]), reverse=True)
+    return out
 
 
 def keep_lead(doc: dict, lead: dict) -> dict:

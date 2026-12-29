@@ -4,7 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sources · Orbit · The Intelligence Company</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23142235'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' fill='none' stroke='%23e3a83b' stroke-width='2.5' transform='rotate(-25 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e3a83b'/%3E%3C/svg%3E">
 <meta name="description" content="Every source Orbit reads, when each lane last read it, its grade and terms, and Orbit's data files.">
+<!-- link preview -->
+<link rel="canonical" href="https://orbit.theintelligence.company/sources">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Intelligence Company">
+<meta property="og:title" content="Sources · Orbit · The Intelligence Company">
+<meta property="og:description" content="Every source Orbit reads, when each lane last read it, its grade and terms, and Orbit&#x27;s data files.">
+<meta property="og:url" content="https://orbit.theintelligence.company/sources">
+<meta property="og:image" content="https://orbit.theintelligence.company/og-card.png?v=847139975a">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A globe surrounded by dots for the working satellites, beside the name Orbit.">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /link preview -->
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tic-time.css">
 <link rel="stylesheet" href="tic-nav.css">
@@ -12,6 +26,7 @@
 <link rel="stylesheet" href="tic-fold.css">
 <script src="tic-time.js"></script>
 <script src="tic-fold.js" defer></script>
+<script src="page-nav.js" defer></script>
 <script src="tic-nav.js" defer data-current="orbit" data-health="on"></script>
 </head>
 <body>
@@ -20,19 +35,17 @@
   <div class="wrap top-row">
     <div class="brand"><a href="./"><strong>Orbit</strong></a><a class="tic-layer" href="https://theintelligence.company/#layers">Space layer</a><span class="muted">The Intelligence Company</span></div>
     <nav class="top-nav">
+      <a href="sources.html" aria-current="page">Sources</a>
       <span id="time-settings"></span>
     </nav>
   </div>
   <nav class="page-nav wrap" aria-label="Orbit's pages">
     <a href="./">Map</a>
-    <a href="launches.html">Launches</a>
     <a href="reentries.html">Reentries</a>
-    <a href="catalog.html">Catalog</a>
     <a href="changes.html">Orbit changes</a>
     <a href="geo.html">GEO belt</a>
-    <a href="footprints.html">Footprints</a>
-    <a href="imaging.html">Imaging</a>
-    <a href="sources.html" aria-current="page">Sources</a>
+    <a href="catalog.html">Catalog</a>
+    <a href="footprints.html">Coverage</a>
   </nav>
 </header>
 
@@ -48,14 +61,58 @@
     <div id="lanes"></div>
   </section>
 
+  <section class="card" id="how" aria-labelledby="how-h">
+    <div class="card-head"><h2 id="how-h">How the numbers are worked out</h2>
+      <p class="muted small" id="how-read"></p></div>
+    <div id="how-list"><p class="small muted">Loading…</p></div>
+  </section>
+  <section class="card" id="storm-mark" aria-labelledby="stm-h">
+    <div class="card-head"><h2 id="stm-h">Space weather beside the records, and the storm mark</h2>
+      <p class="muted small">Orbit reads the space environment from Noisefloor, the suite's spectrum program, which
+        collects it from NOAA and publishes it. Orbit asks NOAA nothing. A reading is a fact measured at the same
+        time as an orbit record; it is never given as the cause of a change.</p></div>
+    <div class="small">
+      <p><strong>The rule.</strong> NOAA's geomagnetic storm scale runs from G1 (planetary K index, Kp, of 5) to G5
+        (Kp 9). A storm window is a run of 3-hour intervals at G1 or above; runs less than 9 hours apart are one
+        window, at the highest level reached. A listed orbit change in low orbit whose span meets a window that
+        reached G3 or above, or the 24 hours after it, is marked "during a G3 storm" (or G4, G5). Changes in other
+        orbits are never marked: drag does not reach them. NOAA's forecast never makes a window.</p>
+      <p><strong>What the test on the storms of 2024 found.</strong> Ten objects in low orbit, 7,704 element sets,
+        April to November 2024, 36 storm windows.</p>
+      <ul>
+        <li>The detector does list storm drag as an orbit change. Six objects that cannot manoeuvre drew eight listed
+          changes; five fall inside a G3 or stronger storm, all in October 2024.</li>
+        <li>The strongest storm drew the fewest listings. In the G5 storm of 10 to 12 May 2024 every one of the ten
+          objects lost height 1.9 to 3.3 times faster than in the week before, yet only one was listed: the loss was
+          spread over several element sets, each under the listing floor of 0.05 m/s. So no listed change during a
+          storm is not evidence of an undisturbed orbit.</li>
+        <li>A storm's length mattered more than its G level. Long storms moved every object (the G5 of May, 39 hours
+          at storm level: 1.9 to 3.3 times; a G4 in August, 36 hours: 1.5 to 2.1 times); a 15-hour G4 in September
+          did not (median 0.6 times). By level alone the median drop against the week before was 1.05 for G1, 1.21
+          for G2, 1.22 for G3, 1.30 for G4 and 2.45 for G5.</li>
+        <li>The mark is a coincidence in time and nothing more. Of 44 listed changes on four flown objects, four
+          carry the mark, and one of those is a station reboost the day after a G4 storm.</li>
+      </ul>
+      <p><strong>Limits.</strong> Ten objects, one solar-maximum year, one catalogue's element sets; orbits above
+        800 km and light objects with a large area, which drag moves most, were not tested. The mark does not say a
+        change was drag, and its absence does not say a change was a manoeuvre. The full test, with its tables:
+        <a href="https://github.com/metacog-osint/orbit/blob/main/docs/validation/storm-mark.md">docs/validation/storm-mark.md</a>.</p>
+    </div>
+  </section>
   <section class="card" id="data-files" aria-labelledby="df-h">
     <div class="card-head"><h2 id="df-h">Orbit's data files</h2>
       <p class="muted small">Everything on these pages comes from these files, rebuilt on every run.</p></div>
     <ul class="plain small">
+      <li><a href="data/index.json">Index</a>: every file and release Orbit publishes, with its address, fields, units, licence, credit,
+        how often it is written and what it can't see.</li>
       <li><a href="data/feed.geojson">Feed</a>: what Orbit gives the suite (tic-feed contract v2).</li>
+      <li>What changed in the last <a href="data/brief/1d.json">1</a>, <a href="data/brief/7d.json">7</a> and
+        <a href="data/brief/30d.json">30 days</a>: a sentence, numbers and a source per row (<a href="brief.html">page</a>).</li>
       <li><a href="data/snapshot.json">Snapshot</a>: every lane's last reading.</li>
       <li><a href="data/archive.json">Archive</a>: daily counts and leads.</li>
       <li><a href="data/sources.json">Sources</a>: every source with its grade and terms.</li>
+      <li><a href="data/swx.json">Space weather</a>: Orbit's copy of Noisefloor's reading, with 35 days of Kp and the storm windows in them.</li>
+      <li><a href="data/examples.json">Worked examples</a>: the objects and steps in "How the numbers are worked out".</li>
     </ul>
   </section>
 </main>
@@ -69,9 +126,9 @@
     CC BY-NC 4.0, reformatted by Orbit, and rendezvous and proximity operations from the same report's
     (<a href="https://docs.google.com/spreadsheets/d/1pHzvC-zGjF34Jrd6TdmM4odTL_MinBBoS_ld9X3jsW4/">sheet</a>),
     CC BY-NC 4.0, dates read by Orbit. Satellite element sets from Space-Track.org, United States Space Command
-    (USSPACECOM), 18th Space Defense Squadron; orbit-change analysis is Orbit's own. Map: <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3-Clause,
+    (USSPACECOM), 18th Space Defense Squadron; orbit-change analysis is Orbit's own. Space weather: read from <a href="https://noisefloor.theintelligence.company/sun">Noisefloor</a> (The Intelligence Company), contract nf-swx/1; planetary K index, A index, F10.7 and GOES particle flux are NOAA Space Weather Prediction Center's. Where NOAA's Kp is not held, Kp is GFZ Helmholtz Centre for Geosciences' (<a href="https://doi.org/10.1029/2020SW002641">Matzka et al., 2021</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Map: <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3-Clause,
     <a href="vendor/maplibre-gl/LICENSE.txt">licence</a>), land from Natural Earth, detail from OpenFreeMap,
-    &copy; OpenMapTiles, &copy; OpenStreetMap contributors. Publicly available information only.</p>
+    &copy; OpenMapTiles, &copy; OpenStreetMap contributors. Publicly available information only. <a href="https://theintelligence.company/tradecraft/">Tradecraft</a>.</p>
 </footer>
 <script src="app.js"></script>
 </body>

@@ -32,6 +32,20 @@ The method, for each watched object, over its stored Space-Track element sets (G
      to the set after its first marked pair, the change again reaches Z deviations and 0.25 m/s. When it does not,
      that one set lay off the orbit (it gives a change and its return); the set is left out, counted as `one_set`,
      and the rule runs again. A change at the newest set is counted as `awaiting_next_set` until the next set.
+  9. At GEO, listed cross-track changes less than EPISODE_DAYS (2) apart are one north-south episode, listed once at
+     its net size (orbit-2.60): the median orbit of the EPISODE_SETS (3) sets before its first change against the 3
+     sets after its last, as a plane change (the orbit normal), with the object's steady drift (lunar and solar
+     pull on the plane) removed over the time between them. Neither window crosses another listed change or a
+     tracking gap; when one can't hold 3 sets the changes stay as listed. A lone change is an episode of one. In the days after a station-keeping burn the published sets jump
+     back and forth in plane before they settle, and each jump was listed; the net size is what the burn left. An
+     episode whose net size is under the GEO floor is counted (`episode_below_report`), not listed; one with fewer
+     than 3 sets after it waits (`awaiting_settle`). In-track and eccentricity changes are listed as before.
+
+ 10. The window lists whole changes (orbit-2.86). A change is listed while its last set is inside the last
+     WINDOW_DAYS, with every marked pair that belongs to it, also those that ended before the window. Until then the
+     window cut the pairs first, so a change of several pairs lost its oldest ones as it aged: its start date, its
+     size and its id moved, and what was left read as a change nobody had listed before (Luch (Olymp) 2, 22 Dec
+     2026: the change of 15 Oct to 30 Nov, 16.1 m/s, became one of 22 to 30 Nov, 8.0 m/s).
 
 What a mark means: the published orbit moved by more than this object's element sets usually move. Most such
 marks are manoeuvres; a re-fit after a tracking gap, a single element set fitted off the orbit, a mis-tagged set,
@@ -40,13 +54,30 @@ known cases measure (`python tools/orbit.py maneuver-case sj21|iss|luch2`; docs/
 in low orbit all five of NASA's announced ISS reboosts of 2024, and no change outside NASA's list (10 listed,
 each within 12 hours of a reboost); at GEO the Shijian-21 tow of BeiDou-2
 G2 (January 2022). Before step 8, about a quarter of Luch (Olymp) 2's listed changes came in out-and-back pairs, the
-pattern of a single off set (21 pairs in 176 changes; 1 pair in 119 after it). No case covers medium or highly elliptical orbits, or small GEO station-keeping burns.
+pattern of a single off set (21 pairs in 176 changes; 1 pair in 119 after it). No case covers highly elliptical orbits or small GEO station-keeping burns.
+In medium orbit, satellites get listed changes about as often as rocket bodies and debris do (0.24 and 0.21 per object-month,
+Nov-Dec 2026), so one listed change there is weak evidence of a manoeuvre.
 """
 from __future__ import annotations
 
 import math
 from datetime import datetime, timedelta, timezone
 from statistics import median
+
+
+def event_ids(events: list[dict]) -> list[str]:
+    """Each listed change's public id, in the order of `events` (orbit-2.64): `orbit:maneuver:<norad>:<from day>`,
+    the form used before, for an object's first change starting that UTC day; a later change of the same
+    object starting the same day adds `:2`, `:3` in order of `from`. Two changes under a day apart that disagree
+    stay separate (`_agrees`), and before 2.64 they shared one id."""
+    order = sorted(range(len(events)), key=lambda i: (events[i]["norad"], events[i]["from"]))
+    seen: dict[str, int] = {}
+    ids = [""] * len(events)
+    for i in order:
+        base = f"orbit:maneuver:{events[i]['norad']}:{events[i]['from'][:10]}"
+        seen[base] = seen.get(base, 0) + 1
+        ids[i] = base if seen[base] == 1 else f"{base}:{seen[base]}"
+    return ids
 
 PUBLISH = True  # disclaimer approved 14 Nov 2026 (doctrine/spacetrack-disclaimer.md); False holds the lane
 ATTRIBUTION = ("Element sets: Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense Squadron, "
@@ -57,6 +88,7 @@ MU = 398600.4418  # km^3/s^2
 RE = 6378.137     # km
 J2 = 0.001082616  # WGS-72, the gravity model SGP4 element sets are fitted with
 SIDEREAL_REV_DAY = 1.0027379093
+LUNISOLAR_DEG_DAY = 0.00638  # the Sun's and Moon's part of geo_turn() at zero inclination, fitted on Nov 2026 sets (orbit-2.98)
 Z = 8.0
 FLOOR_MS = 0.05
 REPORT_MS = {"GEO": 0.25}  # smallest reported change by regime; FLOOR_MS where a regime is not listed
@@ -68,8 +100,12 @@ MIN_RATE_DT = 0.1   # days: pairs closer than this do not set the steady-drift r
 WINDOW_DAYS = 30    # changes reported from the last 30 days
 KEEP_DAYS = 120     # the analysis reads the sets of the last 120 days (view()); the store keeps every set
 STALE_DAYS = 3      # no new set for this long is named: an untracked object looks exactly like a quiet one
+WINDOW_MARGIN_DAYS = 10  # changes this much older than the window are still worked out, so an episode keeps its start
 GAP_LABEL_H = 48    # a change measured across a gap this long or longer is labelled: it happened somewhere inside it
 CONFIRM_REGIMES = ("GEO",)  # a change is listed once the next set confirms it (orbit-2.47); see confirmed()
+EPISODE_REGIMES = ("GEO",)  # cross-track changes close together are one episode at its net size (orbit-2.60)
+EPISODE_DAYS = 2.0          # listed cross-track changes less than this apart (end of one to start of the next)
+EPISODE_SETS = 3            # sets either side whose median orbit gives the episode's net change
 J2000 = datetime(2000, 1, 1, 12, tzinfo=timezone.utc)
 COMPONENTS = ("in-track", "cross-track", "eccentricity")
 
@@ -147,12 +183,35 @@ def regime(n: float, e: float) -> str:
     return "MEO"
 
 
+def geo_turn(n: float, e: float, i_deg: float) -> float:
+    """Degrees a day (east +) that a near-geosynchronous orbit's mean longitude gains beyond its mean motion, because
+    perigee and node turn slowly: Earth's oblateness, 1.5 n J2 (Re / p)^2 (2 - 2.5 sin^2 i - cos i), less the Sun's
+    and Moon's part, LUNISOLAR_DEG_DAY (1 - 1.5 sin^2 i + 0.75 sin i cos i tan(i / 2)). About +0.007 at zero
+    inclination, +0.006 at 10 degrees and -0.004 at 55 (method.md, "GEO drift counts the turn of perigee and node")."""
+    i = math.radians(i_deg)
+    s, c = math.sin(i), math.cos(i)
+    p = _a(n) * (1.0 - e * e)
+    return (1.5 * n * 360.0 * J2 * (RE / p) ** 2 * (2.0 - 2.5 * s * s - c)
+            - LUNISOLAR_DEG_DAY * (1.0 - 1.5 * s * s + 0.75 * s * c * math.tan(i / 2.0)))
+
+
+def geo_drift(n: float, e: float, i_deg: float) -> float:
+    """Drift along the belt in degrees a day (east +) of a near-geosynchronous orbit: the mean motion against Earth's
+    rotation, plus geo_turn()."""
+    return (n - SIDEREAL_REV_DAY) * 360.0 + geo_turn(n, e, i_deg)
+
+
+def geo_height(n: float) -> float:
+    """Height above (+) or below (-) geostationary altitude (km), from the mean motion alone."""
+    return _a(n) - _a(SIDEREAL_REV_DAY)
+
+
 def geo_position(s: list) -> dict:
     """Sub-satellite longitude (east +) at the set's epoch and drift in degrees a day (east +), near-circular
     geosynchronous orbits only."""
     t = _dt(s[0])
     lon = _wrap180(s[4] + s[5] + s[6] - _gmst_deg(t))
-    return {"lon": round(lon, 2), "drift_deg_day": round((s[1] - SIDEREAL_REV_DAY) * 360.0, 3)}
+    return {"lon": round(lon, 2), "drift_deg_day": round(geo_drift(s[1], s[2], s[3]), 3)}
 
 
 def node_rate_j2(a: float, e: float, i_deg: float) -> float:
@@ -233,11 +292,139 @@ def detect(obj: dict, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
             break
         off.append(sets[drop][0])
         sets = sets[:drop] + sets[drop + 1:]
+    cutoff = _iso(now - timedelta(days=window_days))
     if out["regime"] in CONFIRM_REGIMES:
         out["sets"] = len(sets) + len(off)
+        off = [e for e in off if e >= cutoff]
         out["one_set"] = len(off)          # changes the next set did not confirm: counted, not listed
         out["one_set_epochs"] = off
+    if out["regime"] in EPISODE_REGIMES and out["events"]:
+        episodes(out, sets, cutoff)
+    out["events"] = [e for e in out["events"] if e["to"] >= cutoff]   # whole changes that end inside the window
     return out
+
+
+def _nvec(s: list) -> tuple[float, float, float]:
+    """The orbit normal (sin i sin node, -sin i cos node, cos i), a unit vector: near zero inclination it moves
+    smoothly where the node alone swings through tens of degrees, and at any inclination the angle it turns through
+    is the plane change, so an inclination change on an inclined geosynchronous orbit keeps its full size."""
+    i, o = math.radians(s[3]), math.radians(s[4])
+    return math.sin(i) * math.sin(o), -math.sin(i) * math.cos(o), math.cos(i)
+
+
+def _settled(sets: list, t: list) -> dict:
+    """Median orbit normal and semi-major axis of a few sets, at the median of their epochs."""
+    h = [_nvec(s) for s in sets]
+    ts = sorted(t)
+    k = len(ts) // 2
+    mid = ts[k] if len(ts) % 2 else ts[k - 1] + (ts[k] - ts[k - 1]) / 2
+    return {"n": [median(v[c] for v in h) for c in range(3)], "a": median(_a(s[1]) for s in sets),
+            "i": median(s[3] for s in sets), "t": mid}
+
+
+def _net(sets: list, t: list, before: list[int], after: list[int], rate: list) -> tuple[float, float]:
+    """Net plane change (m/s) and inclination change (deg) from the sets at indices `before` to those at `after`,
+    the steady drift of the orbit normal removed. The caller picks windows of EPISODE_SETS sets that cross no
+    other listed change and no tracking gap (_window)."""
+    b = _settled([sets[k] for k in before], [t[k] for k in before])
+    a = _settled([sets[k] for k in after], [t[k] for k in after])
+    dt = (a["t"] - b["t"]).total_seconds() / 86400.0
+    sma = (a["a"] + b["a"]) / 2
+    v = math.sqrt(MU / sma) * 1000.0
+    dn = math.sqrt(sum((a["n"][c] - b["n"][c] - rate[c] * dt) ** 2 for c in range(3)))
+    return v * dn, a["i"] - b["i"]
+
+
+def _window(t: list, start: int, step: int, bound: int) -> tuple[list[int], bool]:
+    """Up to EPISODE_SETS set indices from `start` going `step` (-1 back, +1 on), none past `bound` (the set that
+    ends the listed change before, or starts the one after) and no pair GAP_LABEL_H or more apart. Also whether the
+    window stopped only at the end of the record (more sets may come), not at a change or a gap."""
+    w, k, end = [start], start, False
+    while len(w) < EPISODE_SETS:
+        j = k + step
+        if j < 0 or j >= len(t):
+            end = True
+            break
+        if (step < 0 and j < bound) or (step > 0 and j > bound):
+            break
+        if abs((t[j] - t[k]).total_seconds()) / 3600.0 >= GAP_LABEL_H:
+            break
+        w.append(j)
+        k = j
+    return sorted(w), end
+
+
+def episodes(out: dict, sets: list, cutoff: str = "") -> None:
+    """Step 9 (orbit-2.60): the listed cross-track changes of a GEO object, grouped into episodes (less than
+    EPISODE_DAYS from the end of one to the start of the next), each listed once at its net size. A change measured
+    across a tracking gap (`gap`, GAP_LABEL_H) is left as listed: sparse sets give no settled orbit either side, and
+    chained gap changes would make one episode of weeks. So is an episode with fewer than EPISODE_SETS sets before
+    it (the start of the record). Changes in place in out["events"]; counts in out["episode_merged"],
+    out["episode_below_report"] and out["awaiting_settle"], of the episodes that end at `cutoff` or later."""
+    t = [_dt(s[0]) for s in sets]
+    idx = {s[0]: k for k, s in enumerate(sets)}
+    rated = [(p, q, (tq - tp).total_seconds() / 86400.0) for p, q, tp, tq in zip(sets, sets[1:], t, t[1:])]
+    rated = [(p, q, dt) for p, q, dt in rated if dt >= MIN_RATE_DT]
+    rate = [median((_nvec(q)[c] - _nvec(p)[c]) / dt for p, q, dt in rated) for c in range(3)]
+    grouped = lambda e: e["dominant"] == "cross-track" and not e.get("gap")
+    ct = sorted((e for e in out["events"] if grouped(e)), key=lambda e: e["from"])
+    groups: list[list[dict]] = []
+    for e in ct:
+        if groups and (_dt(e["from"]) - _dt(groups[-1][-1]["to"])).total_seconds() / 86400.0 < EPISODE_DAYS:
+            groups[-1].append(e)
+        else:
+            groups.append([e])
+    keep = [e for e in out["events"] if not grouped(e)]
+    out["episode_merged"] = 0           # listed cross-track changes folded into an episode with others
+    out["episode_below_report"] = 0     # episodes whose net change is under the floor: counted, not listed
+    out["awaiting_settle"] = 0          # episodes without EPISODE_SETS sets after them yet
+    floor = REPORT_MS.get(out["regime"], FLOOR_MS)
+    listed = [(idx[e["from"]], idx[e["to"]], id(e)) for e in out["events"]]
+    for g in groups:
+        first, last = g[0], g[-1]
+        k0, k1 = idx[first["from"]], idx[last["to"]]
+        own = {id(e) for e in g}
+        # neither window may reach across another listed change (any term) or a tracking gap: a window that did
+        # would take that change's plane change into this episode (27 Nov review, BeiDou-2 G2 after its raise)
+        lo = max((b for a, b, i in listed if i not in own and b <= k0), default=0)
+        hi = min((a for a, b, i in listed if i not in own and a >= k1), default=len(sets) - 1)
+        before, _ = _window(t, k0, -1, lo)
+        after, at_end = _window(t, k1, +1, hi)
+        if len(before) < EPISODE_SETS:
+            keep.extend(g)  # no settled orbit before it (the start of the record, a change or a gap): as listed
+            continue
+        if len(after) < EPISODE_SETS:
+            if at_end:   # more sets may come: it waits for them
+                out["awaiting_settle"] += last["to"] >= cutoff
+                out.setdefault("awaiting", []).append({"from": first["from"], "to": last["to"]})
+            else:        # a change or a gap comes first: as listed
+                keep.extend(g)
+            continue
+        total, di = _net(sets, t, before, after, rate)  # the plane change alone: an in-track burn is listed apart
+        if total < floor:
+            out["episode_below_report"] += last["to"] >= cutoff
+            continue
+        out["episode_merged"] += len(g) - 1 if last["to"] >= cutoff else 0
+        ev = {"from": first["from"], "to": last["to"], "dv_ms": round(total, 3),
+              "dv_sma_ms": round(sum(e["dv_sma_ms"] for e in g), 3),
+              "dominant": "cross-track", "da_km": round(sum(e["da_km"] for e in g), 2),
+              "di_deg": round(di, 4),
+              "z": max(e["z"] for e in g), "pairs": sum(e["pairs"] for e in g),
+              "longest_gap_h": max(e["longest_gap_h"] for e in g),
+              "episode": {"changes": len(g), "listed_ms": round(sum(e["dv_ms"] for e in g), 3),
+                          "sets_each_side": EPISODE_SETS}}
+        gaps = [e["gap"] for e in g if e.get("gap")]
+        if gaps:
+            ev["gap"] = max(gaps, key=lambda x: x["hours"])
+        if first.get("geo") and last.get("geo"):
+            ev["geo"] = {"lon_before": first["geo"]["lon_before"], "lon_after": last["geo"]["lon_after"],
+                         "drift_before": first["geo"]["drift_before"], "drift_after": last["geo"]["drift_after"],
+                         "height_before_km": first["geo"]["height_before_km"],
+                         "height_after_km": last["geo"]["height_after_km"]}
+        if last.get("confirmed_by"):
+            ev["confirmed_by"] = last["confirmed_by"]
+        keep.append(ev)
+    out["events"] = sorted(keep, key=lambda e: e["from"])
 
 
 def _confirmed(g: list[dict], sets: list, idx: dict, rate: dict, base: dict, reg: str):
@@ -290,7 +477,7 @@ def _detect(sets: list, now: datetime, window_days: int) -> tuple[dict, int | No
             if p["to"] >= cutoff:
                 out["implausible"] += 1  # counted, never listed: no burn changes velocity by the orbital speed
             continue
-        if max(z.values()) >= Z and p["total"] >= FLOOR_MS and p["to"] >= cutoff:
+        if max(z.values()) >= Z and p["total"] >= FLOOR_MS:
             marked.append(p)
     groups: list[list[dict]] = []
     for p in marked:
@@ -304,15 +491,19 @@ def _detect(sets: list, now: datetime, window_days: int) -> tuple[dict, int | No
     if confirm:
         out["awaiting_next_set"] = 0
         idx = {s[0]: k for k, s in enumerate(sets)}
+    reach = _iso(now - timedelta(days=window_days + WINDOW_MARGIN_DAYS))
     for g in groups:
+        if g[-1]["to"] < reach:
+            continue
+        inside = g[-1]["to"] >= cutoff  # the counts are the window's; older changes only keep an episode whole
         total = sum(p["total"] for p in g)
         if total < REPORT_MS.get(reg, FLOOR_MS):
-            out["below_report"] += 1  # counted, not listed
+            out["below_report"] += inside  # counted, not listed
             continue
         dv = {c: sum(p["dv"][c] for p in g) for c in COMPONENTS}
         dominant = max(dv, key=dv.get)
         if reg == "LEO" and total < LEO_OFF_TRACK_MS.get(dominant, 0.0):
-            out["leo_off_track"] += 1  # counted, not listed: low-orbit cross-track and eccentricity noise
+            out["leo_off_track"] += inside  # counted, not listed: low-orbit cross-track and eccentricity noise
             continue
         if confirm:
             nxt, ok = _confirmed(g, sets, idx, rate, base, reg)
@@ -335,7 +526,8 @@ def _detect(sets: list, now: datetime, window_days: int) -> tuple[dict, int | No
         if reg == "GEO":
             b, a = geo_position(g[0]["p"]), geo_position(g[-1]["q"])
             ev["geo"] = {"lon_before": b["lon"], "lon_after": a["lon"], "drift_before": b["drift_deg_day"],
-                         "drift_after": a["drift_deg_day"]}
+                         "drift_after": a["drift_deg_day"], "height_before_km": round(geo_height(g[0]["p"][1]), 1),
+                         "height_after_km": round(geo_height(g[-1]["q"][1]), 1)}
         if confirm:
             ev["confirmed_by"] = sets[nxt][0]
         out["events"].append(ev)
@@ -371,4 +563,6 @@ def report(store: dict, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
     return {"objects": objs, "events": events, "window_days": window_days,
             "thresholds": {"z": Z, "floor_ms": FLOOR_MS, "report_ms": REPORT_MS, "leo_off_track_ms": LEO_OFF_TRACK_MS,
                            "confirm_regimes": list(CONFIRM_REGIMES),
+                           "episode_regimes": list(EPISODE_REGIMES), "episode_days": EPISODE_DAYS,
+                           "episode_sets": EPISODE_SETS,
                            "min_pairs": MIN_PAIRS, "merge_days": MERGE_DAYS}}

@@ -23,7 +23,8 @@ _spec.loader.exec_module(TOOL)
 
 FIX = ROOT / "tests" / "fixtures" / "celestrak_active_sample_20261120.csv"
 INDEX = {"read_at": "2026-11-20T00:00:00Z", "objects": {
-    "S00900": ["satcat", "900", "1964-063", "P", "Calsphere 1", "1964 Oct  6", "-", "-", "O", "NRL", "US", "LLEO/P"],
+    "S00900": ["satcat", "00900", "1964-063", "P", "Calsphere 1", "1964 Oct  6", "-", "-", "O", "NRL", "US", "LLEO/P"],
+    "A09999": ["auxcat", "40296", "2014-086", "C", "Spent motor", "2014 Dec 25", "S40296", "-", "AO", "X", "US", "HEO"],
     "S40296": ["satcat", "40296", "2014-086", "P", "Meridian 7", "2014 Dec 25", "-", "-", "O", "MOK", "RU", "HEO"],
 }}
 
@@ -46,7 +47,10 @@ class SatMap(unittest.TestCase):
         self.assertEqual(self.doc["gcat_joined"], 2)
         self.assertEqual((self.rows[900]["group"], self.rows[900]["cc"], self.rows[900]["type"], self.rows[900]["launch"]),
                          ("us", "US", "P", "1964-10-06"))
-        self.assertEqual((self.rows[40296]["group"], self.rows[40296]["cls"]), ("ru", "heo"))
+        # GCAT writes 00900, CelesTrak 900; and an auxcat piece that repeats a satellite's number is not that satellite
+        self.assertEqual((self.rows[40296]["group"], self.rows[40296]["cls"], self.rows[40296]["type"]), ("ru", "heo", "P"))
+        after = {"objects": dict(reversed(INDEX["objects"].items()))}      # whichever row comes last
+        self.assertEqual(satmap.gcat_by_norad(after)["40296"]["type"], "P")
         unjoined = [r for r in self.rows.values() if r["norad"] not in (900, 40296)]
         self.assertTrue(all(r["group"] == "other" and r["cc"] is None for r in unjoined))
 

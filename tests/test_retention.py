@@ -125,6 +125,23 @@ class DatedCopies(unittest.TestCase):
                              ["archive-2026-11-19.json.gz"])
             self.assertEqual(retention.upload_archive(Path(tmp) / "none.json", date(2026, 11, 19), Path(tmp), "o/r", gh), [])
 
+    def test_active_satellites_once_per_reading_named_by_the_day_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            s, up = Path(tmp) / "sats.json", Path(tmp) / "t"
+            doc = {"schema": "orbit-sats/1", "read_at": "2026-12-31T23:59:10Z", "fields": ["norad"], "rows": [[5]]}
+            s.write_text(json.dumps(doc), encoding="utf-8")
+            gh = FakeGh()
+            self.assertEqual(retention.upload_sats(s, up, "o/r", gh), ["sats-2026-12-31.json.gz"])
+            self.assertEqual(json.loads(gzip.decompress((up / "sats-2026-12-31.json.gz").read_bytes())), doc)  # nothing dropped
+            self.assertEqual(retention.upload_sats(s, up, "o/r", gh), [])      # the next day's run still holds this reading
+            s.write_text(json.dumps({**doc, "read_at": "2027-01-01T00:55:40Z"}), encoding="utf-8")
+            self.assertEqual(retention.upload_sats(s, up, "o/r", gh), ["sats-2027-01-01.json.gz"])
+            self.assertEqual(gh.releases, {"sats-archive-2026-12": {"sats-2026-12-31.json.gz"},
+                                           "sats-archive-2027-01": {"sats-2027-01-01.json.gz"}})
+            self.assertEqual(retention.upload_sats(Path(tmp) / "none.json", up, "o/r", gh), [])
+            with self.assertRaises(RuntimeError):
+                retention.upload_sats(s, up, "o/r", FakeGh(fail_upload=True))
+
     def test_catalog_copy_once_a_week_named_by_monday(self):
         with tempfile.TemporaryDirectory() as tmp:
             c = Path(tmp) / "catalog.json.gz"

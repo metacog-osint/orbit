@@ -21,3 +21,12 @@
 #fp-extra table { margin-top: 6px; }
 .fp-key.fp-measured { border-top: 0; top: 0.45em; left: 13px; width: 9px; height: 9px; border-radius: 50%; background: var(--text); }
 .fp-kind[data-kind="measured"] { border-bottom: 3px double var(--text); }
+/* orbit-2.69: on a phone the case row is one line that scrolls sideways, and the tables keep columns wide enough
+   to read, scrolling sideways in their box */
+@media (max-width: 600px) {
+  .fp-cases { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  .fp-cases button { flex: none; white-space: nowrap; }
+  .fp-table { min-width: 48rem; }
+}
+#fp-how { margin: 0 0 10px; }
+#fp-how > ul { margin: 6px 0 0; padding-left: 1.2rem; }

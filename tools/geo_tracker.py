@@ -19,7 +19,12 @@ Arithmetic on the last public element sets, not a forecast. For every object wit
                to PASS_DAYS (45) at the coast rate and under one turn of the belt, at most MAX_PASSES; a date for
                each case. Slots the coast case has already passed by the build time are counted, not listed.
   stale        a newest set older than MAX_AGE_DAYS (3, Orbit's STALE_DAYS) gives no position now, no passes and no
-               brake projection: the entry says how old the set is and nothing more.
+               brake projection. It keeps what the sets measured (orbit-2.63): the departure, the set before the
+               newest, the brake state those sets showed (brake.in_sets, with no projected longitude) and the stops.
+  previous     the set before the newest: its time, longitude, drift and height (orbit-2.63).
+  cadence      (orbit-2.63) how often public sets came for this object over CADENCE_DAYS (90) up to the last held set
+               (the newest set when Orbit holds no stop): how many, the median and the longest gap in hours, so the
+               page can set the newest set's age against the object's own usual gap.
   brake        from the fastest moving set on, a fall in |drift| of BRAKE_MIN against a set RATE_DT_DAYS earlier
                projects a stop (constant braking); a projection is shown only once steady (within 1 deg of the one
                before it) with the station-kept objects within STOP_NEAR_DEG of it. Luch 2's history: steady
@@ -31,7 +36,10 @@ Arithmetic on the last public element sets, not a forecast. For every object wit
                them, and the brake state as of 24 hours ago, so the page can say what changed since yesterday.
   arrived      (ideas#323) listed-role objects that are no longer drifting and whose current stop began within
                ARRIVED_DAYS (7) of the build, after a move from an earlier stop: the stop they left, the start
-               estimates, and the stop they reached. The feed's relocation items read movers and arrivals.
+               estimates, and the stop they reached. From orbit-2.78 newest sets under the line after a move, held
+               for under MIN_STOP_DAYS so far, are an arrival with `confirmed` false, so a move does not drop out
+               while the stop rule waits (Luch 2's one set at 9.97 E on 9 Dec 2026). The feed's relocation items
+               read movers and arrivals.
   track        for the page's chart (ideas#321): the sets from TRACK_LEAD_DAYS before the last held set (or the last
                TRACK_DAYS when Orbit holds no stop) to the newest, at most TRACK_MAX (thinned evenly, newest kept);
                none for a stale entry.
@@ -42,6 +50,7 @@ import os
 import sys
 from bisect import bisect_right
 from datetime import datetime, timedelta, timezone
+from statistics import median
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)                               # the orbit package before tools/orbit.py
@@ -61,6 +70,7 @@ TRACK_LEAD_DAYS = 7
 TRACK_DAYS = 30
 TRACK_MAX = 160
 ARRIVED_DAYS = 7.0
+CADENCE_DAYS = 90
 BRAKING_NOTE = ("Neither case includes braking. On Luch (Olymp) 2's three long moves (2023-2025) braking took "
                 "10.2 to 11.8 days from full speed to the stop, so once an object brakes, dates further "
                 "along come later than shown (docs/validation/luch2-relocations.md).")
@@ -178,6 +188,18 @@ def steady_projection(moving):
     return seen or {"state": "none"}
 
 
+def cadence(rws, until):
+    """The object's public set cadence over CADENCE_DAYS up to `until`: sets, median and longest gap (hours)."""
+    ts = [_t(r["t"]) for r in rws if until - timedelta(days=CADENCE_DAYS) <= _t(r["t"]) <= until]
+    gaps = sorted(_days(a, b) * 24 for a, b in zip(ts, ts[1:]))
+    if not gaps:
+        return None
+    k = len(gaps) // 2
+    med = gaps[k] if len(gaps) % 2 else (gaps[k - 1] + gaps[k]) / 2
+    return {"from": _iso(ts[0]), "to": _iso(ts[-1]), "sets": len(ts), "median_h": round(med, 1),
+            "longest_h": round(gaps[-1], 1)}
+
+
 def left_stop(stop, rws):
     """The stop as the move left it: a held stop whose last MIN_STOP_DAYS hold sets under the line after a set over
     it ends at the set before that first set over the line. GR.stops joins a short pause near the stop's longitude
@@ -214,14 +236,33 @@ def start_estimates(last_stop, moving):
 
 
 def arrival(o, rws, role, now):
-    """The move a no-longer-drifting object finished within ARRIVED_DAYS, or None."""
+    """The move a no-longer-drifting object finished within ARRIVED_DAYS, or None. A stop held for MIN_STOP_DAYS is
+    confirmed; newest sets under the line after a move, held for less than that so far, are an unconfirmed stop
+    (orbit-2.78), so the move does not drop out of the tracker while the stop rule waits for its second day."""
     st = GR.stops(rws)
-    if len(st) < 2:
+    if not st:
         return None
-    here, before = st[-1], left_stop(st[-2], rws)
-    if any(_t(r["t"]) > _t(here["departure"]) for r in rws) or _days(_t(here["arrival"]), now) > ARRIVED_DAYS:
-        return None                                   # moving again, or the stop is older than the window
-    moving = [r for r in rws if _t(before["departure"]) < _t(r["t"]) < _t(here["arrival"])]
+    here = st[-1]
+    if any(_t(r["t"]) > _t(here["departure"]) for r in rws):
+        tail = []                                     # the newest sets under the line, after the last stop
+        for r in reversed(rws):
+            if abs(r["drift"]) >= GR.DRIFT_KEPT or _t(r["t"]) <= _t(here["departure"]):
+                break
+            tail.insert(0, r)
+        if not tail or len(tail) == len([r for r in rws if _t(r["t"]) > _t(here["departure"])]):
+            return None                               # moving again, or no moving set since the last stop
+        before = left_stop(here, rws)
+        stop = {"lon": round(median(r["lon"] for r in tail), 2), "arrival": tail[0]["t"], "sets": len(tail),
+                "days": round(_days(_t(tail[0]["t"]), _t(tail[-1]["t"])), 1), "confirmed": False}
+    else:
+        if len(st) < 2:
+            return None
+        before = left_stop(st[-2], rws)
+        stop = {"lon": here["lon"], "arrival": here["arrival"], "sets": here["sets"], "days": here["days"],
+                "confirmed": True}
+    if _days(_t(stop["arrival"]), now) > ARRIVED_DAYS:
+        return None                                   # the stop is older than the window
+    moving = [r for r in rws if _t(before["departure"]) < _t(r["t"]) < _t(stop["arrival"])]
     if not moving:
         return None
     newest = rws[-1]
@@ -229,7 +270,7 @@ def arrival(o, rws, role, now):
             "departure": {"lon": before["lon"], "last_held_set": before["departure"],
                           "estimated_start": start_estimates(before, moving)},
             "moving_sets": len(moving), "direction": "east" if moving[-1]["drift"] > 0 else "west",
-            "stop": {"lon": here["lon"], "arrival": here["arrival"], "sets": here["sets"], "days": here["days"]},
+            "stop": stop,
             "newest": {"t": newest["t"], "lon": newest["lon"], "drift": newest["drift"],
                        "age_h": round(_days(_t(newest["t"]), now) * 24, 1)}}
 
@@ -252,6 +293,10 @@ def track(o, rws, objs, elsets, role, now):
            "now": None if stale else {"at": _iso(now), "lon": lon_now, "extrapolated": True, "case": "coast"},
            "moving_sets": len(moving), "direction": "east" if v > 0 else "west", "note": NOTE,
            "braking_note": BRAKING_NOTE}
+    if len(rws) >= 2:
+        p = rws[-2]
+        out["previous"] = {"t": p["t"], "lon": p["lon"], "drift": p["drift"], "dh_km": p["dh_km"]}
+    out["cadence"] = cadence(rws, _t(last_stop["departure"]) if last_stop else t_new)
     seq = ([rws[rws.index(next(r for r in rws if r["t"] == last_stop["departure"]))]] if last_stop else []) + moving
     out["max_gap_h"] = round(max((_days(_t(p["t"]), _t(q["t"])) * 24 for p, q in zip(seq, seq[1:])), default=0), 1)
     if last_stop:
@@ -269,9 +314,17 @@ def track(o, rws, objs, elsets, role, now):
             accel = round((abs(q["drift"]) - abs(p["drift"])) / _days(_t(p["t"]), _t(q["t"])), 3)
     out["cases"] = ["coast"] + (["speeding up"] if accel else [])
     out["speeding_up"] = ({"rate_change": accel, "cap": PEAK_CAP, "sets": [r["t"] for r in moving[-MIN_ACCEL_SETS:]]}
-                          if accel else {"shown": False, "why": f"needs {MIN_ACCEL_SETS} moving sets with rising "
-                                         f"rates; {len(moving)} moving set(s)"})
-    brake = {"state": "stale"} if stale else steady_projection(moving)
+                          if accel else {"shown": False, "why": (
+                              f"needs {MIN_ACCEL_SETS} moving sets with rising rates; {len(moving)} moving set(s)"
+                              if len(moving) < MIN_ACCEL_SETS else
+                              f"the rates of the last {MIN_ACCEL_SETS} moving sets do not rise in turn")})
+    if stale:                                         # the state the sets showed, never a projection from them
+        seen = steady_projection(moving)
+        brake = {"state": "stale", "in_sets": seen["state"]}
+        if seen.get("at"):
+            brake.update(at=seen["at"], sets=seen["sets"])
+    else:
+        brake = steady_projection(moving)
     if brake.get("state") == "steady":
         brake["near"] = [{"norad": k[1], "name": k[2], "owner": k[3],
                           "deg": round(abs(M._wrap180(k[0] - brake["projected_lon"])), 2)}

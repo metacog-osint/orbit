@@ -4,14 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reentries · Orbit · The Intelligence Company</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23142235'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' fill='none' stroke='%23e3a83b' stroke-width='2.5' transform='rotate(-25 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e3a83b'/%3E%3C/svg%3E">
 <meta name="description" content="Payload reentries of the last 7 days from GCAT, and USSPACECOM's Tracking and Impact Prediction (TIP) messages from Space-Track.org with each prediction set against the reentry.">
+<!-- link preview -->
+<link rel="canonical" href="https://orbit.theintelligence.company/reentries">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Intelligence Company">
+<meta property="og:title" content="Reentries · Orbit · The Intelligence Company">
+<meta property="og:description" content="Payload reentries of the last 7 days from GCAT, and USSPACECOM&#x27;s Tracking and Impact Prediction (TIP) messages from Space-Track.org with each prediction set against the reentry.">
+<meta property="og:url" content="https://orbit.theintelligence.company/reentries">
+<meta property="og:image" content="https://orbit.theintelligence.company/og-card.png?v=847139975a">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A globe surrounded by dots for the working satellites, beside the name Orbit.">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /link preview -->
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tic-time.css">
+<link rel="stylesheet" href="tic-swx.css">
 <link rel="stylesheet" href="tic-nav.css">
 <link rel="stylesheet" href="tic-shell.css">
 <link rel="stylesheet" href="tic-fold.css">
 <script src="tic-time.js"></script>
+<script src="tic-swx.js" defer></script>
 <script src="tic-fold.js" defer></script>
+<script src="page-nav.js" defer></script>
 <script src="tic-nav.js" defer data-current="orbit" data-health="on"></script>
 </head>
 <body>
@@ -20,19 +37,17 @@
   <div class="wrap top-row">
     <div class="brand"><a href="./"><strong>Orbit</strong></a><a class="tic-layer" href="https://theintelligence.company/#layers">Space layer</a><span class="muted">The Intelligence Company</span></div>
     <nav class="top-nav">
+      <a href="sources.html">Sources</a>
       <span id="time-settings"></span>
     </nav>
   </div>
   <nav class="page-nav wrap" aria-label="Orbit's pages">
     <a href="./">Map</a>
-    <a href="launches.html">Launches</a>
     <a href="reentries.html" aria-current="page">Reentries</a>
-    <a href="catalog.html">Catalog</a>
     <a href="changes.html">Orbit changes</a>
     <a href="geo.html">GEO belt</a>
-    <a href="footprints.html">Footprints</a>
-    <a href="imaging.html">Imaging</a>
-    <a href="sources.html">Sources</a>
+    <a href="catalog.html">Catalog</a>
+    <a href="footprints.html">Coverage</a>
   </nav>
 </header>
 
@@ -43,12 +58,56 @@
     <p class="lede">Payloads that came down in the last 7 days, the reentry predictions now in window, and each prediction set against the reentry. <span id="asof"></span></p>
   </section>
 
+  <p data-tic-swx hidden></p>
+
   <section class="card" id="reentries" aria-labelledby="re-h">
     <div class="card-head">
       <h2 id="re-h">Reentries, last 7 days</h2>
       <p class="muted small">Payloads GCAT has dated as reentered. Dates are often approximate (marked ~).</p>
     </div>
     <div class="tbl-wrap" id="reentry-table"></div>
+  </section>
+
+  <section class="card" id="nspoc" aria-labelledby="nspoc-h">
+    <div class="card-head">
+      <h2 id="nspoc-h">UK monthly counts beside Orbit's</h2>
+      <p class="muted small">The UK National Space Operations Centre (NSpOC) publishes these figures once a month.
+        Orbit copies them and does not recompute them. The collision figure counts alerts for UK-licensed satellites
+        only. It is not a count of collisions, and it is not a world total.</p>
+      <details class="how small">
+        <summary>Why the two reentry counts differ</summary>
+        <p class="muted">NSpOC counts the objects it monitored coming down, and its report does not give the rule for
+          which objects those are. Orbit's column counts every object with a US catalog number that GCAT (J. McDowell)
+          dates as down in that month: satellites, rocket bodies and debris, whether it was brought down on purpose or
+          not, including capsules that landed. Parts that came down attached to something else are not counted again.
+          GCAT dates some reentries weeks later, so Orbit's recent months can still rise.</p>
+      </details>
+    </div>
+    <div class="tbl-wrap" id="nspoc-body"></div>
+  </section>
+
+  <section class="card" id="swx" aria-labelledby="swx-h">
+    <div class="card-head">
+      <h2 id="swx-h">Space weather on the predictions' time axis</h2>
+      <p class="muted small">A geomagnetic storm heats and swells the upper atmosphere, and a high solar radio flux
+        (F10.7) does the same more slowly. Drag on low orbits rises with both, so an object can come down earlier than
+        a prediction made before a storm said. Not a forecast for any object.</p>
+      <details class="how small">
+        <summary>How to read this</summary>
+        <p class="muted">Kp is the planetary K index: how disturbed the Earth's magnetic field was in each 3-hour
+          interval, from 0 to 9. NOAA's geomagnetic storm scale starts at Kp 5 (G1, minor) and runs to Kp 9 (G5,
+          extreme). Ap is the same disturbance as one number for a UTC day. F10.7 is the Sun's radio output at a
+          wavelength of 10.7 cm, in solar flux units, used as a measure of the solar ultraviolet light that heats the
+          upper atmosphere; it moves over days and months, not hours. Solid bars are NOAA's observed values; paler
+          bars are NOAA's first estimate, replaced when the observed value arrives (most daily Ap values stay
+          NOAA's estimate, and the current UTC day's covers only part of the day); outlined bars to the right of
+          "now" are NOAA's forecast and are never counted as a storm. The top row puts each reentry prediction
+          whose window is still open on the same time axis: the dot is the predicted time, the line its window.
+          A storm on the chart does not say an object will come down early, and a quiet chart does not say a
+          prediction will hold: USSPACECOM issues a new prediction as it tracks the object.</p>
+      </details>
+    </div>
+    <div id="swx-reentry"><p class="small muted">Loading…</p></div>
   </section>
 
   <section class="card" id="decay" aria-labelledby="decay-h">
@@ -60,14 +119,18 @@
           approval for basic space situational awareness data, which requires this citation. These are USSPACECOM's
           predictions, quoted as issued; The Intelligence Company has not checked them. Not for operational use.</p>
       </div>
-      <p class="muted small">The newest TIP message for each object, from the last 5 days: its predicted reentry time
+      <details class="how small">
+        <summary>How to read this</summary>
+      <p class="muted">The newest TIP message for each object, from the last 5 days: its predicted reentry time
         and window (read as plus or minus that many minutes), and where the object would be at that time. That place
         is not where debris falls: inside a window of hours the object circles the Earth several times. "Track on the
         globe" draws the ground track it would follow through the whole window; it comes down somewhere along that
-        line. Not on the flat map. A prediction whose whole window has closed stays for a day, marked closed; GCAT dates the
-        reentry itself later. Names and owners are GCAT's where GCAT lists the object.</p>
+        line. Not on the flat map. Predictions with a window still open come first, the soonest at the top; one whose
+        whole window has closed stays for a day, folded below them. GCAT dates the reentry itself later. Names and owners are GCAT's where GCAT lists the object.</p>
+      </details>
     </div>
     <div class="tbl-wrap" id="decay-body"></div>
+    <p class="small"><a href="https://launch.theintelligence.company/#live">Closure areas in force, reentry areas among them: Launch</a></p>
     <h3 id="tipcheck-h">TIP against the reentry</h3>
     <p class="muted small">For each object that came down in the last 30 days: USSPACECOM's last prediction before the
       reentry, set against the time TIP itself gives after it (the message issued after the reentry, with a 1-minute
@@ -75,22 +138,33 @@
       not an independent check. Where TIP has no message after the reentry yet, the last prediction is shown alone.
       Observations of USSPACECOM's and GCAT's records, not a rating of either.</p>
     <div class="tbl-wrap" id="tipcheck-body"></div>
+    <h3 id="tiperror-h">How far off the predictions were</h3>
+    <p class="muted small">Every TIP message Orbit has kept for an object that has since come down, set against the
+      time TIP itself gives after the reentry, and grouped by how long before the reentry the prediction was issued.
+      The miss is the time between the predicted and the later reported reentry. "9 in 10 within" is the miss that
+      nine predictions in ten stayed inside; it is left out where a row has fewer than 10 predictions. The share is
+      the miss set against the time that was then left before the reentry. Objects with no message after the reentry
+      are not counted, and GCAT's time is not used as the measure because GCAT often takes it from the same message.
+      A count of USSPACECOM's own messages, not a rating of them; small numbers move a row a long way.</p>
+    <div class="tbl-wrap" id="tiperror-body"></div>
   </section>
 </main>
 
 <footer class="wrap foot small muted">
   <p>Orbit (<span id="method"></span>), The Intelligence Company. Data from GCAT (J. McDowell,
-    <a href="https://planet4589.org/space/gcat">planet4589.org/space/gcat</a>), CC BY 4.0. Scheduled launches, launch
+    <a href="https://planet4589.org/space/gcat">planet4589.org/space/gcat</a>), CC BY 4.0. Monthly counts: UK National Space Operations Centre; contains public
+    sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>. Scheduled launches, launch
     closures and the launch ledger are the suite's <a href="https://launch.theintelligence.company">Launch</a> program's. Anti-satellite test history from Secure World Foundation, Global
     Counterspace Capabilities (2026) (<a href="https://www.swfound.org/publications-and-reports/2026-global-counterspace-capabilities-report">report</a>,
     <a href="https://docs.google.com/spreadsheets/d/1e5GtZEzdo6xk41i2_ei3c8jRZDjvP4Xwz3BVsUHwi48/">sheet</a>),
     CC BY-NC 4.0, reformatted by Orbit, and rendezvous and proximity operations from the same report's
     (<a href="https://docs.google.com/spreadsheets/d/1pHzvC-zGjF34Jrd6TdmM4odTL_MinBBoS_ld9X3jsW4/">sheet</a>),
     CC BY-NC 4.0, dates read by Orbit. Satellite element sets from Space-Track.org, United States Space Command
-    (USSPACECOM), 18th Space Defense Squadron; orbit-change analysis is Orbit's own. Map: <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3-Clause,
+    (USSPACECOM), 18th Space Defense Squadron; orbit-change analysis is Orbit's own. Space weather: read from <a href="https://noisefloor.theintelligence.company/sun">Noisefloor</a> (The Intelligence Company), contract nf-swx/1; planetary K index, A index, F10.7 and GOES particle flux are NOAA Space Weather Prediction Center's. Where NOAA's Kp is not held, Kp is GFZ Helmholtz Centre for Geosciences' (<a href="https://doi.org/10.1029/2020SW002641">Matzka et al., 2021</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Map: <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3-Clause,
     <a href="vendor/maplibre-gl/LICENSE.txt">licence</a>), land from Natural Earth, detail from OpenFreeMap,
-    &copy; OpenMapTiles, &copy; OpenStreetMap contributors. Publicly available information only.</p>
+    &copy; OpenMapTiles, &copy; OpenStreetMap contributors. Publicly available information only. <a href="https://theintelligence.company/tradecraft/">Tradecraft</a>.</p>
 </footer>
+<script src="swx.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

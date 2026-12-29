@@ -33,7 +33,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import spacetrack
+from . import spacetrack, stbudget
 
 SOURCE = "space-track"
 BASE = spacetrack.BASE + "/basicspacedata/query/class/"
@@ -193,7 +193,8 @@ def pull(data_dir: Path, cred: tuple[str, str], now: datetime | None = None, cli
     state.update({"satcat_day": satcat_day(now), "satcat_read_at": read_at, "satcat_rows": len(satcat),
                   "decay_read_at": read_at, "decay_query": "all" if durl == DECAY_ALL_URL else "since",
                   "decay_rows_read": len(decay), "decay_added": added, "decay_held": len(store),
-                  "satcat_file": f"spacetrack-satcat/{stamp}.json.gz"})
+                  "satcat_file": f"spacetrack-satcat/{stamp}.json.gz",
+                  "requests_by_day": stbudget.add_day(state.get("requests_by_day"), now, c.requests)})
     write_json(state_path, state)
     return {"satcat": satcat, "decay": store, "state": state, "requests": c.requests}
 
@@ -246,7 +247,11 @@ def release_exists(repo: str, gh=_gh) -> bool:
 
 
 def release_get(data_dir: Path, repo: str, gh=_gh) -> list[str]:
-    """The decay store and state from the release into data/state; returns the names downloaded."""
+    """The decay store and state from the release into data/state; returns the names downloaded. The release is
+    listed first (geo_region.release_assets), which finishes an upload that a run left whole as `<name>.part`
+    (release_put), so a failed rename never reads as a missing file; a listing that fails raises ReleaseError."""
+    from . import geo_region
+    geo_region.release_assets({RELEASE}, repo, gh)
     got = []
     for name, rel in ((DECAY_ASSET, DECAY_STORE), (STATE_ASSET, STATE),
                       (SOURCES_STATE_ASSET, Path("state") / SOURCES_STATE_ASSET)):
@@ -266,7 +271,7 @@ def release_copy(dest: Path, repo: str, gh=_gh) -> list[str]:
     listed = {}
     for line in r.stdout.splitlines():
         size, _, name = line.strip().partition(" ")
-        if name:
+        if name and not name.endswith(".part"):  # an upload in progress (release_put), not a file the release holds
             listed[name] = int(size)
     Path(dest).mkdir(parents=True, exist_ok=True)
     for name, size in sorted(listed.items()):
@@ -280,7 +285,12 @@ def release_copy(dest: Path, repo: str, gh=_gh) -> list[str]:
 
 
 def release_put(paths: dict[str, Path], repo: str, gh=_gh) -> None:
-    """Upload {asset name: local path} to the release, creating it (not marked latest) when missing."""
+    """Upload {asset name: local path} to the release, creating it (not marked latest) when missing. Each file goes
+    up as `<name>.part` and is swapped in for the old copy (geo_region._swap_in), never uploaded over it: `gh release
+    upload --clobber` removes the old copy first, so a failed upload left the release without the file, and a
+    missing decay store stops every later run. A failure leaves the old copy or a whole `.part` that the next
+    release_get finishes."""
+    from . import geo_region
     if not release_exists(repo, gh):
         r = gh("release", "create", RELEASE, "-R", repo, "--title", "TIC satellite catalog", "--latest=false",
                "--notes", RELEASE_NOTES)
@@ -294,9 +304,7 @@ def release_put(paths: dict[str, Path], repo: str, gh=_gh) -> None:
         for name, p in paths.items():
             q = Path(tmp) / name  # gh names the asset after the file
             shutil.copyfile(p, q)
-            r = gh("release", "upload", RELEASE, "-R", repo, "--clobber", str(q))
-            if r.returncode:
-                raise RuntimeError(f"upload of {name} failed: {r.stderr.strip()[:300]}")
+            geo_region._swap_in(repo, RELEASE, str(q), gh)
 
 
 # --- catalog records -------------------------------------------------------------------------------------------

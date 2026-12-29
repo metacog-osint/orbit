@@ -4,7 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Footprints · Orbit · The Intelligence Company</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23142235'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' fill='none' stroke='%23e3a83b' stroke-width='2.5' transform='rotate(-25 16 16)'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e3a83b'/%3E%3C/svg%3E">
 <meta name="description" content="Where communications satellites' beams reach the ground, with every outline labelled as published, computed or estimated.">
+<!-- link preview -->
+<link rel="canonical" href="https://orbit.theintelligence.company/footprints">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Intelligence Company">
+<meta property="og:title" content="Footprints · Orbit · The Intelligence Company">
+<meta property="og:description" content="Where communications satellites&#x27; beams reach the ground, with every outline labelled as published, computed or estimated.">
+<meta property="og:url" content="https://orbit.theintelligence.company/footprints">
+<meta property="og:image" content="https://orbit.theintelligence.company/og-card.png?v=847139975a">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A globe surrounded by dots for the working satellites, beside the name Orbit.">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /link preview -->
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tic-time.css">
 <link rel="stylesheet" href="tic-nav.css">
@@ -14,6 +28,7 @@
 <link rel="stylesheet" href="footprints.css">
 <script src="tic-time.js"></script>
 <script src="tic-fold.js" defer></script>
+<script src="page-nav.js" defer></script>
 <script src="tic-nav.js" defer data-current="orbit" data-health="on"></script>
 </head>
 <body>
@@ -22,19 +37,21 @@
   <div class="wrap top-row">
     <div class="brand"><a href="./"><strong>Orbit</strong></a><a class="tic-layer" href="https://theintelligence.company/#layers">Space layer</a><span class="muted">The Intelligence Company</span></div>
     <nav class="top-nav">
+      <a href="sources.html">Sources</a>
       <span id="time-settings"></span>
     </nav>
   </div>
   <nav class="page-nav wrap" aria-label="Orbit's pages">
     <a href="./">Map</a>
-    <a href="launches.html">Launches</a>
     <a href="reentries.html">Reentries</a>
-    <a href="catalog.html">Catalog</a>
     <a href="changes.html">Orbit changes</a>
     <a href="geo.html">GEO belt</a>
+    <a href="catalog.html">Catalog</a>
+    <a href="footprints.html" aria-current="true">Coverage</a>
+  </nav>
+  <nav class="sub-nav wrap" aria-label="Pages under Coverage">
     <a href="footprints.html" aria-current="page">Footprints</a>
     <a href="imaging.html">Imaging</a>
-    <a href="sources.html">Sources</a>
   </nav>
 </header>
 
@@ -59,6 +76,7 @@
     <h2 id="fp-case-h">Cases</h2>
     <div id="fp-cases" class="fp-cases" role="tablist" aria-label="Footprint cases"></div>
     <p id="fp-summary" class="small"></p>
+    <details class="how small" id="fp-how" hidden><summary>How to read this</summary><ul id="fp-notes"></ul></details>
     <div class="fp-stage">
       <div id="fp-map" class="fp-map" role="region" aria-label="Map of the selected case's outlines. Every outline is also listed below the map."></div>
     </div>
@@ -70,19 +88,18 @@
     </table></div>
     <div id="fp-scores-box" hidden>
       <h3>How far off the estimates are</h3>
-      <p class="small muted">Each estimate against a published contour of the same beam. Shared area is the area inside both outlines over the area inside either. Edge distance is how far apart the two outlines run.</p>
+      <details class="how small"><summary>How to read this</summary><p class="muted">Each estimate against a published contour of the same beam. Shared area is the area inside both outlines over the area inside either. Edge distance is how far apart the two outlines run.</p></details>
       <div class="table-wrap"><table id="fp-scores" class="fp-table" data-tic-fold>
         <thead><tr><th scope="col">Estimate</th><th scope="col">Checked against</th><th scope="col">Shared area</th><th scope="col">Published area covered</th><th scope="col">Estimate outside it</th><th scope="col">Edge distance, median</th><th scope="col">Edge distance, 95th percentile</th></tr></thead>
         <tbody></tbody>
       </table></div>
     </div>
     <div id="fp-extra"></div>
-    <ul id="fp-notes" class="small"></ul>
   </section>
 </main>
 
 <footer class="wrap small muted">
-  <p>Satellite positions from element sets by Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense Squadron, and CelesTrak; the footprint geometry is Orbit's own and has not been reviewed by USSPACECOM. Operators' contours (Arabsat, Telesat) are redrawn as facts with credit, from the operators' own maps; their files are not copied. Filed contours are credited to the Federal Communications Commission by file number; the contour data are the applicants'. Not for operational use. Map: <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3-Clause, <a href="vendor/maplibre-gl/LICENSE.txt">licence</a>), land from Natural Earth. Publicly available information only.</p>
+  <p>Satellite positions from element sets by Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense Squadron, and CelesTrak; the footprint geometry is Orbit's own and has not been reviewed by USSPACECOM. Operators' contours (Arabsat, Telesat) are redrawn as facts with credit, from the operators' own maps; their files are not copied. Filed contours are credited to the Federal Communications Commission by file number; the contour data are the applicants'. Not for operational use. Map: <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3-Clause, <a href="vendor/maplibre-gl/LICENSE.txt">licence</a>), land from Natural Earth. Publicly available information only. <a href="https://theintelligence.company/tradecraft/">Tradecraft</a>.</p>
 </footer>
 <script type="module" src="footprints.js"></script>
 </body>

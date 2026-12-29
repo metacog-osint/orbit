@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from orbit import feed, gcat  # noqa: E402
+from orbit import feed, gcat, lead  # noqa: E402
 from tic_doctrine import contract, registers  # noqa: E402
 
 REGS = registers.ids(ROOT / "doctrine")
@@ -57,6 +57,25 @@ class FlagRate(unittest.TestCase):
         self.assertEqual([r["key"] for r in rows], ["A"])  # a key with nothing in the 25 shown windows is left out
         self.assertEqual(len(rows[0]["series"]), 25)
         self.assertEqual((rows[0]["position"], rows[0]["flag_rate"]["low"]), ("below", 0.0))
+
+    def test_low_reentries_read_filling_and_late_entries_bring_them_within(self):
+        # orbit-2.61: GCAT dates reentries late, so a newest window under every prior one reads 'filling'
+        today = date(2026, 12, 6)
+        day = lambda k: (today - timedelta(days=k)).strftime("%Y %b %d")
+        objs = [{"type": "R", "state": "US", "ldate": "2020 Jan  1", "status": "R", "ddate": day(k)}
+                for k in range(30, 30 * 49) for _ in range(4)]           # 120 a window in every prior window
+        recent = [{"type": "R", "state": "US", "ldate": "2020 Jan  1", "status": "R", "ddate": day(k)}
+                  for k in range(30) for _ in range(3)]                   # 90 as first read
+        launches = [{"LaunchCode": "OS", "Launch_Date": day(k), "Agency": ""} for k in range(30, 30 * 49, 10)]
+        b = gcat.baseline(launches, objs + recent, {}, today)
+        (r,) = b["reentries_all"]
+        self.assertEqual((r["recent"], r["prior_min"], r["position"]), (90, 120, "filling"))
+        self.assertEqual(b["reentries_by_owner"][0]["position"], "filling")
+        self.assertEqual(b["launches_all"][0]["position"], "below")       # launches are listed fast: both sides
+        self.assertNotIn("reentries", "".join(p for p in lead.baseline({"baseline": b})["parts"] if isinstance(p, str)))
+        late = [{"type": "R", "state": "US", "ldate": "2020 Jan  1", "status": "R", "ddate": day(k)} for k in range(30)]
+        b2 = gcat.baseline(launches, objs + recent + late, {}, today)   # the late entries arrive: 120
+        self.assertEqual((b2["reentries_all"][0]["recent"], b2["reentries_all"][0]["position"]), (120, "within"))
 
     def test_baseline_counts_breakups_and_keeps_its_prior_span(self):
         today = date(2026, 11, 27)

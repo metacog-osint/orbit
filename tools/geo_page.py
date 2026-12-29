@@ -4,7 +4,7 @@ the observed tracks of the last 1, 7, 30 and 90 days, the listed roles, the regi
 Secure World Foundation's RPO pairs whose chaser and target are both near GEO.
 
   python tools/geo_page.py build RELEASE_DIR [SITE] [--snapshot data/snapshot.json]
-      # -> SITE/data/geo/globe.json and SITE/data/geo/tracks-<N>d.json
+      # -> SITE/data/geo/globe.json, SITE/data/geo/tracks-<N>d.json and SITE/data/history/geo/ (orbit/geohistory.py)
 
 Moved from Noisefloor's tools/geo_globe.py (35328c0) in step 4 of doctrine/geo-move-plan.md; the tracks are made the
 same way. Inputs: the geo-YYYY release (orbit/geo_region.py): the newest <day>.geo-region.json that carries objects
@@ -183,19 +183,21 @@ def _sources(o):
 
 
 def region_events(release, last_day, days=EVENT_DAYS):
-    """Every day file's events from the `days` days up to `last_day`, newest first."""
+    """Every day file's events from the `days` days up to `last_day`, newest first. A day file that cannot be read is
+    named in `unread` (and the log), so the page says its events are missing instead of counting as if complete."""
     first = (datetime.strptime(last_day, "%Y-%m-%d") - timedelta(days=days - 1)).strftime("%Y-%m-%d")
-    out = []
+    out, unread = [], []
     for p in sorted(glob.glob(os.path.join(release, "*.geo-region.json"))):
         day = os.path.basename(p)[:10]
         if first <= day <= last_day:
             try:
                 with open(p, encoding="utf-8") as f:
                     out += json.load(f).get("events", [])
-            except (OSError, ValueError):
-                continue
+            except (OSError, ValueError) as e:
+                unread.append(os.path.basename(p))
+                print(f"geo page: day file {os.path.basename(p)} unread, its events left out: {e!r}")
     out.sort(key=lambda e: (e.get("day", ""), e.get("norad", 0)), reverse=True)
-    return {"from": first, "to": last_day, "events": out}
+    return {"from": first, "to": last_day, "events": out, **({"unread": unread} if unread else {})}
 
 
 def rpo_pairs(snapshot, objs):
@@ -259,18 +261,24 @@ def set_gaps(release, region, elsets, now):
         paths = sorted(glob.glob(os.path.join(release, "*.geo-region.json")))
         paths = [p for p in paths if os.path.basename(p)[:10] <= region["day"]][-geo_gaps.READ_DAYS:]
 
+        unread = []
+
         def docs():
             for p in paths:
                 try:
                     with open(p, encoding="utf-8") as f:
                         yield json.load(f)
-                except (OSError, ValueError):
-                    continue
+                except (OSError, ValueError) as e:
+                    unread.append(os.path.basename(p))
+                    print(f"geo page: element-set gaps: day file {os.path.basename(p)} unread: {e!r}")
         rmap = {k: v["role"] for k, v in roles().items()}
         cols = region["object_cols"]
         objs = {o["norad"]: o for o in (dict(zip(cols, row)) for row in region["objects"])}
-        return geo_gaps.build(rmap, elsets, geo_gaps.first_reads(docs(), rmap), objs, now.replace(tzinfo=timezone.utc),
-                              region.get("fetched_utc"), region["day"])
+        out = geo_gaps.build(rmap, elsets, geo_gaps.first_reads(docs(), rmap), objs, now.replace(tzinfo=timezone.utc),
+                             region.get("fetched_utc"), region["day"])
+        if unread and isinstance(out, dict):
+            out["unread"] = unread
+        return out
     except Exception as e:  # noqa: BLE001: reported on the page, in the lead and in the log
         print(f"geo page: element-set gaps skipped: {e!r}")
         return {"error": f"{type(e).__name__}: {e}"}
@@ -400,7 +408,7 @@ def held_stays(elsets, payloads, first, last):
             if at < 0:
                 continue
             s = sets[at]
-            if (d - datetime.fromisoformat(s["epoch"][:19])).days > HOLD_STALE_DAYS or abs(geo_belt.drift(s["n"])) >= geo_belt.DRIFT_KEPT:
+            if (d - datetime.fromisoformat(s["epoch"][:19])).days > HOLD_STALE_DAYS or abs(geo_belt.drift(s["n"], s["e"], s["i"])) >= geo_belt.DRIFT_KEPT:
                 continue
             if cur != at:
                 sr, cur = satrec(s), at
@@ -420,6 +428,21 @@ def held_stays(elsets, payloads, first, last):
                              wrap(l0 + sum(offs) / len(offs)), wrap(l0 + min(offs)), wrap(l0 + max(offs))])
             run = [(d, lon)] if d is not None else []
     return rows
+
+
+def pull_block(release, region):
+    """The newest GEO pull's age at build time, whether it is late, and the last run since that should have pulled and
+    did not, from the pull log on the release (orbit/stbudget.py). Without a log only the age is known."""
+    sys.path.insert(0, ROOT)                           # the orbit package before tools/orbit.py
+    from orbit import stbudget
+    rows = []
+    for p in sorted(glob.glob(os.path.join(release, "*.geo-pulls.json"))):
+        try:
+            with open(p, encoding="utf-8") as f:
+                rows += json.load(f).get("rows") or []
+        except (OSError, ValueError) as e:
+            print(f"geo page: {os.path.basename(p)} not read ({type(e).__name__})")
+    return stbudget.pull_status(rows, region.get("fetched_utc"), datetime.now(timezone.utc))
 
 
 def held_block(release, region, elsets_all, now):
@@ -506,7 +529,8 @@ def build(release, site, now=None, snapshot=None, data_dir=None):
     except Exception as e:  # noqa: BLE001: reported on the page and in the log
         print(f"geo page: held stays skipped: {e!r}")
         held = {"error": f"{type(e).__name__}: {e}"}
-    doc = {"built_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "region_day": region["day"], "owners": owners,
+    doc = {"pulls": pull_block(release, region),
+           "built_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "region_day": region["day"], "owners": owners,
            "elements_fetched_utc": region.get("fetched_utc"), "active_from": region.get("day") if active else None,
            "source": CITE, "definitions": region.get("definitions"), "counts": region.get("counts"),
            "cols": OBJ_COLS, "objects": objs, "tracks": meta, "roles": roles(),
@@ -521,13 +545,91 @@ def build(release, site, now=None, snapshot=None, data_dir=None):
     mv = (doc["belt"] or {}).get("movers") if "error" not in (doc["belt"] or {}) else {"error": doc["belt"]["error"]}
     with open(os.path.join(out_dir, "movers.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(mv or {"error": "not built"}, f, separators=(",", ":"), ensure_ascii=False)
-    add_relocations(site, mv)
+    countries = owner_countries(site)
+    moves = belt_moves(objs, elsets, mv, now, countries)
+    with open(os.path.join(out_dir, "belt-moves.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(moves, f, separators=(",", ":"), ensure_ascii=False)
+    with open(os.path.join(out_dir, "regions.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(belt_regions(objs, elsets, moves, now, countries, owners, region), f, separators=(",", ":"), ensure_ascii=False)
+    add_relocations(site, mv, moves)
     doc["lead_line"] = add_lead(site, doc["set_gaps"], data_dir)
+    try:
+        add_brief(site, mv, moves)
+    except Exception as e:  # noqa: BLE001: the build's own files stay, and they say the GEO moves are missing
+        print(f"brief files: GEO moves not added: {e!r}")
     return doc
 
 
-def add_relocations(site, tracker):
-    """Put the relocation items (orbit-2.30, ideas#323) into the feed the build wrote; the check step lints it next."""
+def add_history(release, site):
+    """Each object's element sets for its page (orbit/geohistory.py, orbit-2.100), from the same monthly files. A failure leaves
+    no history files, and the object pages then show no history card."""
+    sys.path.insert(0, ROOT)                           # the orbit package before tools/orbit.py
+    from orbit import geohistory
+    try:
+        doc = geohistory.write(release, site)
+    except Exception as e:  # noqa: BLE001: the rest of the page does not need them
+        print(f"::warning::element-set history left out: {e!r}")
+        return None
+    print(f"element-set history: {doc['sets']:,} sets of {len(doc['objects']):,} objects, {doc['first_epoch']} to {doc['newest_epoch']}")
+    return doc
+
+
+def owner_countries(site):
+    """GCAT's owner country by catalog number, where the site has it."""
+    try:
+        with open(os.path.join(site, "data", "sats.json"), encoding="utf-8") as f:
+            sats = json.load(f)
+        n, cc = sats["fields"].index("norad"), sats["fields"].index("cc")
+        return {int(r[n]): r[cc] for r in sats["rows"] if r[cc]}
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
+        print(f"GEO moves: no owner countries from sats.json ({type(e).__name__}); owner codes used")
+        return {}
+
+
+def belt_moves(objs, elsets, tracker, now, countries=None):
+    """Every satellite that moved along or off the belt in the last 30 days (orbit/beltmoves.py, orbit-2.108), for every payload in
+    the day file; {"error": ...} on a failure, so the rest of the build goes on."""
+    sys.path.insert(0, ROOT)                           # the orbit package before tools/orbit.py
+    from orbit import beltmoves
+    try:
+        with open(os.path.join(ROOT, "site_src", "geo_statements.json"), encoding="utf-8") as f:
+            said = json.load(f)["objects"]
+        follow = {m["norad"] for k in ("movers", "arrived") for m in (tracker or {}).get(k) or []}
+        payloads = [o for o in (dict(zip(OBJ_COLS, row)) for row in objs) if o["type"] == "PAYLOAD"]
+        doc = beltmoves.build(payloads, elsets, {k: v["role"] for k, v in roles().items()}, said, follow, now.replace(tzinfo=timezone.utc))
+        from orbit import feed
+        for e in doc["satellites"]:
+            e["cc"] = (countries or {}).get(e["norad"]) or feed.owner_country(e["owner"])
+        return doc
+    except Exception as e:  # noqa: BLE001: reported on the page and in the log
+        print(f"::warning::belt moves left out: {e!r}")
+        return {"error": f"{type(e).__name__}: {e}"}
+
+
+def belt_regions(objs, elsets, moves, now, countries, owners, region):
+    """The belt by region (orbit/georegions.py, orbit-2.111); {"error": ...} on a failure, so the rest of the build goes on."""
+    sys.path.insert(0, ROOT)                           # the orbit package before tools/orbit.py
+    from orbit import georegions
+    try:
+        payloads = [o for o in (dict(zip(OBJ_COLS, row)) for row in objs) if o["type"] == "PAYLOAD"]
+        doc = georegions.build(payloads, elsets, moves, {k: v["role"] for k, v in roles().items()}, countries, owners,
+                               now.replace(tzinfo=timezone.utc), region.get("fetched_utc"), region.get("day"))
+    except Exception as e:  # noqa: BLE001: reported on the page and in the log
+        doc = {"error": f"{type(e).__name__}: {e}"}
+    print(f"::warning::belt by region left out: {doc['error']}" if "error" in doc else
+          "belt by region: " + ", ".join(f"{r['name']} {r['now']['count']}" for r in doc["regions"].values()))
+    return doc
+
+
+def add_brief(site, tracker, moves=None):
+    """The brief files (orbit/brief.py, orbit-2.90) again, now with the tracker's GEO moves and the belt's (orbit-2.108)."""
+    sys.path.insert(0, ROOT)                           # the orbit package before tools/orbit.py
+    from orbit import brief
+    return brief.write(site, tracker, moves)
+
+
+def add_relocations(site, tracker, moves=None):
+    """Put the relocation items (orbit-2.30, ideas#323) and the belt moves (orbit-2.108) into the feed the build wrote; the check step lints it next."""
     path = os.path.join(site, "data", "feed.geojson")
     if not os.path.exists(path):
         return
@@ -535,9 +637,13 @@ def add_relocations(site, tracker):
     from orbit import feed
     with open(path, encoding="utf-8") as f:
         doc = json.load(f)
-    feed.merge_relocations(doc, tracker or {})
+    owners = owner_countries(site)
+    feed.merge_relocations(doc, tracker or {}, owners)
+    feed.merge_belt_moves(doc, moves or {}, owners)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+    from orbit import subscribe
+    subscribe.write(site, doc)                         # the subscription files again, now with the relocations
 
 
 def main():
@@ -557,6 +663,7 @@ def main():
     except (OSError, ValueError):
         print(f"geo page: no snapshot at {snap_path}; RPO pairs left out")
     d = build(args[1], site, snapshot=snapshot, data_dir=os.path.dirname(os.path.abspath(snap_path)))
+    add_history(args[1], site)
     sizes = {k: os.path.getsize(os.path.join(site, "data", "geo", v["file"])) // 1024 for k, v in d["tracks"].items()}
     npb = d.get("name_positions") or {}
     print(f"names: {len(d['names'])} objects with other names; {len(npb.get('rows') or [])} names state a longitude, "
