@@ -1,13 +1,13 @@
 {
   "program": "orbit",
-  "version": "2.0",
+  "version": "2.1",
   "assumptions": [
     {
       "id": "OR-ASM-1",
       "assumption": "Public CelesTrak / 18 SDS GP element sets update frequently enough on watched objects to distinguish discrete thruster burns from secular perturbation drift.",
-      "status": "untested",
-      "test": "Flag any watched object whose TLE gap exceeds 48 hours (OR-IND-4) and cap maneuver confidence at Low when a gap spans the detection window.",
-      "note": "Manoeuvre lane live from orbit-2.4 on Space-Track element sets, with no confidence (a change is listed or not; doctrine/method.md). Gaps of 48 hours or more are labelled on each change. Known cases (docs/validation/maneuver-calibration.md): the ISS had a set every 3 hours at the median, the GEO cases every 9-14 hours, and the known burns there stand well clear of the drift; live gaps have reached 37 days (Luch (Olymp) 2, 15 Oct to 22 Nov 2026)."
+      "status": "strained",
+      "test": "Compare the changes Orbit lists with manoeuvres that other sources recorded, and count the changes it lists on objects that cannot manoeuvre. Label each change whose element sets are 48 hours or more apart (OR-IND-4).",
+      "note": "The assumption holds for large changes in well-tracked orbits and fails in medium orbit. Four tests were run between 24 November and 28 December 2026, in docs/validation. (1) maneuver-calibration.md: Orbit listed all 5 reboosts that NASA reported for the space station from January to June 2024. In synchronous orbit, satellites in the active list had 1.49 listed changes per object-month, against 0.06 on rocket bodies and debris. In medium orbit the figures were 0.24 and 0.21, so one listed change there is weak evidence of a manoeuvre. (2) luch2-relocations.md: the nine stops of Luch (Olymp) 2 found in the element sets agree with a table made from independent optical observations. (3) leo-maneuvers.md: Orbit listed none of the 20 manoeuvres that the missions of 11 low-orbit satellites recorded, because none left a net change of more than 14 mm/s and Orbit lists changes from 50 mm/s. (4) navigation-maneuvers.md: Orbit found 2 of the 4 manoeuvres on CODE's list that could be tested, within 12 hours. Limits: no public record of burns exists for small station-keeping manoeuvres near the geostationary belt, there is no test in highly elliptical orbit, and gaps in the public sets have reached 37 days (Luch (Olymp) 2, 15 October to 21 November 2026). Orbit gives no confidence with a change: it is listed or it is not."
     },
     {
       "id": "OR-ASM-2",
@@ -23,9 +23,11 @@
     },
     {
       "id": "OR-ASM-4",
-      "assumption": "A Launch Library 2 schedule entry reflects the provider's or press's public schedule; dates move and some launches (notably Chinese and Russian military) are listed late or not at all.",
+      "assumption": "Retired on 25 November 2026, when Orbit stopped reading Launch Library 2 (orbit-2.32). Nothing on the site depends on it now. It said that a Launch Library 2 schedule entry reflects the provider's or the press's public schedule, that dates move, and that some launches (notably Chinese and Russian military ones) are listed late or not at all.",
       "status": "untestable",
-      "test": "untestable"
+      "test": "untestable",
+      "retired": "2026-11-25",
+      "note": "The suite's Launch program reads launch schedules now (https://launch.theintelligence.company)."
     }
   ]
 }
