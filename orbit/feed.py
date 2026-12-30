@@ -40,7 +40,7 @@ from tic_doctrine import CONTRACT, __version__ as KIT_VERSION, geo  # noqa: E402
 from orbit import beltmoves, constellations, gcat, maneuver, names, navhealth, notable, satmap, stcat, swx, tip  # noqa: E402
 
 SITE = "https://orbit.theintelligence.company"
-METHOD = "orbit-2.116"            # the newest section of doctrine/method.md (test_method_stamp)
+METHOD = "orbit-2.118"            # the newest section of doctrine/method.md (test_method_stamp)
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 LAUNCH_DAYS = 7
 REENTRY_DAYS = 7
@@ -505,8 +505,32 @@ def _baseline_tail(r: dict, tails: tuple) -> str | None:
     return None
 
 
-def _baseline_item(series: str, r: dict, tail: str, base: dict, generated: str, accessed: str) -> dict:
-    """A 30-day count outside every one of its 24 prior windows (orbit-2.49): tier anomaly, against GCAT's history."""
+def _main_launch(series: str, r: dict, window: list, launches: list, reentries: list) -> dict | None:
+    """The launch that supplied more than half of a payload or reentry count, or None (orbit-2.117). The rows come from
+    the same reading as the count. More rows than the count means they do not belong together, and nothing is named."""
+    start, end = window
+    if series == "payloads_by_owner":
+        rows = [(x["launch_tag"], x.get("date")) for x in launches if start <= (x.get("date") or "") <= end
+                for p in x.get("payloads") or [] if (p.get("state") or "?") == r["key"]]
+    elif series in ("reentries_all", "reentries_by_owner"):
+        rows = [(o.get("launch_tag"), o.get("launch_date")) for o in reentries
+                if start <= (o.get("reentry_date") or "") <= end
+                and (series == "reentries_all" or (o.get("state") or "?") == r["key"])]
+    else:
+        return None                                     # one launch adds one to a count of launches
+    if not rows or len(rows) > r["recent"]:
+        return None
+    (tag, day), n = Counter(rows).most_common(1)[0]
+    if not tag or 2 * n <= r["recent"]:
+        return None
+    mission = next((x.get("mission") for x in launches if x.get("launch_tag") == tag), None)
+    return {"tag": tag, "date": day, "mission": mission or None, "count": n}
+
+
+def _baseline_item(series: str, r: dict, tail: str, base: dict, generated: str, accessed: str,
+                   launches: list = (), reentries: list = ()) -> dict:
+    """A 30-day count outside every one of its 24 prior windows (orbit-2.49): tier anomaly, against GCAT's history.
+    A payload or reentry count names the launch behind most of it (orbit-2.117)."""
     what, unit = _series_label(series, r)
     start, end = base["recent"]
     n = r["prior_windows"]
@@ -519,6 +543,14 @@ def _baseline_item(series: str, r: dict, tail: str, base: dict, generated: str, 
     key = re.sub(r"[^a-z0-9-]+", "-", str(r["key"]).lower()).strip("-") or "x"
     countries = _countries(r.get("country"))
     prior = base.get("prior") or ["", ""]
+    main = _main_launch(series, r, base["recent"], launches, reentries) if tail == "high" else None
+    share = one = ""
+    if main:
+        every = main["count"] == r["recent"]
+        share = f", {'all' if every else str(main['count']) + ' of them'} from launch {main['tag']}"
+        one = (f" {'All ' + str(r['recent']) if every else str(main['count']) + ' of the ' + str(r['recent'])} went up on one "
+               f"launch, {main['tag']}{' (' + main['mission'] + ')' if main['mission'] else ''}"
+               f"{', on ' + main['date'] if main['date'] else ''}.")
     props = {
         **_base(generated, "baseline-reentry" if series.startswith("reentries") else "baseline-launch"),
         "tier": "anomaly",
@@ -529,11 +561,11 @@ def _baseline_item(series: str, r: dict, tail: str, base: dict, generated: str, 
         "event_end": f"{end}T00:00:00Z",
         "event_time_precision": "day",
         **_change("changed", accessed, generated),
-        "title": (f"{what}: {r['recent']} in the last 30 days, {word} than in any of the {n} windows of 30 days "
+        "title": (f"{what}: {r['recent']} in the last 30 days{share}, {word} than in any of the {n} windows of 30 days "
                   "before (GCAT)"),
         "summary": (f"{what}, from GCAT's own history: {r['recent']} in the 30 days {start} to {end}, against "
                     f"{r['prior_min']} to {r['prior_max']} (median {r['prior_median']:g}) in each of the {n} windows "
-                    f"of 30 days before ({prior[0]} to {prior[1]}).{each} Outside every prior window is Orbit's "
+                    f"of 30 days before ({prior[0]} to {prior[1]}).{each}{one} Outside every prior window is Orbit's "
                     f"rule, a count, not a warning or a judgment of why. Over the {n} windows before those, the same "
                     f"rule fired on this series {fired} time(s) on this side.{lag}"),
         "data_as_of": accessed,
@@ -548,7 +580,8 @@ def _baseline_item(series: str, r: dict, tail: str, base: dict, generated: str, 
                          "window": f"the last 30 days against each of the {n} windows of 30 days before them",
                          "flag_rate": fr},
         "measures": {"recent": r["recent"], "prior_median": r["prior_median"], "prior_min": r["prior_min"],
-                     "prior_max": r["prior_max"], "series_oldest_first": r["series"]},
+                     "prior_max": r["prior_max"], "series_oldest_first": r["series"],
+                     **({"main_launch": main} if main else {})},
         "link": f"{SITE}/catalog#baseline",
         "visual": {"type": "table", "url": f"{SITE}/catalog#baseline"},
         "sources": [{**SRC_GCAT, "accessed_at": accessed}],
@@ -556,7 +589,7 @@ def _baseline_item(series: str, r: dict, tail: str, base: dict, generated: str, 
     return {"type": "Feature", "geometry": None, "properties": props}
 
 
-def baseline_features(base: dict, generated: str, accessed: str) -> list[dict]:
+def baseline_features(base: dict, generated: str, accessed: str, launches: list = (), reentries: list = ()) -> list[dict]:
     """Every baseline row outside all of its prior windows under the orbit-2.49 rule. None when the baseline's
     recent window ended more than the hold before this build (GCAT unchanged for days): the count is then old."""
     if not base or not base.get("recent"):
@@ -569,7 +602,7 @@ def baseline_features(base: dict, generated: str, accessed: str) -> list[dict]:
         for r in base.get(series) or []:
             tail = _baseline_tail(r, tails)
             if tail:
-                out.append(_baseline_item(series, r, tail, base, generated, accessed))
+                out.append(_baseline_item(series, r, tail, base, generated, accessed, launches or (), reentries or ()))
     return out
 
 
@@ -1222,7 +1255,7 @@ def build_feed(snap: dict, imaging_doc: dict | None = None) -> dict:
         features.append(_reentry_item(rows, generated, cat_at, re_since))
     for b in (snap.get("breakups") or [])[:10]:   # GCAT E and C, last 30 days (gcat.recent_breakups)
         features.append(_breakup_item(b, generated, cat_at, snap.get("baseline")))
-    features += baseline_features(snap.get("baseline") or {}, generated, cat_at)
+    features += baseline_features(snap.get("baseline") or {}, generated, cat_at, snap.get("launches"), snap.get("reentries"))
     forecasts = reentry_forecast_features(snap, generated)
     features += forecasts
     features += constellation_features(snap, generated)

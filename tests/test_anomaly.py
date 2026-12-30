@@ -87,6 +87,51 @@ class FlagRate(unittest.TestCase):
         self.assertEqual((r["recent"], sum(r["series"][:-1])), (0, 1))
 
 
+class MainLaunch(unittest.TestCase):
+    """orbit-2.117: a high count of payloads or reentries names the launch that supplied more than half of it."""
+    UK = dict(key="UK", state="UK", country="GB")
+    PRIOR = [0, 1, 6] * 8
+
+    def launch(self, tag, n, day="2026-11-07", state="UK", mission="OneWeb L21"):
+        return {"launch_tag": tag, "date": day, "mission": mission, "payloads": [{"state": state}] * n}
+
+    def item(self, recent, launches, **series):
+        b = base(**(series or {"payloads_by_owner": [row(recent, self.PRIOR, **self.UK)]}))
+        (f,) = feed.baseline_features(b, GEN, AT, launches, self.reentries)
+        self.assertEqual(errors(f), [])
+        return f["properties"]
+
+    def setUp(self):
+        self.reentries = []
+
+    def test_one_launch_carried_them_all(self):
+        p = self.item(32, [self.launch("2026-278", 32), self.launch("2026-270", 20, state="US")])
+        self.assertEqual((p["id"], p["tier"]), ("orbit:baseline:payloads_by_owner:uk", "anomaly"))
+        self.assertIn("32 in the last 30 days, all from launch 2026-278, more than in any", p["title"])
+        self.assertIn("All 32 went up on one launch, 2026-278 (OneWeb L21), on 2026-11-07.", p["summary"])
+        self.assertEqual(p["measures"]["main_launch"], {"tag": "2026-278", "date": "2026-11-07", "mission": "OneWeb L21", "count": 32})
+
+    def test_most_of_them(self):
+        p = self.item(32, [self.launch("2026-278", 20), self.launch("2026-271", 11)])   # one row is missing from the list
+        self.assertIn(", 20 of them from launch 2026-278, more", p["title"])
+        self.assertIn("20 of the 32 went up on one launch, 2026-278", p["summary"])
+
+    def test_no_launch_is_named(self):
+        old = self.launch("2026-200", 32, day="2026-10-01")
+        for rows in ([self.launch("2026-278", 16), self.launch("2026-271", 16)], [self.launch("2026-278", 40)], [old], []):
+            p = self.item(32, rows)
+            self.assertNotIn("from launch", p["title"])
+            self.assertNotIn("went up on one", p["summary"])
+            self.assertNotIn("main_launch", p["measures"])
+
+    def test_reentries_and_launches(self):
+        self.reentries = [{"launch_tag": "2025-126", "launch_date": "2025-06-13", "reentry_date": "2026-11-05", "state": "US"}] * 200
+        p = self.item(300, [], reentries_all=[row(300, [110 + i for i in range(24)], key="all")])
+        self.assertIn("200 of the 300 went up on one launch, 2025-126, on 2025-06-13.", p["summary"])
+        p = self.item(30, [self.launch("2026-278", 1)], launches_all=[row(30, [9, 12, 15] * 8, key="all")])
+        self.assertNotIn("from launch", p["title"])
+
+
 class Counts(unittest.TestCase):
     PRIOR = [9, 12, 15, 18, 13, 14, 15, 16, 10, 11, 17, 15, 14, 13, 16, 15, 12, 18, 15, 14, 13, 16, 15, 15]
 

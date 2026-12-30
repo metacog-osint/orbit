@@ -439,6 +439,10 @@
           "; orbit size (semi-major axis) " + (e.da_km > 0 ? "+" : "") + e.da_km.toFixed(1) + " km, tilt (inclination) " + (e.di_deg > 0 ? "+" : "") + e.di_deg + "°" + reverses(e.reverses),
           day(first[e.norad + ":" + (e.from || "").slice(0, 10)])];
       })));
+      if (mv.some(function (e) { return e.regime === "MEO"; })) sm.appendChild(el("p", "small",  // method orbit-2.118
+        "This object is in medium orbit, where one listed change is weak evidence of a manoeuvre. Over about a month to 28 December 2026, " +
+        "Orbit's rule listed 0.24 changes per object-month (one object followed for a month) on satellites there, and 0.21 on rocket " +
+        "bodies and debris, which cannot manoeuvre."));
       var to = link("On Orbit's page", "./#mv-" + n);
       sm.appendChild(to);
     }
