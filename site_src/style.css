@@ -412,6 +412,7 @@ a.obj-link:hover { text-decoration-color: currentColor; }
   .home-day { margin-top: 12px; } }
 @media (max-width: 600px) { .home-head .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .how > summary { cursor: pointer; color: var(--link); }
+@media (max-width: 600px) { .how > summary { padding: 6px 0; } }  /* a line of small text is 20 px high, too low to tap */
 .how > p { margin: 6px 0 0; }
 .card-head .how { margin: 0 0 10px; }
 .sm-stage + .legend { margin: 8px 0; }
