@@ -125,6 +125,31 @@
   });
   function empty(box, text) { box.textContent = ""; box.appendChild(el("p", "muted small", text)); }
 
+  /* An empty list or a zero says whether its sources were read, in the kit's words (docs/empty-results.md). `kit` is
+     the kit's module and `health` the per-source block of this build (data/health.json). Without either, nothing is
+     claimed to have been read. */
+  var kit = null, health = null;
+  var SOURCE = { "gcat-mcdowell": "GCAT", "space-track": "Space-Track's element sets",
+    "space-track-tip": "Space-Track's TIP messages" };
+  function emptyState(lanes, what) {
+    if (!kit) return null;
+    var named = {};
+    lanes.forEach(function (l) { named[l] = SOURCE[l] || l; });
+    return kit.emptyResult(health, named, what);
+  }
+  function emptySentence(r) {  // the kit's sentence as nodes; its times are then shown in the reader's zone
+    if (!r) return el("p", "muted small", "Could not check whether the sources were read.");
+    var p = new DOMParser().parseFromString(r.html, "text/html").body.firstElementChild;
+    p.className = "muted small";
+    return document.adoptNode(p);
+  }
+  function emptyKit(box, lanes, what) {
+    box.textContent = "";
+    box.appendChild(emptySentence(emptyState(lanes, what)));
+    if (T && T.renderAll) T.renderAll(box);
+  }
+  function unreadZero(n, r) { return n === 0 && !(r && r.state === "nothing_found"); }
+
   /* Country marks. Colour is kept for the three largest actors (US, China, Russia with the USSR); every mark also
      carries its code and, where flag-icons has one, the flag, so colour never carries identity alone. */
   var BIG = { US: "us", CN: "cn", RU: "ru" };
@@ -183,15 +208,23 @@
     var reentries = (snap.reentries || []).filter(function (x) { return x.reentry_date >= since7 && x.type === "payload"; });
     var h = snap.hygiene || {};
     // orbit-2.74: what the week's launches put in orbit is Orbit's; the launches themselves are Launch's.
-    [["New payloads, 7 days", payloads, "launches", ["Launches: on Launch", LAUNCH + "/#history?st=launched"]],
-     ["Payload reentries, 7 days", reentries.length, "reentries"],
+    var newState = emptyState(["gcat-mcdowell"], "new payloads in the last 7 days");
+    var downState = emptyState(["gcat-mcdowell"], "payload reentries in the last 7 days");
+    var moveState = emptyState(["space-track"], "listed orbit changes in the last 30 days");
+    [["New payloads, 7 days", payloads, "launches", ["Launches: on Launch", LAUNCH + "/#history?st=launched"], newState],
+     ["Payload reentries, 7 days", reentries.length, "reentries", null, downState],
      ["Orbit changes, watched, 30 days", (snap.maneuvers || {}).read_at ? (snap.maneuvers.events || []).length : "–",
-      "maneuvers"],
+      "maneuvers", null, moveState],
      ["Objects in orbit (GCAT)", h.in_orbit ? h.in_orbit.toLocaleString() : "–", "catalog"]].forEach(function (t) {
       var d = el("a", "tile");
       d.href = hrefTo(t[2]);
       d.appendChild(el("span", "k", t[0]));
-      d.appendChild(el("span", "v", String(t[1])));
+      var unread = unreadZero(t[1], t[4]);
+      d.appendChild(el("span", "v", unread ? "–" : String(t[1])));
+      if (unread) {
+        d.appendChild(el("span", "k", t[4] ? t[4].label : "Not checked"));
+        if (t[4]) d.title = t[4].sentence;
+      }
       if (t[3]) {  // a second link: one tile holds two anchors side by side, never one inside the other
         var w = el("div", "tile tile-two");
         d.className = "tile-main";
@@ -329,7 +362,7 @@
       cell(tr, rec, "muted");
       return tr;
     });
-    if (!rows.length) return empty(box, "No orbital launches in GCAT's list for the last 7 days.");
+    if (!rows.length) return emptyKit(box, ["gcat-mcdowell"], "orbital launches in the last 7 days");
     box.textContent = "";
     box.appendChild(table(["Launched", "Flight and payloads (by owner)", "Orbits (GCAT)", "The launch on Launch (GCAT tag)"], rows));
   }
@@ -355,7 +388,7 @@
     box.textContent = "";
     var c = (snap && snap.corrections) || {}, items = c.items || [];
     if (!c.schema) return empty(box, "Not built yet: the log appears with Orbit's next run.");
-    if (!items.length) return empty(box, "No listed change has been withdrawn or re-dated.");
+    if (!items.length) return emptyKit(box, ["space-track"], "listed orbit changes that were withdrawn or re-dated");
     var at = function (s) { return s && s.length > 10 ? fmt(s) : dayOnly(s); };
     box.appendChild(el("p", "small", "Of " + c.listed + " listed since 16 November 2026: " + c.withdrawn + " withdrawn, " +
       c.re_dated + " re-dated."));
@@ -388,8 +421,11 @@
     }
     box.textContent = "";
     var ev = mv.events || [];
+    var seen = emptyState(["space-track"], "listed orbit changes in the last " + mv.window_days + " days");
+    var noCount = unreadZero(ev.length, seen);
+    if (noCount) { box.appendChild(emptySentence(seen)); if (T && T.renderAll) T.renderAll(box); }
     box.appendChild(el("p", "small", mv.watched + " watched " + (mv.watched === 1 ? "object" : "objects") + "; " +
-      ev.length + (ev.length === 1 ? " change" : " changes") + " listed in the last " + mv.window_days + " days; " +
+      (noCount ? "" : ev.length + (ev.length === 1 ? " change" : " changes") + " listed in the last " + mv.window_days + " days; ") +
       (mv.stale ? mv.stale + " without a new element set for 3 days or more (an untracked object looks the same " +
         "as a quiet one). " : "all with a recent element set. ") + countedText(mv.counted_not_listed) +
       "Read " + fmt(mv.read_at) + "."));
@@ -1043,9 +1079,11 @@
     body.textContent = "";
     var all = el("a", "", "All predictions"); all.href = hrefTo("decay");
     if (!open.length) {
-      var none = el("p", "small", "No reentry prediction has a window open now. TIP messages read " + fmt(dc.read_at) + ". ");
+      body.appendChild(emptySentence(emptyState(["space-track-tip"], "reentry predictions with a window open now")));
+      var none = el("p", "small");
       none.appendChild(all);
       body.appendChild(none);
+      if (T && T.renderAll) T.renderAll(body);
       return;
     }
     var ahead = open.filter(function (o) { return o.t > now; });
@@ -1176,7 +1214,7 @@
     if (!box) return;
     var since7 = firstDay(7);
     var rows = (snap.reentries || []).filter(function (x) { return x.reentry_date >= since7 && x.type === "payload"; });
-    if (!rows.length) return empty(box, "No payload reentries dated in the last 7 days.");
+    if (!rows.length) return emptyKit(box, ["gcat-mcdowell"], "payload reentries dated in the last 7 days");
     var trs = rows.map(function (x) {
       var tr = el("tr");
       cell(tr, dayOnly(x.reentry_date) + (x.reentry_uncertain ? " ~" : ""));
@@ -1197,7 +1235,7 @@
     if (!box) return;
     var since30 = firstDay(30);
     var rows = (snap.breakups || []).filter(function (x) { return x.breakup_date >= since30; });
-    if (!rows.length) return empty(box, "No object GCAT marks exploded or collided has a date in the last 30 days.");
+    if (!rows.length) return emptyKit(box, ["gcat-mcdowell"], "objects marked exploded or collided with a date in the last 30 days");
     var trs = rows.map(function (x) {
       var tr = el("tr");
       tr.id = "breakup-" + x.jcat;
@@ -1231,7 +1269,10 @@
     var objs = dc.objects || [];
     var ahead = objs.filter(function (x) { return !x.passed; });
     box.textContent = "";
-    box.appendChild(el("p", "small", ahead.length + (ahead.length === 1 ? " object" : " objects") +
+    var seen = emptyState(["space-track-tip"], "objects with a prediction window still open");
+    var noCount = unreadZero(ahead.length, seen);
+    if (noCount) { box.appendChild(emptySentence(seen)); if (T && T.renderAll) T.renderAll(box); }
+    box.appendChild(el("p", "small", (noCount ? "–" : ahead.length) + (ahead.length === 1 ? " object" : " objects") +
       " with a prediction window still open" + (objs.length > ahead.length ? ", " + (objs.length - ahead.length) +
       " whose window closed in the last day" : "") + (dc.high_interest ? "; " + dc.high_interest + " flagged high interest by USSPACECOM" : "") +
       ". " + dc.messages + " TIP messages in the last " + dc.window_days + " days. Read " + fmt(dc.read_at) + "."));
@@ -1346,8 +1387,9 @@
     var c = (snap && snap.tip_check) || {};
     var objs = c.objects || [];
     if (!objs.length) {
-      return empty(box, c.kept_since ? "No object with a TIP message has come down in the last " + c.days + " days." :
-        "Not built yet: the check starts with the first run that keeps TIP messages in Orbit's archive.");
+      if (!c.kept_since) return empty(box, "Not built yet: the check starts with the first run that keeps TIP messages in Orbit's archive.");
+      return emptyKit(box, ["space-track-tip", "gcat-mcdowell"],
+        "objects with a TIP message that have come down in the last " + c.days + " days");
     }
     box.textContent = "";
     var byNorad = {};
@@ -1704,8 +1746,14 @@
     .then(function (d) { nbrs = d; }).catch(function () { nbrs = null; });
   var gotExamples = !document.getElementById("how-list") ? Promise.resolve(null)
     : fetch("data/examples.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  var gotKit = import("./tic-doctrine.js").then(function (m) { kit = m; }).catch(function () { kit = null; });
+  var gotHealth = fetch("data/health.json", { cache: "no-cache" })
+    .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { health = d && d.health; })
+    .catch(function () { health = null; });
   fetch("data/snapshot.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (d) {
     snap = d;
+    return Promise.all([gotKit, gotHealth]);
+  }).then(function () {
     return gotSources;
   }).then(function (sd) {
     sources = sd;

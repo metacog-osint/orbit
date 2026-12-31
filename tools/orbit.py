@@ -980,6 +980,8 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     countries = json.loads((root / "doctrine" / "kit" / "geo" / "countries.json").read_text(encoding="utf-8"))
     files = {"data/snapshot.json": dump(snapshot), "data/feed.geojson": dump(feed_doc),
              "data/sources.json": dump(sources_doc(root)),
+             # Whether each source was read, for the page's empty lists and zeros (docs/empty-results.md in the kit).
+             "data/health.json": dump({"health": feed_doc["health"]}),
              "data/archive.json": (root / "data" / ARCHIVE).read_text(encoding="utf-8")
              if (root / "data" / ARCHIVE).exists() else dump(archive.empty()),
              "data/world.geojson": json.dumps(world_shapes(countries), separators=(",", ":")) + "\n"}
@@ -1035,6 +1037,8 @@ def build_site(root: Path = ROOT, snapshot: dict | None = None) -> dict[str, str
     # The imaging lane's file (orbit-2.52), as it was last written; without one the page says so.
     if (root / "data" / IMAGING).exists():
         files["data/imaging.json"] = (root / "data" / IMAGING).read_text(encoding="utf-8")
+    # The kit's browser module, which app.js imports for the empty-result sentences.
+    files["tic-doctrine.js"] = (root / "doctrine" / "kit" / "js" / "tic-doctrine.js").read_text(encoding="utf-8")
     src_dir = root / "site_src"
     binary = {}
     if src_dir.exists():
