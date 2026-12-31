@@ -1,4 +1,4 @@
-# Orbit method (`orbit-2.118`, 30 Dec 2026)
+# Orbit method (`orbit-2.119`, 30 Dec 2026)
 
 ## Purpose
 The space layer of the suite: what changed in Earth orbit. Planned scope (the private planning notes, program row
@@ -30,7 +30,7 @@ The sections below stand in the order they were written. This list groups them; 
 - **ASAT tests and close approaches:** [Anti-satellite test history](#anti-satellite-test-history-orbit-23), [Rendezvous and proximity operations](#rendezvous-and-proximity-operations-orbit-27).
 - **Space weather:** [The space environment beside the records](#the-space-environment-beside-the-records-orbit-282-11-dec-2026), [Whose reading it is: satellites, Ap and the older Kp](#whose-reading-it-is-satellites-ap-and-the-older-kp-orbit-283-16-dec-2026), [The storm mark and the launch's Kp in the feed](#the-storm-mark-and-the-launchs-kp-in-the-feed-orbit-284-16-dec-2026).
 - **The feed, the lead and the briefs:** [Daily lead](#daily-lead-orbit-218-18-nov-2026), [Feed contract revision 2.1](#feed-contract-revision-21-orbit-225-23-nov-2026), [One id per feed item; no digest of the watch-list reply; unread GEO day files named](#one-id-per-feed-item-no-digest-of-the-watch-list-reply-unread-geo-day-files-named-orbit-264-9-dec-2026), [Feeds a reader can subscribe to](#feeds-a-reader-can-subscribe-to-orbit-277-10-dec-2026), [Links, tags and countries on every item](#links-tags-and-countries-on-every-item-orbit-287-23-dec-2026), [Which items come first in the feed](#which-items-come-first-in-the-feed-orbit-289-23-dec-2026), [What changed in 1, 7 and 30 days](#what-changed-in-1-7-and-30-days-orbit-290-24-dec-2026).
-- **Data files, archives and sources' health:** [Orbit's own daily archive](#orbits-own-daily-archive-orbit-211-16-nov-2026), [Per-source health in the feed](#per-source-health-in-the-feed-orbit-219-18-nov-2026), [Retention](#retention-18-nov-2026-no-program-loses-data-views-may-filter-storage-keeps-all), [Which run asks Space-Track, and what is late](#which-run-asks-space-track-and-what-is-late-orbit-291-24-dec-2026), [Data index and field contracts](#data-index-and-field-contracts-orbit-295-24-dec-2026), [Dated copies of the active satellites](#dated-copies-of-the-active-satellites-orbit-299-28-dec-2026).
+- **Data files, archives and sources' health:** [Orbit's own daily archive](#orbits-own-daily-archive-orbit-211-16-nov-2026), [Per-source health in the feed](#per-source-health-in-the-feed-orbit-219-18-nov-2026), [Retention](#retention-18-nov-2026-no-program-loses-data-views-may-filter-storage-keeps-all), [Which run asks Space-Track, and what is late](#which-run-asks-space-track-and-what-is-late-orbit-291-24-dec-2026), [Data index and field contracts](#data-index-and-field-contracts-orbit-295-24-dec-2026), [Dated copies of the active satellites](#dated-copies-of-the-active-satellites-orbit-299-28-dec-2026), [Empty lists and zeros say whether the source was read](#empty-lists-and-zeros-say-whether-the-source-was-read-orbit-2119-30-dec-2026).
 - **Pages:** [The globe on the home page](#the-globe-on-the-home-page-orbit-2116-29-dec-2026), [The globe](#the-globe-orbit-211-16-nov-2026), [Pages](#pages-orbit-222-20-nov-2026-ideas71-and-ideas83), [Reading order and plain words on the pages](#reading-order-and-plain-words-on-the-pages-orbit-265-9-dec-2026), [The home page opens on the map; long notes fold](#the-home-page-opens-on-the-map-long-notes-fold-orbit-267-9-dec-2026), [Links to Launch and Noisefloor](#links-to-launch-and-noisefloor-orbit-270-9-dec-2026), ["Elsewhere today" on the home page](#elsewhere-today-on-the-home-page-orbit-271-9-dec-2026), [Six tabs](#six-tabs-orbit-272-9-dec-2026), [Worked examples on the Sources page](#worked-examples-on-the-sources-page-orbit-280-11-dec-2026).
 
 ## Lanes
@@ -2652,3 +2652,13 @@ The results of the detector's tests were in this file and in `docs/validation`, 
 5. **"How to read this"** and the other fold lines of its kind are 32 px high on a phone. They were 20 px.
 
 Test: `tests/test_change_limits.py`.
+
+## Empty lists and zeros say whether the source was read (`orbit-2.119`, 30 Dec 2026)
+An empty list could not be told apart from a source that had not been read.
+1. **The launch, reentry, breakup, withdrawn-change and TIP-check lists** use the kit's four sentences when they are empty
+   (`docs/empty-results.md` in the kit): nothing found, some sources not read, no current data, or not covered.
+2. **A count** shows 0 only when every source behind it was read in the last 48 hours. Otherwise it shows a dash.
+3. **The page reads** `data/health.json`, which is the feed's `health` block, and the update run checks the feed and
+   `index.html` with `tic.py empty` before the deploy.
+
+Test: `tests/test_empty_states.py`.

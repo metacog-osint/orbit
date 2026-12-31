@@ -47,7 +47,8 @@
   "navscore": "Manoeuvre times: Center for Orbit Determination in Europe (CODE), Astronomical Institute, University of Bern. Satellite numbers: International GNSS Service (IGS) and its contributing organizations. Element sets: Space-Track.org, United States Space Command (USSPACECOM), 18th Space Defense Squadron, redistributed under USSPACECOM's blanket approval for basic SSA data, in part through CelesTrak. Orbit-change analysis: The Intelligence Company, not reviewed or endorsed by USSPACECOM. Not for operational use."
  },
  "not_listed": [
-  {"where": "site:/data/cesium.json", "why": "Setting for the globe's imagery, not data"}
+  {"where": "site:/data/cesium.json", "why": "Setting for the globe's imagery, not data"},
+  {"where": "site:/data/health.json", "why": "The feed's health block alone, which the page reads to word its empty lists"}
  ],
  "datasets": [
   {

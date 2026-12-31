@@ -762,7 +762,7 @@ class Registers(unittest.TestCase):
         self.assertFalse((site / "map.js").exists())
         self.assertNotIn("model.launches", (site / "globe.js").read_text(encoding="utf-8"))
         self.assertIn('"Paths on the globe"', js)
-        self.assertIn('["New payloads, 7 days", payloads, "launches", ["Launches: on Launch", LAUNCH + "/#history?st=launched"]]', js)
+        self.assertIn('["New payloads, 7 days", payloads, "launches", ["Launches: on Launch", LAUNCH + "/#history?st=launched"], newState]', js)
         self.assertNotIn("Orbital launches, 7 days", js)
 
     def test_cross_links(self):

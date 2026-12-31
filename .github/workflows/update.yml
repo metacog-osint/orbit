@@ -130,6 +130,8 @@ jobs:
         run: python tools/orbit.py check
       - name: Lint the feed (kit linter)
         run: python doctrine/kit/tic.py lint site/data/feed.geojson --doctrine doctrine
+      - name: Empty results say whether the sources were read (kit)
+        run: python doctrine/kit/tic.py empty site/data/feed.geojson site/index.html
       - name: Deploy site/ to Cloudflare Pages
         id: deploy
         timeout-minutes: 5
